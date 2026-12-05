@@ -21,9 +21,8 @@ import {
  */
 const styles = stylex.create({
 	hint: {
-		// Top layer + anchor positioned
+		// Top layer + anchor positioned. The layer runtime owns the insets.
 		position: 'fixed',
-		inset: 'auto',
 		margin: 0,
 		borderWidth: 0,
 		borderStyle: 'none',

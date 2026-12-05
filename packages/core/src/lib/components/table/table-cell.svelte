@@ -37,7 +37,7 @@
 </script>
 
 <script lang="ts">
-	import TableContextMenu from './table-context-menu.svelte';
+	import TableContextMenu, { hasTableContextActions } from './table-context-menu.svelte';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useTableContext } from './table-context.svelte.js';
@@ -71,10 +71,7 @@
 	const tableContext = useTableContext();
 	const ctx = $derived(tableContext?.() ?? null);
 
-	const hasContextMenu = $derived(
-		typeof contextMenuActions === 'function' ||
-			(Array.isArray(contextMenuActions) && contextMenuActions.length > 0)
-	);
+	const hasContextMenu = $derived(hasTableContextActions(contextMenuActions));
 
 	// `density` is reflected as `data-density` (and a variant class token) so a
 	// theme can override cell padding per density through `defineTheme` — the

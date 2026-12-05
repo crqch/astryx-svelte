@@ -39,6 +39,12 @@ import { layerViewportInset } from '../layer/layer-viewport-inset.stylex.js';
  * `searchRowInput` pair). Folding them together would be an invention.
  */
 
+/**
+ * The trigger's own list is open. A press does not scale the box then, so the
+ * list anchors to the box at rest.
+ */
+const LAYER_OPEN = ':has([aria-expanded="true"])';
+
 const styles = stylex.create({
 	// Trigger container — the enhanced click target wrapping the combobox button and clear button as siblings
 	triggerContainer: {
@@ -117,6 +123,7 @@ const styles = stylex.create({
 	triggerOverflow: {
 		flexShrink: 0,
 		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading'],
 		color: colorVars['--color-text-secondary'],
 		fontWeight: fontWeightVars['--font-weight-medium']
 	},
@@ -153,16 +160,20 @@ const styles = stylex.create({
 			':focus-within': 'none'
 		},
 		fontWeight: fontWeightVars['--font-weight-medium'],
-		transitionProperty: 'background-image, background-color, color, opacity, transform',
+		transitionProperty: {
+			default: 'background-image, background-color, color, opacity, transform',
+			// The press scale goes at once as the list opens.
+			[LAYER_OPEN]: 'background-image, background-color, color, opacity'
+		},
 		transform: {
 			default: 'scale(1)',
 			// A mouse press; under a coarse pointer the touch press model writes
 			// `data-astryx-press` instead (see interaction-overlay.stylex.ts).
-			':active': {
+			[`:active:not(${LAYER_OPEN})`]: {
 				default: 'scale(0.98)',
 				'@media (pointer: coarse)': 'scale(1)'
 			},
-			'[data-astryx-press="on"]': 'scale(0.98)'
+			[`[data-astryx-press="on"]:not(${LAYER_OPEN})`]: 'scale(0.98)'
 		}
 	},
 	// Keep the input-family width contract while reusing ghost's borderless paint
@@ -178,14 +189,18 @@ const styles = stylex.create({
 			':focus-within': 'none'
 		},
 		fontWeight: fontWeightVars['--font-weight-medium'],
-		transitionProperty: 'background-image, background-color, color, opacity, transform',
+		transitionProperty: {
+			default: 'background-image, background-color, color, opacity, transform',
+			// The press scale goes at once as the list opens.
+			[LAYER_OPEN]: 'background-image, background-color, color, opacity'
+		},
 		transform: {
 			default: 'scale(1)',
-			':active': {
+			[`:active:not(${LAYER_OPEN})`]: {
 				default: 'scale(0.98)',
 				'@media (pointer: coarse)': 'scale(1)'
 			},
-			'[data-astryx-press="on"]': 'scale(0.98)'
+			[`[data-astryx-press="on"]:not(${LAYER_OPEN})`]: 'scale(0.98)'
 		}
 	},
 	triggerGhostDisabled: {
@@ -258,9 +273,14 @@ const styles = stylex.create({
 		outline: 'none'
 	},
 
-	// Popover container (for anchor positioning)
+	// Clamp the trigger width with the viewport cap. A CSS minimum otherwise
+	// wins over the layer's maximum.
 	popover: {
-		minWidth: 'anchor-size(width)'
+		minWidth: stylex.firstThatWorks(
+			`min(anchor-size(width), ${layerViewportInset.maxInlineSize})`,
+			`min(anchor-size(width), ${layerViewportInset.maxInlineSizeFallback})`,
+			'anchor-size(width)'
+		)
 	},
 
 	// Select-all wrapper
@@ -312,6 +332,7 @@ const styles = stylex.create({
 		// Matches Selector, whose option row owns its typography the same way.
 		fontFamily: typographyVars['--font-family-body'],
 		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading'],
 		fontWeight: fontWeightVars['--font-weight-medium'],
 		color: colorVars['--color-text-primary'],
 		backgroundColor: 'transparent',
@@ -395,7 +416,8 @@ const styles = stylex.create({
 		textAlign: 'center',
 		color: colorVars['--color-text-secondary'],
 		fontFamily: typographyVars['--font-family-body'],
-		fontSize: typeScaleVars['--text-label-size']
+		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading']
 	}
 });
 

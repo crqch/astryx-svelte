@@ -27,7 +27,7 @@ export default {
 	category: 'Table & List',
 	usage: {
 		description:
-			'Call useTablePagination with a config object containing page state and callback. Pass the returned plugin to Table via the plugins prop.'
+			'Call useTablePagination with a config object containing page state and callback. T is the row type; TypeScript cannot infer it from the config, so it defaults to Record<string, unknown>, which a Table with typed rows rejects: pass it, as in `useTablePagination<Walk>(…)` for `<Table<Walk>>`. Pass the returned plugin to Table via the plugins prop.'
 	},
 	props: [
 		{

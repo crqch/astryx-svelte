@@ -2,7 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleArg } from '../../internal/sx.js';
 import { focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
 import { menuPressLitRowStyle } from '../../private-attributes/menu-press-lit.stylex.js';
-import { colorVars, focusVars, spacingVars } from '../../styles/tokens.stylex.js';
+import { colorVars, focusVars } from '../../styles/tokens.stylex.js';
+import { menuRowCornerStyles } from './menu-row-corners.stylex.js';
 
 /**
  * Ported from Astryx's `DropdownMenu/DropdownMenuRadioItem.tsx` styles.
@@ -20,7 +21,6 @@ import { colorVars, focusVars, spacingVars } from '../../styles/tokens.stylex.js
 const styles = stylex.create({
 	root: {
 		width: '100%',
-		borderRadius: `max(0px, calc(var(--_dropdown-menu-radius, ${spacingVars['--spacing-2']}) - var(--_dropdown-menu-padding, ${spacingVars['--spacing-1']})))`,
 		color: colorVars['--color-text-primary'],
 		backgroundColor: {
 			default: 'transparent',
@@ -68,6 +68,7 @@ export function radioItemXstyle(isDisabled: boolean, xstyle?: StyleArg): StyleAr
 	return [
 		focusOutlineStyles.focusVisible,
 		styles.root,
+		menuRowCornerStyles.root,
 		menuPressLitRowStyle,
 		isDisabled && styles.disabled,
 		xstyle

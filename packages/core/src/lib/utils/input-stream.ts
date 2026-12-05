@@ -92,6 +92,29 @@ const inputState = realmValue(sharedKey('input-stream', 1), () => ({
 const { streams, views, lastPointerTypes, lastMousePoints, downPresses } = inputState;
 const NO_PRESSES: ReadonlyMap<number, MousePoint> = new Map();
 
+/** The fingers on a window's screen, and the touches that started there. */
+export interface TouchRecord {
+	/** How many fingers are on the screen. */
+	readonly fingers: number;
+	/**
+	 * How many touches started. It never goes down, so a count a caller notes
+	 * stays comparable: a different count later says a touch started since.
+	 */
+	readonly starts: number;
+}
+
+const NO_TOUCHES: TouchRecord = { fingers: 0, starts: 0 };
+
+/**
+ * How many fingers are on each window's screen, and how many touches have
+ * started, from its touch events. Its own key keeps the stream's first state
+ * readable by copies built before it.
+ */
+const touchRecords = realmValue(
+	sharedKey('input-stream/touches', 1),
+	() => new WeakMap<Window, TouchRecord>()
+);
+
 /** A point in the viewport, in CSS pixels. */
 export interface MousePoint {
 	readonly x: number;
@@ -126,6 +149,14 @@ export function getLastMousePoint(view: Window): MousePoint | null {
  */
 export function getDownPresses(view: Window): ReadonlyMap<number, MousePoint> {
 	return downPresses.get(view) ?? NO_PRESSES;
+}
+
+/**
+ * The fingers on `view`'s screen and the touches that started there, from the
+ * touch events its stream delivered. Reading it adds no listener.
+ */
+export function getTouches(view: Window): TouchRecord {
+	return touchRecords.get(view) ?? NO_TOUCHES;
 }
 
 /**
@@ -183,6 +214,9 @@ export function subscribeInput<K extends keyof InputEventMap>(
 			if (type === 'pointerup' || type === 'pointercancel') {
 				downPresses.delete(view);
 			}
+			if (type === 'touchend' || type === 'touchcancel') {
+				forgetFingers(view);
+			}
 		}
 	};
 }
@@ -224,6 +258,9 @@ function dispatch(view: Window, channel: Channel, event: Event): void {
 	if (pointerType === 'touch' || pointerType === 'pen') {
 		recordPress(view, event);
 	}
+	if (event.type === 'touchstart' || event.type === 'touchend' || event.type === 'touchcancel') {
+		recordTouches(view, event);
+	}
 	// A subscriber may subscribe or unsubscribe while the event runs; the
 	// event goes to those subscribed when it arrived.
 	for (const subscriber of [...channel.subscribers]) {
@@ -237,6 +274,27 @@ function dispatch(view: Window, channel: Channel, event: Event): void {
 		} catch (error) {
 			report(error);
 		}
+	}
+}
+
+function recordTouches(view: Window, event: Event): void {
+	const channels = streams.get(view);
+	if (channels?.has('touchend') !== true || !channels.has('touchcancel')) {
+		forgetFingers(view);
+		return;
+	}
+	const { touches } = event as Partial<TouchEvent>;
+	const starts = touchRecords.get(view)?.starts ?? 0;
+	touchRecords.set(view, {
+		fingers: touches?.length ?? 0,
+		starts: event.type === 'touchstart' ? starts + 1 : starts
+	});
+}
+
+function forgetFingers(view: Window): void {
+	const record = touchRecords.get(view);
+	if (record != null) {
+		touchRecords.set(view, { fingers: 0, starts: record.starts });
 	}
 }
 

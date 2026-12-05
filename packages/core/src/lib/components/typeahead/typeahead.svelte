@@ -167,6 +167,8 @@
 	import { isImeKeyEvent } from '../../utils/ime.js';
 	import { getInputARIA } from '../../utils/input-aria.js';
 	import { useAnnounce } from '../../hooks/use-announce.js';
+	import { useInputStatusIcon } from '../../hooks/use-input-status-icon.svelte.js';
+	import { isStatusButtonPress } from '../../hooks/status-button-press.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import Field from '../field/field.svelte';
 	import Icon from '../icon/icon.svelte';
@@ -284,6 +286,7 @@
 	const descriptionId = `${uid}-description`;
 	const statusMessageId = `${uid}-status`;
 	const tooltipId = `${uid}-tooltip`;
+	const statusTooltipId = `${uid}-status-tip`;
 
 	const inputGroup = useInputGroup();
 
@@ -485,9 +488,16 @@
 		onOpenChange?.(isOpen);
 	}
 
-	/** Click the wrapper to focus the input or enter edit mode. */
-	function handleWrapperClick(): void {
-		if (isDisabled) {
+	const statusIcon = useInputStatusIcon(() => ({
+		id: statusTooltipId,
+		status,
+		statusVariant,
+		isInGroup: !!inputGroup
+	}));
+
+	/** Click the wrapper to focus the input or enter edit mode. A click on the status info-tip leaves focus on it, so its tip can open. */
+	function handleWrapperClick(event: MouseEvent): void {
+		if (isDisabled || isStatusButtonPress(event.target, statusIcon.describedBy)) {
 			return;
 		}
 		if (showToken) {
@@ -514,7 +524,8 @@
 			inputLabelId,
 			[
 				description ? descriptionId : null,
-				status?.message ? statusMessageId : null,
+				!inputGroup && statusVariant !== 'tooltip' && status?.message ? statusMessageId : null,
+				statusIcon.describedBy,
 				showsDisabledMessage ? disabledMessageTooltip.describedBy : null
 			],
 			groupValue ? { labelID: groupValue.labelID, describedByIDs: groupValue.describedByIDs } : null
@@ -657,6 +668,7 @@
 			lane={busyLane}
 			loadingLabel={t('@astryx.typeahead.loading')}
 			clear={hasClear && value && !isDisabled ? clearButton : undefined}
+			{statusIcon}
 		/>
 	</div>
 	{#if showsDisabledMessage && disabledMessage}

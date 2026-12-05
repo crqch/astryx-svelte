@@ -6,7 +6,8 @@
 		| 'fruit'
 		| 'nested'
 		| 'loading'
-		| 'async';
+		| 'async'
+		| 'nodeLabel';
 </script>
 
 <script lang="ts">
@@ -120,6 +121,18 @@
 			{:else}
 				<DropdownMenuItem label="Loading…" isDisabled onClick={() => {}} />
 			{/if}
+		</DropdownMenuSubMenu>
+	</DropdownMenu>
+{:else if scenario === 'nodeLabel'}
+	{#snippet moveLabel()}
+		<em>Move</em> to
+	{/snippet}
+	<DropdownMenu button={{ label: 'Actions' }}>
+		<DropdownMenuSubMenu label={moveLabel} description="Pick a folder">
+			<DropdownMenuItem label="Folder A" onClick={() => {}} />
+			<DropdownMenuSubMenu label="Archive">
+				<DropdownMenuItem label="2025" onClick={() => {}} />
+			</DropdownMenuSubMenu>
 		</DropdownMenuSubMenu>
 	</DropdownMenu>
 {/if}

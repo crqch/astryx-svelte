@@ -66,6 +66,8 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { devPropError } from '../utils/dev-warning.js';
 	import { getLocaleDirection } from './get-locale-direction.js';
 	import { InternationalizationContext } from './internationalization-context.svelte.js';
 	import { resolveCalendarSystem } from './use-calendar-system.svelte.js';
@@ -88,14 +90,26 @@
 		children
 	}: InternationalizationProviderProps = $props();
 
-	// Upstream memoises the value object; the getter is the Svelte equivalent and
-	// needs no dependency list — it re-reads the props on every consumer read.
-	// Direction is resolved *inside* the getter for the same reason: derived once
-	// at init it would survive a runtime locale swap, which the docs site does.
+	if (process.env.NODE_ENV !== 'production' && untrack(() => locale) == null) {
+		throw devPropError(
+			'InternationalizationProvider',
+			'locale',
+			'is required: a BCP 47 language tag, for example locale="en" or locale="pt-BR".'
+		);
+	}
+
+	// Upstream memoises the value object; `$derived` computes direction and
+	// calendar once per prop change rather than on every `useTranslator()` read,
+	// and the context getter keeps them reactive across runtime swaps.
+	const direction = $derived(dir ?? getLocaleDirection(locale));
+	const calendar = $derived(
+		calendarProp != null ? resolveCalendarSystem(calendarProp, PROVIDER_NAME) : 'gregory'
+	);
+
 	InternationalizationContext.set(() => ({
 		locale,
-		direction: dir ?? getLocaleDirection(locale),
-		calendar: calendarProp != null ? resolveCalendarSystem(calendarProp, PROVIDER_NAME) : 'gregory',
+		direction,
+		calendar,
 		messages: messages ?? {},
 		overrides
 	}));

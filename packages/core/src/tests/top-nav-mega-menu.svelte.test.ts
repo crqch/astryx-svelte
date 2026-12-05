@@ -275,11 +275,11 @@ describe('TopNavMegaMenu — popup semantics', () => {
  * in each keyboard case. One helper serves all three. `screen` comes back
  * alongside the trigger for the one case that needs the container.
  */
-async function renderMenu() {
+async function renderMenu(options?: { items?: Record<string, unknown>[] }) {
 	const screen = await render(MegaMenu, {
 		props: {
 			menu: { label: 'Products' },
-			items: [{ title: 'Analytics', href: '/analytics' }]
+			items: options?.items ?? [{ title: 'Analytics', href: '/analytics' }]
 		}
 	});
 	return { screen, trigger: screen.getByRole('button', { name: 'Products', exact: true }) };
@@ -685,6 +685,88 @@ describe('TopNavMegaMenu — keyboard (default mode)', () => {
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
 
 		await userEvent.keyboard('{Escape}');
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('closes and returns focus to the trigger when a panel link is picked', async () => {
+		const { screen, trigger } = await renderMenu({
+			items: [{ title: 'Analytics', href: '/analytics' }]
+		});
+		await userEvent.click(trigger);
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+
+		const link = screen
+			.getByRole('link', { name: /Analytics/, includeHidden: true })
+			.element() as HTMLElement;
+		link.addEventListener('click', (event) => event.preventDefault());
+		link.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('closes and returns focus to the trigger when a panel action is tapped', async () => {
+		const onclick = vi.fn();
+		const { screen, trigger } = await renderMenu({
+			items: [{ title: 'Start a trial', onclick }]
+		});
+		await userEvent.click(trigger);
+
+		const action = screen.getByText('Start a trial', { exact: true }).element() as HTMLElement;
+		action.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+		action.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+		action.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }));
+		expect(onclick).toHaveBeenCalledOnce();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('keeps the panel open after a mouse click on a panel action', async () => {
+		const onclick = vi.fn();
+		const { screen, trigger } = await renderMenu({
+			items: [{ title: 'Start a trial', onclick }]
+		});
+		await userEvent.click(trigger);
+
+		await userEvent.click(screen.getByText('Start a trial', { exact: true }));
+		expect(onclick).toHaveBeenCalledOnce();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('keeps the panel open after a pick on an item that sets hasCloseOnSelect to false', async () => {
+		const onclick = vi.fn();
+		const { screen, trigger } = await renderMenu({
+			items: [{ title: 'Copy link', onclick, hasCloseOnSelect: false }]
+		});
+		await userEvent.click(trigger);
+
+		const action = screen.getByText('Copy link', { exact: true }).element() as HTMLElement;
+		action.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+		action.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+		action.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }));
+		expect(onclick).toHaveBeenCalledOnce();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it("closes and returns focus to the trigger when the featured card's link is tapped", async () => {
+		const screen = await render(MegaMenu, {
+			props: {
+				menu: { label: 'Products' },
+				items: [{ title: 'Analytics', href: '/analytics' }],
+				featuredCard: { title: 'New', linkLabel: 'Read more', linkHref: '/new' }
+			}
+		});
+		const trigger = screen.getByRole('button', { name: 'Products', exact: true });
+		await userEvent.click(trigger);
+
+		const link = screen
+			.getByRole('link', { name: /Read more/, includeHidden: true })
+			.element() as HTMLElement;
+		link.addEventListener('click', (event) => event.preventDefault());
+		link.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+		link.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+		link.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }));
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
 		await expect.element(trigger).toHaveFocus();
 	});

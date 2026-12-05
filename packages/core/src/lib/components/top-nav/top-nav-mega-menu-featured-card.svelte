@@ -25,6 +25,7 @@
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useLinkComponent } from '../link/link-context.svelte.js';
 	import LinkElement from '../link/link-element.svelte';
+	import { pickCloses, useTopNavMegaMenuClose } from './top-nav-context.svelte.js';
 	import {
 		featuredCardAttrs,
 		featuredCardBodyAttrs,
@@ -75,6 +76,7 @@
 
 	const resolveLink = useLinkComponent();
 	const linkResolved = $derived(resolveLink());
+	const closePanel = useTopNavMegaMenuClose();
 
 	const theme = themeProps('top-nav-mega-menu-featured-card');
 	const rootAttrs = $derived(featuredCardAttrs(xstyle));
@@ -88,6 +90,13 @@
 	const linkProps = $derived({
 		href: linkHref,
 		...(linkResolved.isNative ? {} : { to: linkHref }),
+		// Following the card's link with the keyboard, a finger or a pen
+		// ends the panel, as an item pick does.
+		onclick: (event?: MouseEvent) => {
+			if (pickCloses((event?.currentTarget as Element | null) ?? null)) {
+				closePanel()?.();
+			}
+		},
 		class: linkAttrs.class,
 		style: linkAttrs.style
 	});

@@ -204,13 +204,13 @@ export default {
 			name: 'startIcon',
 			type: 'IconName | Snippet',
 			description:
-				'Icon to display at the start of the input, before any filter tokens. Forwarded to the internal Tokenizer. Accepts a semantic icon name, an SVG icon component, or a ReactNode directly.'
+				"Icon to display at the start of the input, before any filter tokens; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element. Forwarded to the internal Tokenizer."
 		},
 		{
 			name: 'statusVariant',
 			type: "'tooltip' | 'attached' | 'detached'",
 			description:
-				'How the status message is placed relative to the input. attached overlaps directly below the input (bordered treatment); detached floats below as a separate element with spacing.',
+				'How the status message is placed relative to the input. attached overlaps directly below the input (bordered treatment); detached floats below as a separate element with spacing; tooltip reveals the message in an info-tip button.',
 			default: "'attached'"
 		},
 		{

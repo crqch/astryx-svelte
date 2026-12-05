@@ -24,6 +24,17 @@
 		return actions ?? [];
 	}
 
+	/**
+	 * Whether `actions` give a cell a context menu: a getter, or a non-empty array.
+	 * Cells read it to style the menu's trigger, and `TableContextMenu` to decide
+	 * whether to wrap, so the two always agree.
+	 */
+	export function hasTableContextActions(
+		actions: TableContextActions | undefined
+	): actions is NonNullable<TableContextActions> {
+		return typeof actions === 'function' || (Array.isArray(actions) && actions.length > 0);
+	}
+
 	export interface TableContextMenuProps {
 		/** The wrapped content — a cell's children. */
 		children: Snippet;
@@ -53,7 +64,7 @@
 	const { children, actions, triggerXstyle }: TableContextMenuProps = $props();
 
 	const isLazy = $derived(typeof actions === 'function');
-	const hasActions = $derived(isLazy || (Array.isArray(actions) && actions.length > 0));
+	const hasActions = $derived(hasTableContextActions(actions));
 
 	// Resolved lazily for the getter form — only when the user opens the menu.
 	// Deferring the work means plugins that pass a getter don't build an action

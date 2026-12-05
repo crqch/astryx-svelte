@@ -153,7 +153,7 @@ export default {
 		},
 		{
 			name: 'padding',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description:
 				'Inline padding inside the scroll container, with matching scroll-padding so snap points align to the content edge.'
 		},

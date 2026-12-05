@@ -23,22 +23,22 @@
 
 import { defineSyntaxTheme, defineTheme } from '@astryx-sv/core/theme/define';
 
-/** Matcha syntax palette — upstream 0.7.13's resolved values. */
+/** Matcha syntax palette — upstream 0.7.17's resolved values. */
 const matchaSyntax = defineSyntaxTheme({
 	name: 'astryx-matcha',
 	tokens: {
 		keyword: 'light-dark(#5a6b2a, #a8bf6a)',
 		string: 'light-dark(#2e6b5a, #6ccaaa)',
-		comment: 'light-dark(#707e46, #707e46)',
+		comment: 'light-dark(#5a6b2a, #7a894f)',
 		number: 'light-dark(#836700, #e0b318)',
 		function: 'light-dark(#3a5e8c, #7ba8d4)',
 		type: 'light-dark(#6b4a8c, #b08ed4)',
 		variable: 'light-dark(#3e481d, #c0cba9)',
-		operator: 'light-dark(#707e46, #94a468)',
+		operator: 'light-dark(#5a6b2a, #94a468)',
 		constant: 'light-dark(#836700, #e0b318)',
 		tag: 'light-dark(#8c3a3a, #d47a7a)',
 		attribute: 'light-dark(#7c5e3a, #d1a500)',
-		property: 'light-dark(#3a7c6b, #6ccaaa)',
+		property: 'light-dark(#2e6b5a, #6ccaaa)',
 		punctuation: 'light-dark(#5a6b2a, #92af6a)',
 		background: 'light-dark(#f0f0e0, #1a1c14)',
 		added: 'color-mix(in srgb, var(--color-success-muted) 25%, transparent)',
@@ -48,6 +48,9 @@ const matchaSyntax = defineSyntaxTheme({
 		'removed-marker': 'var(--color-syntax-punctuation)'
 	}
 });
+
+/** The color modes matcha draws: light and dark. */
+export const colorModes = ['light', 'dark'] as const;
 
 /**
  * Matcha theme — ported from upstream 0.7.13. Colour and component
@@ -110,9 +113,9 @@ export const matchaTheme = defineTheme({
 		'--color-overlay': 'light-dark(#3e481d80, #3e481dcc)',
 		'--color-overlay-hover': 'light-dark(#3e481d0d, #c0cba90d)',
 		'--color-overlay-pressed': 'light-dark(#3e481d1a, #c0cba91a)',
-		'--color-background-muted': 'light-dark(#f0f0e0, #3e481d)',
+		'--color-background-muted': 'light-dark(#f0f0e0, #12140e)',
 		'--color-text-primary': 'light-dark(#3e481d, #c0cba9)',
-		'--color-text-secondary': 'light-dark(#5a6b2a, #94a468)',
+		'--color-text-secondary': 'light-dark(#5a6b2a, #a8bf6a)',
 		'--color-text-disabled': 'light-dark(#c0cba9, #5a6440)',
 		'--color-text-accent': 'light-dark(#3e481d, #c0cba9)',
 		'--color-on-dark': '#ffffff',
@@ -128,15 +131,15 @@ export const matchaTheme = defineTheme({
 		'--color-text-warning': 'light-dark(#836700, #ffe08b)',
 		'--color-text-error': 'light-dark(#cc0000, #ff7a7a)',
 		'--color-on-info-muted': 'light-dark(#2e4a6e, #8dbce0)',
-		'--color-on-success-muted': 'light-dark(#3d7a00, #80d43a)',
-		'--color-on-warning-muted': 'light-dark(#836700, #ffe08b)',
-		'--color-on-error-muted': 'light-dark(#cc0000, #ff7a7a)',
+		'--color-on-success-muted': 'light-dark(#346a00, #80d43a)',
+		'--color-on-warning-muted': 'light-dark(#755b00, #ffe08b)',
+		'--color-on-error-muted': 'light-dark(#b10000, #ff7a7a)',
 		'--color-icon-accent': 'light-dark(#3e481d, #c0cba9)',
 		'--color-icon-primary': 'light-dark(#3e481d, #c0cba9)',
 		'--color-icon-secondary': 'light-dark(#707e46, #94a468)',
 		'--color-icon-disabled': 'light-dark(#c0cba9, #5a6440)',
 		'--color-background-card': 'light-dark(#ffffff, #1e2016)',
-		'--color-background-popover': 'light-dark(#ffffff, #3e481d)',
+		'--color-background-popover': 'light-dark(#ffffff, #1e2016)',
 		'--color-background-inverted': 'light-dark(#3e481d, #c0cba9)',
 		'--color-success': 'light-dark(#4d9900, #6dbf2a)',
 		'--color-success-muted': 'light-dark(#4d990020, #6dbf2a20)',
@@ -164,15 +167,15 @@ export const matchaTheme = defineTheme({
 		'--color-background-green': 'light-dark(#4d990033, #6dbf2a33)',
 		'--color-border-green': 'light-dark(#4d9900, #6dbf2a)',
 		'--color-icon-green': 'light-dark(#4d9900, #6dbf2a)',
-		'--color-text-green': 'light-dark(#3d7a00, #80d43a)',
+		'--color-text-green': 'light-dark(#346a00, #80d43a)',
 		'--color-background-orange': 'light-dark(#c4762033, #d4903a33)',
 		'--color-border-orange': 'light-dark(#c47620, #d4903a)',
 		'--color-icon-orange': 'light-dark(#c47620, #d4903a)',
-		'--color-text-orange': 'light-dark(#a06018, #e0a04a)',
+		'--color-text-orange': 'light-dark(#6a5031, #e0a04a)',
 		'--color-background-pink': 'light-dark(#c44a7033, #e07a9a33)',
 		'--color-border-pink': 'light-dark(#c44a70, #e07a9a)',
 		'--color-icon-pink': 'light-dark(#c44a70, #e07a9a)',
-		'--color-text-pink': 'light-dark(#a03a5a, #f08aaa)',
+		'--color-text-pink': 'light-dark(#8c3a3a, #f08aaa)',
 		'--color-background-purple': 'light-dark(#6b4a8c33, #b08ed433)',
 		'--color-border-purple': 'light-dark(#6b4a8c, #b08ed4)',
 		'--color-icon-purple': 'light-dark(#6b4a8c, #b08ed4)',
@@ -180,7 +183,7 @@ export const matchaTheme = defineTheme({
 		'--color-background-red': 'light-dark(#fd000033, #ff5c5c33)',
 		'--color-border-red': 'light-dark(#fd0000, #ff5c5c)',
 		'--color-icon-red': 'light-dark(#fd0000, #ff5c5c)',
-		'--color-text-red': 'light-dark(#cc0000, #ff7a7a)',
+		'--color-text-red': 'light-dark(#b10000, #ff7a7a)',
 		'--color-background-teal': 'light-dark(#2e6b5a33, #5ab89833)',
 		'--color-border-teal': 'light-dark(#2e6b5a, #5ab898)',
 		'--color-icon-teal': 'light-dark(#2e6b5a, #5ab898)',
@@ -188,7 +191,7 @@ export const matchaTheme = defineTheme({
 		'--color-background-yellow': 'light-dark(#f2c00033, #f6d06633)',
 		'--color-border-yellow': 'light-dark(#f2c000, #f6d066)',
 		'--color-icon-yellow': 'light-dark(#f2c000, #f6d066)',
-		'--color-text-yellow': 'light-dark(#c19800, #ffe08b)',
+		'--color-text-yellow': 'light-dark(#755b00, #ffe08b)',
 		'--spacing-0-5': '0.1875rem',
 		'--spacing-1': '0.375rem',
 		'--spacing-1-5': '0.5625rem',
@@ -207,6 +210,7 @@ export const matchaTheme = defineTheme({
 		'--radius-element': '12px',
 		'--radius-container': '18px',
 		'--radius-page': '42px',
+		'--radius-chat': '28px',
 		'--size-element-sm': '36px',
 		'--size-element-md': '40px',
 		'--size-element-lg': '44px',
@@ -325,6 +329,40 @@ export const matchaTheme = defineTheme({
 			base: {
 				borderRadius: 'var(--radius-page)',
 				padding: 'var(--spacing-3)'
+			},
+			'variant:blue': {
+				'--color-text-secondary': 'light-dark(#3e481d, #a8bf6a)'
+			},
+			'variant:cyan': {
+				'--color-text-secondary': 'light-dark(#4c5924, #a8bf6a)'
+			},
+			'variant:gray': {
+				'--color-text-secondary': 'light-dark(#4c5924, #a8bf6a)'
+			},
+			'variant:green': {
+				'--color-text-secondary': 'light-dark(#4c5924, #c0cba9)'
+			},
+			'variant:orange': {
+				'--color-text-secondary': 'light-dark(#4c5924, #a8bf6a)'
+			},
+			'variant:pink': {
+				'--color-text-secondary': 'light-dark(#4c5924, #a8bf6a)'
+			},
+			'variant:purple': {
+				'--color-text-secondary': 'light-dark(#3e481d, #a8bf6a)'
+			},
+			'variant:red': {
+				'--color-text-secondary': 'light-dark(#3e481d, #a8bf6a)'
+			},
+			'variant:teal': {
+				'--color-text-secondary': 'light-dark(#3e481d, #c0cba9)'
+			},
+			'variant:yellow': {
+				'--color-text-secondary': 'light-dark(#4c5924, #c0cba9)'
+			},
+			'variant:muted': {
+				'--color-text-primary': 'light-dark(#3e481d, #cdd8b9)',
+				'--color-text-secondary': 'light-dark(#5a6b2a, #cdd8b9)'
 			}
 		},
 		section: {

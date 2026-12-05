@@ -42,6 +42,12 @@ import { layerViewportInset } from '../layer/layer-viewport-inset.stylex.js';
 /** Written by the press controller while it paints a press. */
 const PRESSED_ON = '[data-astryx-press="on"]';
 
+/**
+ * The trigger's own list is open. A press does not scale the box then, so the
+ * list anchors to the box at rest.
+ */
+const LAYER_OPEN: string = ':has([aria-expanded="true"])';
+
 /** The content's own block-size cap, under the layer runtime's viewport cap. */
 const CONTENT_BLOCK_CAP = '480px';
 
@@ -139,8 +145,14 @@ const styles = stylex.create({
 	triggerIconOpen: {
 		transform: 'rotate(180deg)'
 	},
+	// Clamp the trigger width with the viewport cap. A CSS minimum otherwise
+	// wins over the layer's maximum.
 	popover: {
-		minWidth: 'anchor-size(width)'
+		minWidth: stylex.firstThatWorks(
+			`min(anchor-size(width), ${layerViewportInset.maxInlineSize})`,
+			`min(anchor-size(width), ${layerViewportInset.maxInlineSizeFallback})`,
+			'anchor-size(width)'
+		)
 	},
 	content: {
 		boxSizing: 'border-box',
@@ -179,16 +191,20 @@ const styles = stylex.create({
 			':focus-within': 'none'
 		},
 		fontWeight: fontWeightVars['--font-weight-medium'],
-		transitionProperty: 'background-image, background-color, color, opacity, transform',
+		transitionProperty: {
+			default: 'background-image, background-color, color, opacity, transform',
+			// The press scale goes at once as the list opens.
+			[LAYER_OPEN]: 'background-image, background-color, color, opacity'
+		},
 		transform: {
 			default: 'scale(1)',
 			// A mouse press; under a coarse pointer the touch press model writes
 			// `data-astryx-press` instead (see interaction-overlay.stylex.ts).
-			':active': {
+			[`:active:not(${LAYER_OPEN})`]: {
 				default: 'scale(0.98)',
 				'@media (pointer: coarse)': 'scale(1)'
 			},
-			[PRESSED_ON]: 'scale(0.98)'
+			[`${PRESSED_ON}:not(${LAYER_OPEN})`]: 'scale(0.98)'
 		}
 	},
 	triggerGhostDisabled: {
@@ -212,14 +228,18 @@ const styles = stylex.create({
 			':focus-within': 'none'
 		},
 		fontWeight: fontWeightVars['--font-weight-medium'],
-		transitionProperty: 'background-image, background-color, color, opacity, transform',
+		transitionProperty: {
+			default: 'background-image, background-color, color, opacity, transform',
+			// The press scale goes at once as the list opens.
+			[LAYER_OPEN]: 'background-image, background-color, color, opacity'
+		},
 		transform: {
 			default: 'scale(1)',
-			':active': {
+			[`:active:not(${LAYER_OPEN})`]: {
 				default: 'scale(0.98)',
 				'@media (pointer: coarse)': 'scale(1)'
 			},
-			[PRESSED_ON]: 'scale(0.98)'
+			[`${PRESSED_ON}:not(${LAYER_OPEN})`]: 'scale(0.98)'
 		}
 	},
 	disabled: {

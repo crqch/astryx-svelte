@@ -50,6 +50,10 @@ const styles = stylex.create({
 		justifyContent: 'center',
 		paddingInline: 0
 	},
+	// The plain collapsed heading keeps root's inline padding and only centres.
+	rootCollapsedCentered: {
+		justifyContent: 'center'
+	},
 	interactive: {
 		cursor: {
 			default: 'pointer',
@@ -261,9 +265,9 @@ export function sideNavHeadingTriggerRootAttrs(xstyle: StyleArg): SvelteStyleAtt
 	return focusOutlineProps.focusVisible(styles.root, styles.menuTrigger, xstyle);
 }
 
-/** The collapsed static heading — centred, unpadded. */
+/** The collapsed static heading — centred, keeping root's inline padding. */
 export function sideNavHeadingCollapsedRootAttrs(xstyle: StyleArg): SvelteStyleAttrs {
-	return sx(styles.root, styles.rootCollapsed, xstyle);
+	return sx(styles.root, styles.rootCollapsedCentered, xstyle);
 }
 
 /** The collapsed heading as a link — the shared nav item, centred. */

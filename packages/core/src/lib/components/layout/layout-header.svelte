@@ -43,6 +43,7 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { useLayoutContainer } from './layout-container-context.svelte.js';
 	import { useLayoutDivider } from './layout-divider-context.svelte.js';
 	import { layoutHeaderAttrs, layoutHeaderInnerAttrs } from './layout-header.stylex.js';
 
@@ -67,11 +68,12 @@
 	}: LayoutHeaderProps = $props();
 
 	const dividerCtx = useLayoutDivider();
+	const container = useLayoutContainer();
 	const resolvedHasDivider = $derived(hasDivider ?? dividerCtx()?.defaultHasDividers ?? false);
 
 	const attrs = $derived(layoutHeaderAttrs(height, resolvedHasDivider, xstyle));
 	const inner = $derived(layoutHeaderInnerAttrs(padding, paddingBlockEnd));
-	const theme = themeProps('layout-header');
+	const theme = $derived(themeProps('layout-header', { container: container() }));
 </script>
 
 <div

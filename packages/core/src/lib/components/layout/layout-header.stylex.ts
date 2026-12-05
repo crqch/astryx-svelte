@@ -6,6 +6,7 @@ import {
 	paddingBlockEndStyles,
 	paddingStyles
 } from '../../internal/padding.stylex.js';
+import { containerBlockBleedStyles } from '../../internal/container-block-bleed.stylex.js';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import type { SizeValue, SpacingStep } from '../../internal/types.js';
 import { colorVars, spacingVars } from '../../styles/tokens.stylex.js';
@@ -93,6 +94,7 @@ export function layoutHeaderInnerAttrs(
 		// container var moves with it so bleed children compensate against the
 		// padding actually applied, not the one asked for.
 		paddingBlockEnd != null && paddingBlockEndStyles[paddingBlockEnd],
-		paddingBlockEnd != null && containerPaddingBlockEndVarStyles[paddingBlockEnd]
+		paddingBlockEnd != null && containerPaddingBlockEndVarStyles[paddingBlockEnd],
+		containerBlockBleedStyles.publish
 	);
 }

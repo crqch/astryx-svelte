@@ -243,7 +243,7 @@ export function thumbnailPlaceholderAttrs(): SvelteStyleAttrs {
 }
 
 export function thumbnailInteractiveButtonAttrs(): SvelteStyleAttrs {
-	return sx(styles.interactiveButton);
+	return focusOutlineProps.suppressed(styles.interactiveButton);
 }
 
 /**

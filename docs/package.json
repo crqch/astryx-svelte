@@ -30,8 +30,8 @@
 		"@stylexjs/stylex": "^0.19.0"
 	},
 	"devDependencies": {
-		"@astryxdesign/cli": "0.7.16",
-		"@astryxdesign/core": "0.7.16",
+		"@astryxdesign/cli": "0.7.17",
+		"@astryxdesign/core": "0.7.17",
 		"@qwik.dev/partytown": "^0.14.0",
 		"@stylexjs/unplugin": "^0.19.0",
 		"@sveltejs/adapter-cloudflare": "^7.2.10",

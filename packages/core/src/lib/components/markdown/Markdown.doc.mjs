@@ -110,7 +110,7 @@ export default {
 				name: 'Image',
 				required: false,
 				description:
-					'Block image or unsafe-URL fallback; a custom image renderer replaces a safe default image.'
+					'Block image, or its alternative text in brackets when the image URL is empty; a custom image renderer replaces a default image that has a URL. An unsafe URL renders as the source text instead.'
 			}
 		],
 		description:
@@ -214,6 +214,16 @@ export default {
 				guidance: false,
 				description:
 					'Use Markdown for hand-authored layouts; use Text and Heading directly when you control the content.'
+			},
+			{
+				guidance: false,
+				description:
+					'Do not pass plugins from a Server Component into Markdown: function-bearing plugin entries cannot cross the client boundary. Create them in client code. parseMarkdownAst can run plugins on the server, but it returns a parsed tree, and Markdown renders only a source string.'
+			},
+			{
+				guidance: false,
+				description:
+					'Do not rely on Markdown to sanitize what a custom renderer, a plugin renderer, or components.math returns. Markdown passes them inert text and parsed nodes; each renderer owns its own output and its accessible semantics.'
 			}
 		]
 	},
@@ -261,7 +271,7 @@ export default {
 			name: 'onLinkClick',
 			type: '(href: string, event: MouseEvent) => void | false',
 			description:
-				'Handler for link clicks. Return false to prevent the default navigation behavior. Link destinations in the markdown follow the shared navigation rule described on the Link `href` prop, and Markdown also rejects every data: URL in a link or an image: a rejected destination renders as plain text and never reaches this handler or a custom link renderer.'
+				'Handler for link clicks. Return false to prevent the default navigation behavior. Link destinations in the markdown follow the shared navigation rule described on the Link `href` prop, and Markdown also rejects every data: URL in a link or an image: a rejected destination renders as plain text and never reaches this handler or a custom link renderer. A custom link renderer replaces the default link and does not receive this handler.'
 		},
 		{
 			name: 'sources',

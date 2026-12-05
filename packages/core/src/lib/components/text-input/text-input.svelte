@@ -158,7 +158,12 @@
 	import { useInputGroup } from '../input-group/input-group-context.svelte.js';
 	import { inputGroupItemProps } from '../input-group/group-styles.stylex.js';
 	import { textInputAttrs, textInputWrapperAttrs } from './text-input.stylex.js';
+	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
 	import { useResolvedRequired } from '../../hooks/use-resolved-required.svelte.js';
+	import { useMobileKeyboard } from '../../keyboard/use-mobile-keyboard.svelte.js';
+
+	const WARN_MESSAGELESS_ERROR =
+		'an error status has no message, so only colour and an icon show the error. Give status.message the text that says what is wrong.';
 
 	/**
 	 * A single-line text field with the whole `Field` shell around it — or, when
@@ -215,11 +220,15 @@
 	// development warning, and the `container*` props reach the Field box only
 	// where one renders. The getters keep the FormLayout/InputGroup decision
 	// reactive.
-	const field = useFieldInputStyling('TextInput', rest, {
-		containerXstyle,
-		containerClassName,
-		containerStyle
-	});
+	const field = useFieldInputStyling(
+		'TextInput',
+		() => rest,
+		() => ({
+			containerXstyle,
+			containerClassName,
+			containerStyle
+		})
+	);
 	const fieldRest = $derived(field.rest());
 	const fieldContainer = $derived(field.container());
 
@@ -251,6 +260,7 @@
 
 	let container = $state<HTMLDivElement | null>(null);
 	let input = $state<HTMLInputElement | null>(null);
+	useMobileKeyboard(() => input);
 
 	const optimistic = createOptimistic(() => value);
 
@@ -277,6 +287,12 @@
 		isInGroup: inputGroup != null
 	}));
 
+	// An error without a message gets hidden translated text in its place, so
+	// assistive technology hears the error (WCAG 2.2 3.3.1). Inside an
+	// InputGroup the group's own status carries the text.
+	const hasMessagelessError = $derived(!inputGroup && status?.type === 'error' && !status.message);
+	useDevWarning('TextInput', WARN_MESSAGELESS_ERROR, () => hasMessagelessError);
+
 	const groupValue = $derived(inputGroup ? inputGroup() : null);
 	const aria = $derived(
 		getInputARIA(
@@ -285,7 +301,9 @@
 				description ? descriptionID : null,
 				// The status message element is rendered by `Field`, which is skipped
 				// inside an `InputGroup` — only reference it when it actually exists.
-				!inputGroup && statusVariant !== 'tooltip' && status?.message ? statusMessageID : null,
+				!inputGroup && ((statusVariant !== 'tooltip' && status?.message) || hasMessagelessError)
+					? statusMessageID
+					: null,
 				// The tooltip variant renders no message box; describe the input by the
 				// tooltip's content instead so the status is still announced.
 				statusIcon.describedBy ?? null,
@@ -437,6 +455,9 @@
 		style={fieldContainer.style}
 	>
 		{@render inputWrapper()}
+		{#if hasMessagelessError}
+			<VisuallyHidden id={statusMessageID}>{t('@astryx.field.errorFallback')}</VisuallyHidden>
+		{/if}
 		{#if showsDisabledMessage && disabledMessage}
 			<TooltipLayer tooltip={disabledMessageTooltip}>{disabledMessage}</TooltipLayer>
 		{/if}

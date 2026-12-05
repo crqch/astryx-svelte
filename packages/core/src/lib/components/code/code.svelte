@@ -36,6 +36,7 @@
 </script>
 
 <code
+	dir="ltr"
 	{...rest}
 	{...theme}
 	class={cx(theme.class, attrs.class, className)}

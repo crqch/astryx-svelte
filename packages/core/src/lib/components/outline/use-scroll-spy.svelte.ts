@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { reducedMotionFade } from '../../motion/reduced-motion.js';
 import type { OutlineItem } from './types.js';
 
 /**
@@ -115,13 +116,14 @@ function scrollToTarget(
 	scrollTarget: HTMLElement | Window,
 	offset: number
 ): void {
+	const behavior: ScrollBehavior = reducedMotionFade(target) == null ? 'smooth' : 'instant';
 	if (offset === 0) {
-		target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		target.scrollIntoView({ behavior, block: 'start' });
 		return;
 	}
 
 	const delta = target.getBoundingClientRect().top - getRestingTop(target, scrollRoot, offset);
-	scrollTarget.scrollBy({ top: delta, behavior: 'smooth' });
+	scrollTarget.scrollBy({ top: delta, behavior });
 }
 
 /**

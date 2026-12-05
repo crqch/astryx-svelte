@@ -1,4 +1,6 @@
+import { useTranslator, type TranslatorFn } from '../../i18n/use-translator.svelte.js';
 import type { ChatComposerInputHandle, ChatComposerToken } from './chat-composer-input.svelte';
+import { formatPastedTextLabel } from './pasted-text-label.js';
 
 /**
  * Paste-as-token behaviour for the composer, ported from Astryx's
@@ -46,13 +48,10 @@ export interface UseChatPasteAsTokenReturn {
 	onPaste: (event: ClipboardEvent, text: string) => boolean;
 }
 
-function defaultToToken(text: string): ChatComposerToken {
-	const lines = text.split('\n').length;
-	const chars = text.length;
-	const label = lines > 1 ? `${lines} lines, ${chars} chars` : `${chars} chars`;
+function defaultToToken(text: string, t: TranslatorFn): ChatComposerToken {
 	return {
 		value: text,
-		label,
+		label: formatPastedTextLabel(text, t),
 		variant: 'neutral' as const
 	};
 }
@@ -60,6 +59,8 @@ function defaultToToken(text: string): ChatComposerToken {
 export function useChatPasteAsToken(
 	options: UseChatPasteAsTokenOptions
 ): UseChatPasteAsTokenReturn {
+	const t = useTranslator();
+
 	function onPaste(_event: ClipboardEvent, text: string): boolean {
 		const threshold = options.threshold ?? 200;
 
@@ -67,7 +68,7 @@ export function useChatPasteAsToken(
 			return false;
 		}
 
-		const token = (options.toToken ?? defaultToToken)(text);
+		const token = options.toToken ? options.toToken(text) : defaultToToken(text, t);
 		options.inputRef()?.insertToken(token);
 		return true;
 	}

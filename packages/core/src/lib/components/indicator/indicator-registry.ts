@@ -1,14 +1,8 @@
-import type { DefinedTheme } from '../../theme/define-theme.js';
-import { getRegisteredTheme } from '../../theme/theme-registry.js';
 import CheckboxIndicator from './checkbox-indicator.svelte';
 import CheckIndicator from './check-indicator.svelte';
 import RadioIndicator from './radio-indicator.svelte';
-import type {
-	IndicatorComponent,
-	IndicatorMap,
-	IndicatorName,
-	IndicatorRegistry
-} from './types.js';
+import { getThemeIndicators, type IndicatorRegistrySource } from './theme-indicators.js';
+import type { IndicatorComponent, IndicatorMap, IndicatorName } from './types.js';
 
 /**
  * Ported from Astryx's `Indicator/indicatorRegistry.ts`.
@@ -56,18 +50,7 @@ export const defaultIndicators: {
 	radio: RadioIndicator
 };
 
-export type IndicatorRegistrySource = DefinedTheme | string | null | undefined;
-
-function getTheme(source: IndicatorRegistrySource): DefinedTheme | null {
-	if (source == null) {
-		return null;
-	}
-	return typeof source === 'string' ? getRegisteredTheme(source) : source;
-}
-
-function getThemeIndicators(source: IndicatorRegistrySource): IndicatorRegistry | null {
-	return getTheme(source)?.indicators ?? null;
-}
+export type { IndicatorRegistrySource };
 
 /**
  * Resolve an indicator component by name, preferring the theme's override and

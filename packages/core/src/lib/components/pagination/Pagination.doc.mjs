@@ -26,6 +26,17 @@ export default {
 				visualProps: ['size', 'variant']
 			},
 			{
+				className: 'astryx-pagination-list',
+				visualProps: ['size', 'variant']
+			},
+			{
+				className: 'astryx-pagination-item',
+				states: ['selected', 'first', 'last']
+			},
+			{
+				className: 'astryx-pagination-ellipsis'
+			},
+			{
 				className: 'astryx-pagination-dot',
 				visualProps: ['size'],
 				states: ['active']
@@ -47,6 +58,12 @@ export default {
 				required: true,
 				description:
 					'Navigation landmark containing the current paging controls and optional page-size selector.'
+			},
+			{
+				name: 'Control row',
+				required: true,
+				description:
+					'The row that holds the previous/next, first/last and page-number buttons and the readout between them.'
 			},
 			{
 				name: 'Page-size selector',
@@ -133,6 +150,11 @@ export default {
 					'Pass totalItems when the total is known so users can see how much content remains.'
 			},
 			{
+				guidance: true,
+				description:
+					'Pass getPageHref when each page has its own URL, so a page opens in a new tab and its address can be copied.'
+			},
+			{
 				guidance: false,
 				description:
 					'Show pagination when all items fit on a single page; there is nothing to paginate.'
@@ -145,6 +167,11 @@ export default {
 			{
 				guidance: false,
 				description: 'Place pagination above the content; users expect it at the bottom.'
+			},
+			{
+				guidance: false,
+				description:
+					'Navigate in onChange when getPageHref is set; the link navigates, so keep onChange for state or analytics.'
 			}
 		]
 	},
@@ -166,7 +193,8 @@ export default {
 		{
 			name: 'onChange',
 			type: '(page: number) => void',
-			description: 'Called when the page changes.',
+			description:
+				'Called when the page changes. With getPageHref it also runs when a page link is activated: use it there for state or analytics, and do not navigate in it, because the link navigates.',
 			required: true
 		},
 		{
@@ -174,6 +202,18 @@ export default {
 			type: '(page: number) => void | Promise<void>',
 			description:
 				'Async action on page change. Fires after onChange and uses React transitions for built-in loading state.'
+		},
+		{
+			name: 'getPageHref',
+			type: '(page: number, pageSize?: number) => string',
+			description:
+				"Returns the URL of a page. When set, the page number, previous, next, first and last controls render as links to it, so a page opens in a new tab, its address can be copied, and it works before scripts load. onChange still runs when a link is activated. pageSize is the current page size when pageSize or pageSizeOptions is set. The dots, the page box and the page-size selector are not links. For a page-size choice, navigate in onPageSizeChange to the URL of page 1 with the new size, not in the onChange(1) that follows. When onChange navigates for the dots or the page box, leave getPageHref unset in the dots and input variants, or their arrow links navigate twice. In cursor pagination, map the page before or after the current one to the cursor's URL. The destination follows the shared navigation rule described on the Link `href` prop."
+		},
+		{
+			name: 'as',
+			type: 'LinkComponentType',
+			description:
+				'Custom link component for the links getPageHref makes (e.g. Next.js Link). Overrides the LinkProvider default.'
 		},
 		{
 			name: 'totalItems',

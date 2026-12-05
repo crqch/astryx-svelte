@@ -4,13 +4,19 @@ import { touchHitAreaStyles } from '../../internal/touch-hit-area.stylex.js';
 import { spacingVars } from '../../styles/tokens.stylex.js';
 
 const styles = stylex.create({
+	// Members wrap onto more rows, so each label keeps its full width.
+	// Each member keeps its own surface, so each row draws its own ends.
+	// A single member wider than the container truncates.
 	group: {
 		display: 'inline-flex',
+		flexWrap: 'wrap',
 		alignItems: 'center',
-		gap: spacingVars['--spacing-1']
+		gap: spacingVars['--spacing-1'],
+		maxWidth: '100%'
 	},
 	vertical: {
 		flexDirection: 'column',
+		flexWrap: 'nowrap',
 		alignItems: 'stretch'
 	},
 	// While the group tracks presses, its hit layer is the root's `::before`,

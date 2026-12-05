@@ -27,6 +27,10 @@ export default {
 			{
 				className: 'astryx-mobile-nav',
 				visualProps: ['side']
+			},
+			{
+				className: 'astryx-mobile-nav-drawer',
+				visualProps: ['side']
 			}
 		]
 	},
@@ -130,6 +134,40 @@ export default {
 			description:
 				'Which side the drawer slides from. Start is left in LTR, right in RTL. Auto picks a side based on the trigger position.',
 			default: "'auto'"
+		},
+		{
+			name: 'label',
+			type: 'string',
+			description:
+				"Accessible name for the drawer's dialog and its navigation landmark. Without it, a string header names them, else the localized default ('Navigation' in English). A caller aria-labelledby outranks all three."
+		},
+		{
+			name: 'xstyle',
+			type: 'StyleArg',
+			description:
+				'StyleX styles for the dialog, the full-viewport overlay that holds the drawer. Must be a stylex.create() value.'
+		},
+		{
+			name: 'class',
+			type: 'ClassValue | null',
+			description:
+				'CSS class name for the dialog. Prefer xstyle for styling; className is provided for integration with non-StyleX systems.'
+		},
+		{
+			name: 'style',
+			type: 'string | null',
+			description:
+				'Inline styles for the dialog. Prefer xstyle for styling; inline styles bypass StyleX optimization.'
+		},
+		{
+			name: 'ref',
+			type: 'HTMLDialogElement | null',
+			description: 'Ref forwarded to the dialog element.'
+		},
+		{
+			name: 'data-testid',
+			type: 'string',
+			description: 'Test selector for the dialog element.'
 		}
 	]
 };

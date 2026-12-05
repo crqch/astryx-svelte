@@ -111,6 +111,10 @@
 	import { bottomSheetDialogAttrs } from './bottom-sheet.stylex.js';
 	import { hasActiveFocusTrapEscape, useFocusTrap } from '../../hooks/use-focus-trap.svelte.js';
 	import { useScrollLock } from '../../hooks/use-scroll-lock.svelte.js';
+	import {
+		prepareFocusRepairOnRemoval,
+		returnFocusForLastInput
+	} from '../../utils/focus-return.js';
 	import { isImeKeyEvent } from '../../utils/ime.js';
 
 	/**
@@ -155,6 +159,9 @@
 	const sheetElements = new Map<string, HTMLElement>();
 	let dialogMode: 'modal' | 'non-modal' | null = null;
 	let triggerEl: HTMLElement | null = null;
+	let hadFocusAtClose = false;
+	// svelte-ignore state_referenced_locally
+	let previousActiveSheetForFocus: string | null = activeSheet;
 	// svelte-ignore state_referenced_locally
 	let committedActiveSheet: string | null = activeSheet;
 	// A flow that was present on load dims at once (AST-013 FR13). Upstream's
@@ -271,12 +278,21 @@
 	 * A pre effect runs before the DOM update and before every post effect, which
 	 * is the only point where the answer is still the page's.
 	 */
+	function holdsFocus(active: Element | null): boolean {
+		return active != null && dialogEl?.contains(active) === true;
+	}
+
 	$effect.pre(() => {
 		const visible = isFlowVisible;
-		const scrim = hasScrim;
+		const nextActive = activeSheet;
 		untrack(() => {
-			if (visible && scrim && triggerEl == null) {
+			if (visible && triggerEl == null) {
 				triggerEl = document.activeElement as HTMLElement | null;
+			}
+			const wasOpen = previousActiveSheetForFocus != null;
+			previousActiveSheetForFocus = nextActive;
+			if (wasOpen && nextActive == null) {
+				hadFocusAtClose = holdsFocus(document.activeElement);
 			}
 		});
 	});
@@ -286,13 +302,6 @@
 	 * layer once and handoffs only swap panels inside it. The final panel owns the
 	 * exit timing, so `isFlowVisible` goes false only when it is safe to close the
 	 * dialog and restore focus.
-	 *
-	 * `$effect`, not `$effect.pre`, and `dialogEl` is read *tracked*. Upstream's
-	 * `useLayoutEffect` runs after the commit, with `dialogRef.current` already
-	 * populated; Svelte's `bind:this` is an effect of its own, created after this
-	 * script's, so a pre effect would run first with no dialog to open and never
-	 * hear about the one that arrived. A flow that was active on mount would then
-	 * render a closed dialog and only open on the next unrelated change.
 	 */
 	$effect(() => {
 		const visible = isFlowVisible;
@@ -322,11 +331,39 @@
 				dialog.close();
 			}
 			if (dialogMode === 'modal') {
-				triggerEl?.focus();
+				triggerEl?.focus({ preventScroll: true });
+			} else if (dialogMode === 'non-modal') {
+				const active = document.activeElement;
+				const isFocusLeftInFlow = active == null || active === document.body || holdsFocus(active);
+				if (hadFocusAtClose && isFocusLeftInFlow && triggerEl?.isConnected === true) {
+					returnFocusForLastInput(triggerEl);
+				}
 			}
+			hadFocusAtClose = false;
 			triggerEl = null;
 			dialogMode = null;
 		});
+	});
+
+	// A flow removed while a sheet is open runs no close, so focus would drop to
+	// the page. After the commit, the shared repair returns focus to the opener.
+	$effect(() => {
+		const visible = isFlowVisible;
+		const dialog = dialogEl;
+		if (!visible || dialog == null) {
+			return;
+		}
+		const repairOnRemoval = prepareFocusRepairOnRemoval(dialog, {
+			keepRestingFocus: true
+		});
+		return () => {
+			const opener = triggerEl;
+			repairOnRemoval(() => {
+				if (opener != null && opener.isConnected) {
+					returnFocusForLastInput(opener);
+				}
+			});
+		};
 	});
 
 	function getSheetPhase(sheetId: string): BottomSheetSwitcherPhase {

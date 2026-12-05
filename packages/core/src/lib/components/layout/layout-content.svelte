@@ -31,6 +31,7 @@
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { layoutContentAttrs } from './layout-content.stylex.js';
+	import { useLayoutContainer } from './layout-container-context.svelte.js';
 	import { useLayoutSlots } from './layout-slots-context.svelte.js';
 
 	/**
@@ -52,9 +53,10 @@
 	}: LayoutContentProps = $props();
 
 	const slots = useLayoutSlots();
+	const container = useLayoutContainer();
 
 	const attrs = $derived(layoutContentAttrs({ slots: slots(), isScrollable, padding }, xstyle));
-	const theme = themeProps('layout-content');
+	const theme = $derived(themeProps('layout-content', { container: container() }));
 </script>
 
 <div

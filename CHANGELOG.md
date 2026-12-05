@@ -9,6 +9,52 @@ release the port makes on its own has no number of its own to take. 0.3.1 is the
 ports Astryx 0.3.0, exactly as 0.3.0 did, and changes only things upstream has no counterpart for.
 Each entry states its parity target for that reason.
 
+## 0.7.17
+
+Ports Astryx `0.7.17`.
+
+### Swipe actions, palette seeds, and soft-keyboard riding
+
+- **`Swipe` subsystem (`@astryx-sv/core/Swipe`) and `Item` / `List` swipe actions**: `createSwipe`
+  and its action host/layer now drive touch and two-finger trackpad swipes with UIKit spring
+  settles, rubber-banding, full-swipe confirmation, reduced-motion cross-fades, and compositor
+  release motion, wired onto `Item` and `List` (retaining `swipeActions` / `swipeBehavior`
+  compatibility).
+- **Palette seed generator (`@astryx-sv/core/palette`)**: `defineTheme({ palette })`,
+  `themePalette()`, and `generateTonalPalette()` derive surface, text, border, icon, accent, and
+  status tokens from seed colours while letting explicit theme overrides win.
+- **Mobile keyboard riding**: `TextInput`, `TextArea`, and `NumberInput` wire the ported `keyboard/`
+  viewport-riding and reveal controller so focused fields inside scrollable areas or bottom bars
+  clear the on-screen keyboard on touch devices.
+
+### Layout, navigation, overlays, and typography updates
+
+- **Pagination links and row-end targets**: `Pagination` adds `getPageHref` and `as` to render
+  page/prev/next/first/last controls as links while preserving focus across element swaps, alongside
+  `pagination-list`, `pagination-item`, and `pagination-ellipsis` theme targets.
+- **Unread SSR responsive layout**: `AppShell` publishes `unreadWidthPoint` / `UNREAD_STYLES` and
+  `<TopNavUnreadRegionScope>` so side-nav, corner backdrop, and desktop top-nav regions match the
+  initial breakpoint before window reads settle.
+- **Overlays and navigation**: `AlertDialog` adds iOS-style touch entrance scale motion (`useAlertMotion`)
+  and compact coarse-pointer width (`320px`); `usePopover` supports live `anchorRef` repositioning;
+  `Toast` inherits caller `Theme` context into fallback viewports; `TopNav`, `NavHeadingMenu`, and
+  `DropdownMenu` align close scopes, heading theme targets, and menu-item roles.
+- **Typography, cards, code blocks, and tables/chat**: `Theme` and text/input/display components
+  explicitly set role body leadings (`--text-*-leading`); `--radius-chat` inherits from
+  `--radius-container`; `Button`, `Tab`, and `TableHeaderCell` show keyboard-focus tooltips for
+  truncated labels (`useCutTextOnKeyboardFocus`); `CodeBlock` moves syntax CSS into `@layer
+  astryx-base`, adopts `useScrollableArea`, and reads diff labels from i18n; `Card` adds
+  per-corner radius expansion (`corners: true`); and `Table` adds row-parity targets and disclosure
+  tree expansion.
+- **Docs and oracle re-baseline**: Core `.doc.mjs` files and docs registries track `0.7.17`
+  (including the `Form Controls` category rename and `Card` corner-radius doc contract), and both
+  `test:parity` and `test:css` pass against `@astryxdesign/core@0.7.17`.
+
+### Published
+
+Ten packages, all at `0.7.17`: `@astryx-sv/core`, `@astryx-sv/cli` and
+`@astryx-sv/theme-{neutral,matcha,butter,gothic,y2k,chocolate,stone,liquid-glass}`.
+
 ## 0.7.16
 
 Ports Astryx `0.7.16`.

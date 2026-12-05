@@ -97,6 +97,7 @@
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { isImeKeyEvent } from '../../utils/ime.js';
+	import { isHTMLElement } from '../../utils/node-type.js';
 	import { rtlStyles } from '../../utils/rtl.stylex.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import type { DropdownMenuItemData as MenuItemData } from '../dropdown-menu/dropdown-menu-types.js';
@@ -174,15 +175,19 @@
 	const resolvedPresentation = useAdaptivePresentation(() => presentation);
 	const usesBottomSheet = $derived(resolvedPresentation.resolved === 'bottom-sheet');
 	let submenuPath = $state<MenuItemData[]>([]);
+	let submenuTitles = $state<(string | undefined)[]>([]);
 	let viewHeadingEl = $state<HTMLElement | null>(null);
 	const currentSubmenu = $derived(submenuPath.at(-1));
 	const currentTitle = $derived(currentSubmenu?.label ?? label);
-	const sheetLabel = $derived(typeof currentTitle === 'string' ? currentTitle : label);
+	const sheetLabel = $derived(
+		typeof currentTitle === 'string' ? currentTitle : submenuTitles.at(-1) || label
+	);
 	const currentItems = $derived(currentSubmenu?.items ?? items ?? []);
 
 	function updateOpenState(nextIsOpen: boolean): void {
 		if (!nextIsOpen) {
 			submenuPath = [];
+			submenuTitles = [];
 		}
 		isOpen = nextIsOpen;
 		onOpenChange?.(nextIsOpen);
@@ -322,6 +327,14 @@
 		listFocus.handleKeyDown(e);
 	}
 
+	// The box the cursor anchor's offsets are measured from: its containing
+	// block. That is the trigger, unless a caller's triggerXstyle leaves the
+	// trigger unpositioned so that another box holds the anchor.
+	function getAnchorBaseRect(): DOMRect | undefined {
+		const base = cursorAnchorEl?.offsetParent;
+		return (isHTMLElement(base) ? base : triggerEl)?.getBoundingClientRect();
+	}
+
 	// Place the zero-size cursor anchor at a point in the trigger's local
 	// coordinate space and open the menu. Anchoring inside the trigger (rather
 	// than storing viewport coordinates on the menu) is what makes the menu
@@ -349,14 +362,22 @@
 			return;
 		}
 		e.preventDefault();
-		const rect = triggerEl?.getBoundingClientRect();
+		const rect = getAnchorBaseRect();
 		// A keyboard-initiated contextmenu (Shift+F10 / the Menu key) fires an
 		// event whose coordinates are (0, 0) in several browsers. Detect that and
 		// anchor to the trigger's bottom-left instead, so the menu stays reachable
 		// without a pointer.
 		const isKeyboardInvoked = e.clientX === 0 && e.clientY === 0 && e.detail === 0;
-		const localX = isKeyboardInvoked || !rect ? 0 : e.clientX - rect.left;
-		const localY = isKeyboardInvoked || !rect ? (rect?.height ?? 0) : e.clientY - rect.top;
+		const trigger = triggerEl?.getBoundingClientRect();
+		let localX = 0;
+		let localY = rect?.height ?? 0;
+		if (rect && isKeyboardInvoked && trigger) {
+			localX = trigger.left - rect.left;
+			localY = trigger.bottom - rect.top;
+		} else if (rect && !isKeyboardInvoked) {
+			localX = e.clientX - rect.left;
+			localY = e.clientY - rect.top;
+		}
 		openAtLocalPoint(localX, localY, e.currentTarget as HTMLElement);
 	}
 
@@ -365,7 +386,7 @@
 	const longPress = useLongPress(() => ({
 		disabled: isDisabled,
 		onLongPress: (point: { x: number; y: number }) => {
-			const rect = triggerEl?.getBoundingClientRect();
+			const rect = getAnchorBaseRect();
 			openAtLocalPoint(
 				rect ? point.x - rect.left : point.x,
 				rect ? point.y - rect.top : point.y,
@@ -489,7 +510,10 @@
 					size="sm"
 					icon={backIcon}
 					isIconOnly
-					onclick={() => (submenuPath = submenuPath.slice(0, -1))}
+					onclick={() => {
+						submenuPath = submenuPath.slice(0, -1);
+						submenuTitles = submenuTitles.slice(0, -1);
+					}}
 				/>
 				{@render sheetViewHeading()}
 			</div>
@@ -499,7 +523,10 @@
 		<MenuBottomSheetActionList
 			items={currentItems}
 			onSelect={handleSheetSelect}
-			onOpenSubmenu={(item) => (submenuPath = [...submenuPath, item])}
+			onOpenSubmenu={(item, title) => {
+				submenuPath = [...submenuPath, item];
+				submenuTitles = [...submenuTitles, title];
+			}}
 		/>
 	</div>
 {/snippet}

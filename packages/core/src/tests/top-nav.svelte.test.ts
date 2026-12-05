@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { createAttachmentKey } from 'svelte/attachments';
 import type { LinkComponentType } from '$lib/components/link/types.js';
+import { topNavMobileBarHeadingTextAttrs } from '$lib/components/top-nav/top-nav.stylex.js';
 import NavIcon from '$lib/components/nav-icon/nav-icon.svelte';
 import TopNav from '$lib/components/top-nav/top-nav.svelte';
 import TopNavHeading from '$lib/components/top-nav/top-nav-heading.svelte';
@@ -395,6 +396,67 @@ describe('TopNavHeading', () => {
 		await expect.element(screen.getByRole('link')).not.toBeInTheDocument();
 	});
 
+	it('keeps a plain-text heading in its own one-line box in mobile-bar mode', async () => {
+		const screen = await render(TopNavFixture, {
+			props: { mode: 'mobile-bar', headingText: 'Northwind Internal Usage Analytics' }
+		});
+		const text = screen.getByText('Northwind Internal Usage Analytics', { exact: true }).element();
+		expect(text.tagName).toBe('SPAN');
+		for (const className of topNavMobileBarHeadingTextAttrs().class.split(/\s+/).filter(Boolean)) {
+			expect(text).toHaveClass(className);
+		}
+	});
+
+	it('passes an element heading through unwrapped in mobile-bar mode', async () => {
+		const screen = await render(TopNavFixture, {
+			props: { mode: 'mobile-bar', heading: { testid: 'title-content', text: 'Logo' } }
+		});
+		await expect.element(screen.getByTestId('title-content')).toBeInTheDocument();
+		const textClass = topNavMobileBarHeadingTextAttrs().class.split(/\s+/).filter(Boolean)[0];
+		expect(document.querySelector(`.${textClass}`)).toBeNull();
+	});
+
+	it("carries mode=drawer as the phone menu's title, and no mode in the bar", async () => {
+		const drawer = await render(TopNavHeadingFixture, {
+			props: { mode: 'drawer', props: { heading: 'Acme' } }
+		});
+		expect(drawer.container.querySelector('.astryx-top-nav-heading')).toHaveAttribute(
+			'data-mode',
+			'drawer'
+		);
+		await drawer.unmount();
+
+		const bar = await render(TopNavHeadingFixture, {
+			props: { mode: 'mobile-bar', props: { heading: 'Acme' } }
+		});
+		expect(bar.container.querySelector('.astryx-top-nav-heading')).not.toHaveAttribute('data-mode');
+	});
+
+	it("holds a NavHeadingMenu's items in its own named menu, with no menu inside it", async () => {
+		const screen = await render(TopNavHeadingFixture, {
+			props: {
+				props: { heading: 'Acme' },
+				navHeadingMenu: [
+					{ label: 'Docs', href: '/docs' },
+					{ label: 'Status', href: '/status' }
+				]
+			}
+		});
+		// Dispatch directly on the button: a Playwright pointer move opens the
+		// overlapping hover popover before the click lands on the underlying trigger.
+		(
+			screen.getByRole('button', { name: 'Acme, Open menu', exact: true }).element() as HTMLElement
+		).click();
+		await vi.waitFor(() => {
+			expect(screen.container.querySelectorAll<HTMLElement>('[role="menu"]')).toHaveLength(1);
+		});
+		const menus = Array.from(screen.container.querySelectorAll<HTMLElement>('[role="menu"]'));
+		expect(menus).toHaveLength(1);
+		expect(menus[0]).toHaveAttribute('aria-label', 'Acme');
+		expect(menus[0].textContent).toContain('Docs');
+		expect(menus[0].textContent).toContain('Status');
+	});
+
 	it('forwards ref correctly', async () => {
 		// COUNTERPART: as above — the root reaches a consumer through an attachment
 		// in rest props, and the assertion reads the element itself.
@@ -675,7 +737,7 @@ describe('TopNavHeading hover/click guard', () => {
 		return {
 			screen,
 			trigger: screen
-				.getByRole('button', { name: 'Open menu', exact: true })
+				.getByRole('button', { name: 'My App, Open menu', exact: true })
 				.element() as HTMLElement
 		};
 	}

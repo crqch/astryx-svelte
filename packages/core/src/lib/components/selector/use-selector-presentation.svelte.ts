@@ -8,11 +8,7 @@
  * whether the returned focus may paint a ring.
  */
 
-import {
-	usePopover,
-	type UsePopoverOptions,
-	type UsePopoverReturn
-} from '../popover/use-popover.svelte.js';
+import { usePopoverInternal, type UsePopoverReturn } from '../popover/use-popover.svelte.js';
 import {
 	useAdaptivePresentation,
 	type AdaptivePresentation,
@@ -20,7 +16,21 @@ import {
 } from '../../hooks/use-adaptive-presentation.svelte.js';
 import { useFocusReturnVisibility } from '../../hooks/use-focus-return-visibility.svelte.js';
 import type { InteractionModality } from '../../utils/interaction-modality.js';
+import {
+	containsAlongFlatTree,
+	deepActiveElement,
+	shadowRootsOutward
+} from '../../utils/flat-tree.js';
+import { isShadowRoot } from '../../utils/node-type.js';
+import { useOutsidePress } from '../layer/outside-press.svelte.js';
 import { createPresentationHold, usePresentationHold } from '../layer/presentation-hold.svelte.js';
+
+/** The browser light-dismisses the list; the press watch only reports. */
+function closesNothing(): void {}
+
+type InternalPopoverOptions = Parameters<typeof usePopoverInternal>[0] extends () => infer O
+	? O
+	: never;
 
 /** Upstream's `triggerModality.readModality`, narrowed to the one member read. */
 export interface SelectorPresentationTriggerModality {
@@ -31,7 +41,7 @@ export interface UseSelectorPresentationOptions {
 	presentation: () => AdaptivePresentation;
 	onHide: () => void;
 	onShow: () => void;
-	popoverOptions: () => Omit<UsePopoverOptions, 'onHide' | 'onShow'>;
+	popoverOptions: () => Omit<InternalPopoverOptions, 'onHide' | 'onShow'>;
 	/**
 	 * The trigger element, read at close time. Upstream's
 	 * `RefObject<HTMLElement | null>`.
@@ -82,6 +92,10 @@ export function useSelectorPresentation(
 	});
 
 	let didShowPopover = false;
+	// A press inside the list, such as a pick, can focus a container around it,
+	// such as a dialog's content box. The person did not choose that focus.
+	let isLastPressInList = false;
+	const pressWatch = useOutsidePress();
 	// Read through a function so the hide handler can be created before
 	// `popover` exists; the handler only runs after the hook returns.
 	let readPopoverContent = (): HTMLElement | null => null;
@@ -89,17 +103,33 @@ export function useSelectorPresentation(
 	const handlePopoverHide = (): void => {
 		options().onHide();
 		const trigger = options().triggerRef();
-		// A light dismiss caused by pressing another focusable element has already
-		// moved focus there; taking it back would leave the next key on this
-		// closed Selector. Escape, a choice in the list, or a press on nothing
-		// focusable still returns focus to the trigger.
-		const active = document.activeElement;
+		const isPressInList = isLastPressInList;
+		pressWatch.stop();
+		// A light dismiss by a press on another control has already moved focus
+		// there. Taking it back would send the next key to this closed Selector.
+		// Escape, a press inside the list, or a press on nothing focusable returns
+		// focus to the trigger. So does a press on a container around the list
+		// that is no Tab stop, such as one with `tabIndex={-1}`.
+		const active = deepActiveElement(document);
+		const list = readPopoverContent();
+		const isFocusFromPressInList =
+			isPressInList && active != null && list != null && containsAlongFlatTree(active, list);
+		const isClosedRootHost =
+			active != null &&
+			active.shadowRoot == null &&
+			list != null &&
+			shadowRootsOutward(list.getRootNode()).some(({ host }) => host === active);
 		const focusLandedElsewhere =
 			!(options().isFocusReturnAlways ?? false) &&
+			!isFocusFromPressInList &&
 			active instanceof HTMLElement &&
 			active !== document.body &&
 			active !== trigger &&
-			!readPopoverContent()?.contains(active);
+			list?.contains(active) !== true &&
+			(active.tabIndex >= 0 ||
+				isClosedRootHost ||
+				list == null ||
+				!containsAlongFlatTree(active, list));
 		if (focusLandedElsewhere) {
 			return;
 		}
@@ -110,10 +140,29 @@ export function useSelectorPresentation(
 	const handlePopoverShow = (): void => {
 		didShowPopover = true;
 		focusReturn.resetFocusReturn();
+		isLastPressInList = false;
+		const trigger = options().triggerRef();
+		if (trigger != null) {
+			const root = trigger.getRootNode();
+			pressWatch.start(
+				trigger,
+				(path) => {
+					const list = readPopoverContent();
+					return list != null && path.includes(list);
+				},
+				closesNothing,
+				{
+					root: isShadowRoot(root) ? root : null,
+					onPress: (isInside) => {
+						isLastPressInList = isInside;
+					}
+				}
+			);
+		}
 		options().onShow();
 	};
 
-	const popover = usePopover(() => ({
+	const popover = usePopoverInternal(() => ({
 		...options().popoverOptions(),
 		onHide: handlePopoverHide,
 		onShow: handlePopoverShow

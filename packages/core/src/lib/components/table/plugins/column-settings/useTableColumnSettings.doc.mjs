@@ -10,7 +10,7 @@ export default {
 	displayName: 'useTableColumnSettings',
 	subComponentOf: 'Table',
 	description:
-		'Headless column visibility and ordering management for Table. Provides filtered columns, toggle helpers, and pre-built MultiSelector options for a column picker UI.',
+		'Headless column visibility and ordering management for Table. T is the row type; TypeScript cannot infer it from the config, so it defaults to Record<string, unknown>, which a Table with typed rows rejects: pass it, as in `useTableColumnSettings<Walk>(…)` for `<Table<Walk>>`. When the column keys have a narrower type than string (a union, or keys that useTableColumnSettingsState infers from its columns), pass both: `useTableColumnSettings<Walk, WalkColumnKey>(…)`. Provides filtered columns, toggle helpers, and pre-built MultiSelector options for a column picker UI.',
 	keywords: [
 		'table',
 		'datatable',

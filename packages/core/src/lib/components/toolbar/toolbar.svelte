@@ -153,7 +153,10 @@
 	// padding. That is right only while the lanes share one line, so a wrapped
 	// row keeps the indicator on its tab. The row reports a wrap after layout,
 	// in a resize observation.
-	const watchesWrap = $derived(hasCenterContent && hasBottomDivider);
+	const canWrap = $derived(
+		hasCenterContent || (hasStartContent && hasEndContent && orientation !== 'vertical')
+	);
+	const watchesWrap = $derived(canWrap && hasBottomDivider);
 	let isWrapped = $state(false);
 	const dropsIndicatorOnRail = $derived(hasBottomDivider && !(watchesWrap && isWrapped));
 
@@ -196,9 +199,13 @@
 	const rootAttrs = $derived(
 		toolbarAttrs(hasCenterContent, orientation, size, gap, dropsIndicatorOnRail)
 	);
-	const startAttrs = $derived(toolbarStartSlotAttrs(size, gap, !hasEndContent));
+	const startAttrs = $derived(
+		toolbarStartSlotAttrs(size, gap, !hasEndContent, hasEndContent, orientation)
+	);
 	const centerAttrs = $derived(toolbarCenterSlotAttrs(gap));
-	const endAttrs = $derived(toolbarEndSlotAttrs(size, gap, !hasStartContent));
+	const endAttrs = $derived(
+		toolbarEndSlotAttrs(size, gap, !hasStartContent, hasStartContent, orientation)
+	);
 	// The three-lane layout's side slots always sit between siblings, so neither
 	// is "only", and each lane shares the width the centre leaves.
 	const laneStartAttrs = $derived(toolbarStartLaneAttrs(size, gap));

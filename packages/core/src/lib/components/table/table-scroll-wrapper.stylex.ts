@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import { borderVars, colorVars, focusVars } from '../../styles/tokens.stylex.js';
-import { focusOutlineProps } from '../../utils/focus-outline.stylex.js';
+import { focusOutlineProps, focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
 
 /**
  * Ported from the styles declared in Astryx's `Table/Table.tsx` — the
@@ -18,18 +18,17 @@ const tableStyles = stylex.create({
 });
 
 const scrollWrapperStyles = stylex.create({
-	// A windowed table scrolls inside the height its parent gives it. As its
-	// container's first or last child, the region bleeds over that block edge's
-	// padding (containerBleed), so its height adds that padding back and it
-	// ends at the same edge.
+	// A windowed table scrolls inside the height its parent gives it. Where a
+	// padding host publishes block bleed to the region (containerBleed), its
+	// height adds that padding back, so it ends at the same edge.
 	blockViewport: {
 		'--_table-bleed-block-start': {
 			default: '0px',
-			':first-child': 'var(--container-padding-block-start, 0px)'
+			':first-child': 'var(--_container-bleed-block-start, 0px)'
 		},
 		'--_table-bleed-block-end': {
 			default: '0px',
-			':last-child': 'var(--container-padding-block-end, 0px)'
+			':last-child': 'var(--_container-bleed-block-end, 0px)'
 		},
 		height: 'calc(100% + var(--_table-bleed-block-start) + var(--_table-bleed-block-end))',
 		minHeight: 0
@@ -45,15 +44,17 @@ const scrollWrapperStyles = stylex.create({
 			'calc(100% + var(--container-padding-inline-start, 0px) + var(--container-padding-inline-end, 0px))',
 		marginTop: {
 			default: null,
-			':first-child': 'calc(-1 * var(--container-padding-block-start, 0px))'
+			':first-child': 'calc(-1 * var(--_container-bleed-block-start, 0px))'
 		},
 		marginBottom: {
 			default: null,
-			':last-child': 'calc(-1 * var(--container-padding-block-end, 0px))'
+			':last-child': 'calc(-1 * var(--_container-bleed-block-end, 0px))'
 		},
-		// As its container's first or last child, the region reaches that block
-		// edge. There it takes the published corner, so its ring and fills follow
-		// the curve. Every other corner is square.
+		// A padding host publishes block bleed only to its direct first or last
+		// child, never through a Stack or wrapper. A nested table therefore keeps
+		// the host's block padding and cannot overlap the next sibling. Where the
+		// region reaches a block edge, it takes the published corner, so its ring
+		// and fills follow the curve. Every other corner is square.
 		borderStartStartRadius: {
 			default: '0px',
 			':first-child': 'var(--container-corner-start-start, 0px)'
@@ -85,10 +86,28 @@ const scrollWrapperStyles = stylex.create({
 /** The `<table>` styles the table-level plugin appends to the pipeline. */
 export const tableBaseStyle: StyleArg = tableStyles.base;
 
+/** StyleX styles for the horizontal scroll container around the `<table>`. */
+export function tableScrollWrapperXstyle(
+	pluginStyles: StyleArg[] | undefined,
+	hasBlockViewport = false,
+	fadeStyle?: StyleArg
+): StyleArg[] {
+	return [
+		scrollWrapperStyles.base,
+		scrollWrapperStyles.containerBleed,
+		focusOutlineStyles.focusVisible,
+		scrollWrapperStyles.focusRingInset,
+		hasBlockViewport && scrollWrapperStyles.blockViewport,
+		fadeStyle,
+		...(pluginStyles ?? [])
+	];
+}
+
 /** The horizontal scroll container around the `<table>`. */
 export function tableScrollWrapperAttrs(
 	pluginStyles: StyleArg[] | undefined,
-	hasBlockViewport = false
+	hasBlockViewport = false,
+	fadeStyle?: StyleArg
 ): SvelteStyleAttrs {
 	// A tab stop once the table scrolls inline: the shared ring, which a theme
 	// restyles through the focus-outline tokens.
@@ -97,6 +116,7 @@ export function tableScrollWrapperAttrs(
 		scrollWrapperStyles.containerBleed,
 		scrollWrapperStyles.focusRingInset,
 		hasBlockViewport && scrollWrapperStyles.blockViewport,
+		fadeStyle,
 		...(pluginStyles ?? [])
 	);
 }

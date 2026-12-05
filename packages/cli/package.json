@@ -1,7 +1,7 @@
 {
 	"name": "@astryx-sv/cli",
 	"displayName": "CLI",
-	"version": "0.7.16",
+	"version": "0.7.17",
 	"description": "Scaffold projects, browse templates, generate themes, and get agent-ready docs from the command line.",
 	"keywords": [
 		"astryx",

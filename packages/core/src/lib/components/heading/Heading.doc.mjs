@@ -42,7 +42,7 @@ export default {
 			name: 'level',
 			type: '4 | 6 | 2 | 1 | 3 | 5',
 			description:
-				'Heading level. Determines the semantic HTML element (h1-h6) and the visual styling from the theme (unless `type` is set).',
+				'Heading level. Determines the semantic HTML element (h1-h6) and the visual styling from the theme (unless `type` is set). Pass it on every heading: without a level from 1 to 6, the heading renders as `h2` and warns in development.',
 			required: true
 		},
 		{

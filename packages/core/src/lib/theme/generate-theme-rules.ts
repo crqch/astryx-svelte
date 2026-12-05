@@ -1,13 +1,23 @@
 import { NAMESPACE, cssVar, dataAttr, stableClassName } from '../internal/naming.js';
-import { getDerivedVars } from './derived-var-registry.js';
+import { mediaDarkPageIs } from '../private-attributes/media-dark-page.js';
+import { ROOT_SCHEME_UNNAMED, rootSchemeIs } from '../private-attributes/scheme.js';
+import {
+	LOGICAL_RADIUS_CORNERS,
+	PHYSICAL_RADIUS_CORNERS,
+	getDerivedVars
+} from './derived-var-registry.js';
 import { dataTokenDefaults } from './domain-tokens/data-tokens.js';
+import { darkPageSides, resolveModes, type MediaSide } from './inverted-surface-side.js';
+import { withoutUnsetComponents } from './merge-components.js';
 import { parseStyleKey } from './parse-style-key.js';
+import { splitTopLevelWhitespace } from './token-references.js';
 import {
 	resolveTokenValue,
+	type ComponentOverrides,
 	type DefinedTheme,
 	type ResolvedAdaptationRule,
+	type StyleBlock,
 	type StyleOverrides,
-	type TokenMap,
 	type TokenValue
 } from './define-theme.js';
 
@@ -27,6 +37,8 @@ import {
 const THEME_ATTR = dataAttr('theme');
 const THEME_SCOPE_TO = `[${THEME_ATTR}]`;
 const THEME_LAYER = `${NAMESPACE}-theme`;
+const THEME_MODE_ATTR = 'data-theme';
+const MEDIA_ATTR = dataAttr('media');
 
 /**
  * The touch press model (`utils/interaction-overlay.stylex.ts`, press
@@ -44,9 +56,95 @@ const PRESS_BELIEVED_SELECTOR =
 	`${PRESS_ON} :where(:not(${PRESSABLE}, ${PRESS_ON} ${PRESSABLE} *)), ` +
 	`:where(:not(${PRESSABLE})):has(${PRESS_ON}))`;
 
-/** `[data-astryx-media="dark"]` — what `<MediaTheme>` writes. */
-function mediaSelector(surface: 'dark' | 'light'): string {
-	return `[${dataAttr('media')}="${surface}"]`;
+/**
+ * How many media surfaces of alternating modes, one inside another, a
+ * color-mode block tells apart.
+ */
+const NEAREST_SURFACE_DEPTH = 5;
+
+/**
+ * An on-media surface: a side, or a side a surface takes on a dark page
+ * (written beside the light-page side when the two differ).
+ */
+type MediaSurface =
+	| MediaSide
+	| `${MediaSide}@dark-page`
+	| `${MediaSide}@dark-page-preference`
+	| `${MediaSide}@unflipped`
+	| `${MediaSide}@unflipped-preference`;
+
+/** The side a surface key draws. */
+function sideOf(surface: MediaSurface): MediaSide {
+	return surface.split('@')[0] as MediaSide;
+}
+
+/**
+ * The ancestors that make a theme's page dark, inside its `@scope`: a forced
+ * dark root, or a system root under no forced mode while the page root names
+ * dark. With `preference`, the conditions where the reader's preference
+ * decides instead, which a `prefers-color-scheme: dark` block wraps.
+ */
+function darkPageConditions(preference: boolean): string[] {
+	const system = `:scope:not([${THEME_MODE_ATTR}="light"], [${THEME_MODE_ATTR}="dark"])`;
+	const forcedAround = `:is([${THEME_MODE_ATTR}="light"], [${THEME_MODE_ATTR}="dark"])`;
+	const unforced = `${system}:not(${forcedAround} *)`;
+	return preference
+		? [`${unforced}:where(${ROOT_SCHEME_UNNAMED} *)`, `${forcedAround} ${system}`]
+		: [`:scope[${THEME_MODE_ATTR}="dark"]`, `${unforced}:where(${rootSchemeIs('dark')} *)`];
+}
+
+/**
+ * Media-surface selector, e.g. for `[data-astryx-media="dark"]`. A dark-page
+ * surface key (`light@dark-page`) selects a surface that takes that side on a
+ * dark page, under the conditions that make the page dark; its `-preference`
+ * form holds the conditions a `prefers-color-scheme` block must wrap.
+ */
+function mediaSelector(surface: MediaSurface): string {
+	const [side, page] = surface.split('@') as [MediaSide, string | undefined];
+	const own = `[${MEDIA_ATTR}="${side}"]`;
+	if (page === undefined) {
+		return own;
+	}
+	if (page.startsWith('unflipped')) {
+		// The side a surface names for a light page, except where a dark page
+		// takes the other side on it: there, none of this side's rules applies.
+		const other: MediaSide = side === 'dark' ? 'light' : 'dark';
+		const flipped = [
+			...darkPageConditions(false),
+			...(page === 'unflipped-preference' ? darkPageConditions(true) : [])
+		].map((condition) => `${condition} ${mediaDarkPageIs(other)}`);
+		return `${own}:where(:not(${flipped.join(', ')}))`;
+	}
+	// The page's conditions add no specificity, as a root color-mode block's
+	// do: the copy weighs what the surface's own side selector weighs.
+	return darkPageConditions(page === 'dark-page-preference')
+		.map((condition) => `:where(${condition}) ${mediaDarkPageIs(side)}`)
+		.join(', ');
+}
+
+/**
+ * Selectors for elements whose nearest surface draws `side`, where `outer`
+ * is a surface that draws `side` (a flipped surface on a dark page).
+ */
+function darkPageNearestIs(outer: string, side: MediaSide): string[] {
+	const other: MediaSide = side === 'dark' ? 'light' : 'dark';
+	const pair = `${mediaSelector(other)} ${mediaSelector(side)}`;
+	return Array.from({ length: Math.floor((NEAREST_SURFACE_DEPTH - 1) / 2) }, (_, depth) => {
+		const chain = [outer, ...Array.from({ length: depth }, () => pair)].join(' ');
+		return `${chain} *:not(${chain} ${mediaSelector(other)} *)`;
+	});
+}
+
+function nearestSurfaceIs(mode: MediaSide): string[] {
+	const other: MediaSide = mode === 'dark' ? 'light' : 'dark';
+	const chain = (length: number, last: MediaSide) =>
+		Array.from({ length }, (_, i) =>
+			mediaSelector((length - 1 - i) % 2 === 0 ? last : last === mode ? other : mode)
+		).join(' ');
+	return Array.from(
+		{ length: NEAREST_SURFACE_DEPTH - 1 },
+		(_, i) => `:scope ${chain(i + 1, mode)} *:not(:scope ${chain(i + 2, other)} *)`
+	);
 }
 
 function indent(text: string, by = '\t'): string {
@@ -68,6 +166,20 @@ function toCssProperty(name: string): string {
 	return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function formatDeclValue(value: unknown): string {
+	if (Array.isArray(value)) {
+		return resolveTokenValue(value as unknown as TokenValue);
+	}
+	if (typeof value === 'string') {
+		return value;
+	}
+	return String(value);
+}
+
 /** Padding properties that trigger container token mapping. */
 const PADDING_PROPS = new Set([
 	'padding',
@@ -81,15 +193,7 @@ const PADDING_PROPS = new Set([
 
 /**
  * Physical block-axis longhands, and the logical longhand each one *is* in every
- * horizontal writing mode. Normalising them costs no direction assumption, which
- * is why they can join the container expansion.
- *
- * `paddingLeft`/`paddingRight` are deliberately absent. They are
- * direction-relative — left is inline-start in LTR and inline-end in RTL — and
- * the expansion's tokens are consumed by logical properties, so mapping them
- * would put the padding on the opposite edge in RTL. They keep their physical
- * meaning and land on the element as `padding-left`/`padding-right`; the cost is
- * that a component's internals cannot see them.
+ * horizontal writing mode.
  */
 const PHYSICAL_BLOCK_PADDING_PROPS: Record<string, string> = {
 	paddingTop: 'paddingBlockStart',
@@ -97,15 +201,71 @@ const PHYSICAL_BLOCK_PADDING_PROPS: Record<string, string> = {
 };
 
 /**
- * Every padding spelling the container expansion consumes. Kept separate from
- * `PADDING_PROPS`, which also routes longhands to `vars`-style derived entries —
- * those carry one value for the whole box, so a single physical edge must not
- * reach them.
+ * Every padding spelling the container expansion consumes.
  */
 const CONTAINER_PADDING_PROPS = new Set([
 	...PADDING_PROPS,
 	...Object.keys(PHYSICAL_BLOCK_PADDING_PROPS)
 ]);
+
+/**
+ * The corner longhands of `border-radius`, each with the corner name its
+ * derived variable takes. Physical and logical corners stay apart.
+ */
+const RADIUS_CORNER_PROPS: Record<string, string> = {
+	borderTopLeftRadius: 'top-left',
+	borderTopRightRadius: 'top-right',
+	borderBottomRightRadius: 'bottom-right',
+	borderBottomLeftRadius: 'bottom-left',
+	borderStartStartRadius: 'start-start',
+	borderStartEndRadius: 'start-end',
+	borderEndStartRadius: 'end-start',
+	borderEndEndRadius: 'end-end'
+};
+
+/**
+ * The four corners of a `border-radius` value, as its longhands take them
+ * (top-left first, clockwise; an elliptical corner keeps both radii,
+ * `8px 4px`), or null when it is not one radius of one to four corners on
+ * each side of an optional `/`.
+ *
+ * @example radiusCorners('0 0 6px 6px') -> ['0', '0', '6px', '6px']
+ * @example radiusCorners('8px 4px / 2px') -> ['8px 2px', '4px 2px', '8px 2px', '4px 2px']
+ */
+export function radiusCorners(value: string): string[] | null {
+	// The `/` between the horizontal and the vertical radii, outside
+	// parentheses (`calc(1rem / 2)` is one length).
+	let depth = 0;
+	let slash = -1;
+	for (let i = 0; i < value.length; i++) {
+		const char = value[i];
+		if (char === '(') {
+			depth++;
+		} else if (char === ')') {
+			depth--;
+		} else if (char === '/' && depth === 0) {
+			if (slash !== -1) {
+				return null;
+			}
+			slash = i;
+		}
+	}
+	const sides = (slash === -1 ? [value] : [value.slice(0, slash), value.slice(slash + 1)]).map(
+		(side) => {
+			const parts = splitTopLevelWhitespace(side.trim());
+			if (parts.length < 1 || parts.length > 4) {
+				return null;
+			}
+			const [a, b = a, c = a, d = b] = parts;
+			return [a, b, c, d];
+		}
+	);
+	if (sides.some((side) => side == null)) {
+		return null;
+	}
+	const [h, v] = sides as string[][];
+	return h.map((x, i) => (v && v[i] !== x ? `${x} ${v[i]}` : x));
+}
 
 interface ParsedPadding {
 	blockStart?: string;
@@ -116,9 +276,7 @@ interface ParsedPadding {
 }
 
 /**
- * Parses CSS padding shorthand/longhand into block/inline values. Supports the
- * 1–3 value shorthands, the logical longhands, and the physical block longhands
- * normalised by `PHYSICAL_BLOCK_PADDING_PROPS`, as upstream's does.
+ * Parses CSS padding shorthand/longhand into block/inline values.
  */
 function parsePadding(props: [string, string][]): ParsedPadding {
 	const result: ParsedPadding = {};
@@ -179,20 +337,12 @@ function parsePadding(props: [string, string][]): ParsedPadding {
 
 /**
  * Expands parsed padding into the component-scoped public tokens
- * (`--astryx-card-padding` and its directional siblings), which
- * `container.stylex.ts` reads through inverted `var()` fallbacks — so the theme
- * sets a value and the component picks it up through the custom-property
- * cascade, with no layer competition against the compiled StyleX.
- *
- * All four sides equal collapses to the shorthand token alone, which is the
- * shape neutral's `card`/`section` padding produced back when this file handled
- * only the one-value case.
+ * (`--astryx-card-padding` and its directional siblings).
  */
 function expandContainerPadding(component: string, parsed: ParsedPadding): [string, string][] {
 	const prefix = cssVar(`${component}-padding`);
 	const tokens: [string, string][] = [];
 
-	// inlineStart/inlineEnd override the symmetric `inline` value.
 	const effectiveInlineStart = parsed.inlineStart ?? parsed.inline;
 	const effectiveInlineEnd = parsed.inlineEnd ?? parsed.inline;
 	const inlineSymmetric =
@@ -213,7 +363,6 @@ function expandContainerPadding(component: string, parsed: ParsedPadding): [stri
 	}
 
 	if (parsed.inlineStart != null || parsed.inlineEnd != null) {
-		// Asymmetric inline — start and end separately.
 		if (effectiveInlineStart != null) {
 			tokens.push([`${prefix}-inline-start`, effectiveInlineStart]);
 		}
@@ -235,26 +384,43 @@ function expandContainerPadding(component: string, parsed: ParsedPadding): [stri
 
 /**
  * Applies the derived-var registry to one style key's resolved declarations.
- *
- * Two independent things happen, in upstream's order:
- *
- * 1. **Derived vars are additive.** `card: {borderRadius}` emits *both*
- *    `border-radius` and `--_card-radius`; the component reads the second, and
- *    the first is what a plain `.astryx-card` selector needs to look right.
- * 2. **Container padding replaces.** A component registered with
- *    `expand: 'container'` has its padding properties removed and swapped for
- *    the `--astryx-<component>-padding*` tokens.
  */
 function applyDerivedVars(component: string, props: [string, string][]): [string, string][] {
 	const derivedProps: [string, string][] = [];
-	// Source properties an entry marked `replaces` consumed, so they can be
-	// dropped from the emitted rule rather than sitting beside their var.
 	const replacedProps = new Set<string>();
 	let containerExpanded = false;
 
+	const cornerProps = new Map<string, string>();
+	const cornerVarRoots = getDerivedVars(component, 'borderRadius')
+		.filter((entry) => entry.corners)
+		.flatMap((entry) => entry.vars ?? []);
+
 	for (const [prop, value] of props) {
-		// Padding longhands match the registry's `padding` entry too, so
-		// `paddingBlock` alone still triggers the container expansion.
+		if (cornerVarRoots.length > 0) {
+			if (prop === 'borderRadius') {
+				const corners = radiusCorners(value);
+				for (const varName of cornerVarRoots) {
+					for (const name of Object.values(RADIUS_CORNER_PROPS)) {
+						cornerProps.delete(`${varName}-${name}`);
+					}
+					if (corners) {
+						PHYSICAL_RADIUS_CORNERS.forEach((name, i) => {
+							cornerProps.set(`${varName}-${name}`, corners[i]);
+						});
+						for (const name of LOGICAL_RADIUS_CORNERS) {
+							cornerProps.set(`${varName}-${name}`, 'initial');
+						}
+					}
+				}
+			} else if (prop in RADIUS_CORNER_PROPS) {
+				for (const varName of cornerVarRoots) {
+					const name = `${varName}-${RADIUS_CORNER_PROPS[prop]}`;
+					cornerProps.delete(name);
+					cornerProps.set(name, value);
+				}
+			}
+		}
+
 		const paddingDerived =
 			PADDING_PROPS.has(prop) && prop !== 'padding' ? getDerivedVars(component, 'padding') : [];
 
@@ -270,9 +436,6 @@ function applyDerivedVars(component: string, props: [string, string][]): [string
 			}
 		}
 
-		// A physical block longhand reaches the container expansion only. It names
-		// one edge, so it must not feed a `vars` entry above, which carries the
-		// padding for the whole box.
 		if (
 			prop in PHYSICAL_BLOCK_PADDING_PROPS &&
 			getDerivedVars(component, 'padding').some((e) => e.expand === 'container')
@@ -294,21 +457,13 @@ function applyDerivedVars(component: string, props: [string, string][]): [string
 		finalProps = finalProps.filter(([p]) => !replacedProps.has(p));
 	}
 
+	derivedProps.push(...cornerProps);
 	return [...finalProps, ...derivedProps];
 }
 
 /**
  * Guard appended to a themed `:hover` rule so it cannot match a disabled
  * element.
- *
- * A theme authoring `':hover': {backgroundColor: …}` is describing the enabled
- * control; `:hover` on its own would paint that background on a disabled one
- * too, because browsers suppress a disabled control's events, not its hover
- * styling. `:where()` contributes no specificity, so a themed hover rule still
- * weighs exactly what it weighed before.
- *
- * Mirrors upstream's `@astryx/no-hover-on-disabled` lint rule, which enforces
- * the same guard on the components' own StyleX styles.
  */
 const HOVER_DISABLED_GUARD = ':where(:not(:disabled,[aria-disabled="true"]))';
 
@@ -324,120 +479,211 @@ function guardHoverPseudo(pseudo: string): string {
 }
 
 /**
- * Splits one style key's declarations into the properties that apply to the
- * element and the `:`-prefixed blocks that apply under a pseudo-class.
- *
- * A pseudo block is a nested object, so the discriminator is the key's leading
- * colon plus the value's type — a token value is a string or a `[light, dark]`
- * pair, never a bare object.
+ * The rules for one themed pseudo-class override. A themed `:active` follows
+ * the press model: the `:active` rule applies only off a coarse pointer, and
+ * under one the press attribute takes its place.
  */
-function splitPseudos(styles: StyleOverrides): {
-	props: [string, TokenValue][];
-	pseudos: [string, TokenMap][];
-} {
-	const props: [string, TokenValue][] = [];
-	const pseudos: [string, TokenMap][] = [];
-
-	for (const [name, value] of Object.entries(styles)) {
-		if (name.startsWith(':') && typeof value === 'object' && !Array.isArray(value)) {
-			pseudos.push([name, value as TokenMap]);
-		} else {
-			props.push([name, value as TokenValue]);
-		}
+function pseudoRules(baseSelector: string, pseudo: string, declarationsText: string): string[] {
+	if (!ACTIVE_PSEUDO.test(pseudo)) {
+		ACTIVE_PSEUDO.lastIndex = 0;
+		return [`${baseSelector}${guardHoverPseudo(pseudo)} {\n${indent(declarationsText)}\n}`];
 	}
-
-	return { props, pseudos };
+	ACTIVE_PSEUDO.lastIndex = 0;
+	const pressed = pseudo.replace(ACTIVE_PSEUDO, PRESS_BELIEVED_SELECTOR);
+	return [
+		`@media not all and ${COARSE_POINTER_QUERY} {\n${indent(`${baseSelector}${guardHoverPseudo(pseudo)} {\n${indent(declarationsText)}\n}`)}\n}`,
+		`@media ${COARSE_POINTER_QUERY} {\n${indent(`${baseSelector}${pressed} {\n${indent(declarationsText)}\n}`)}\n}`
+	];
 }
 
-/**
- * One style key's element-level declarations: token values resolved, the
- * derived-var registry applied, then kebab-cased for output.
- */
-function elementDeclarations(component: string, props: [string, TokenValue][]) {
-	const expanded = applyDerivedVars(
-		component,
-		props.map(([name, value]) => [name, resolveTokenValue(value)] as [string, string])
-	);
-
+function propsToDeclRecord(pairs: [string, string][]): Record<string, string> {
 	const resolved: Record<string, string> = {};
-	for (const [name, value] of expanded) {
+	for (const [name, value] of pairs) {
 		resolved[toCssProperty(name)] = value;
 	}
 	return resolved;
 }
 
-/** A pseudo block's declarations, kebab-cased and resolved. */
-function pseudoDeclarations(tokens: TokenMap): Record<string, string> {
-	const resolved: Record<string, string> = {};
-	for (const [name, value] of Object.entries(tokens)) {
-		resolved[toCssProperty(name)] = resolveTokenValue(value);
+/**
+ * Emit rules for a component overrides map into `rules`, handling derived
+ * vars, pseudo-class lowering vs pseudo-element as-written, and `@light`/`@dark`
+ * color-mode blocks.
+ */
+function emitComponentMapRules(
+	components: ComponentOverrides,
+	rules: string[],
+	{
+		surface,
+		darkPageSidesSet = new Set<MediaSide>()
+	}: {
+		surface?: MediaSurface;
+		darkPageSidesSet?: ReadonlySet<MediaSide>;
+	} = {}
+): void {
+	const media = surface ? mediaSelector(surface) : undefined;
+
+	for (const [component, styleKeys] of Object.entries(components)) {
+		const baseClass = `.${stableClassName(component)}`;
+
+		for (const [styleKey, styles] of Object.entries(styleKeys)) {
+			const keySelector = `${baseClass}${parseStyleKey(styleKey)}`;
+			const baseSelector = media ? `:is(${media}) :is(${keySelector})` : keySelector;
+
+			const emitBlock = (
+				block: StyleOverrides,
+				selector: string,
+				wrap: (rule: string) => string,
+				withModes: boolean
+			): void => {
+				const props: [string, string][] = [];
+				const nested: [string, StyleBlock][] = [];
+
+				for (const [prop, value] of Object.entries(block)) {
+					if (value === undefined) continue;
+					if (
+						isPlainObject(value) &&
+						(prop.startsWith(':') || (withModes && (prop === '@light' || prop === '@dark')))
+					) {
+						nested.push([prop, value as StyleBlock]);
+						continue;
+					}
+					props.push([prop, formatDeclValue(value)]);
+				}
+
+				const expanded = propsToDeclRecord(applyDerivedVars(component, props));
+				if (Object.keys(expanded).length > 0) {
+					rules.push(wrap(`${selector} {\n${indent(declarations(expanded))}\n}`));
+				}
+
+				for (const [pseudo, pseudoStyles] of nested) {
+					if (!pseudo.startsWith(':')) continue;
+					const pseudoClass =
+						pseudo.startsWith(':') &&
+						!pseudo.includes('::') &&
+						!/:(before|after|first-line|first-letter)(?![-\w])/i.test(pseudo);
+
+					const rawEntries: [string, string][] = [];
+					for (const [pProp, pVal] of Object.entries(pseudoStyles)) {
+						if (pVal === undefined) continue;
+						rawEntries.push([pProp, formatDeclValue(pVal)]);
+					}
+					const finalPseudoPairs = pseudoClass
+						? applyDerivedVars(component, rawEntries)
+						: rawEntries;
+					const declRecord = propsToDeclRecord(finalPseudoPairs);
+					if (Object.keys(declRecord).length === 0) continue;
+
+					for (const rule of pseudoRules(selector, pseudo, declarations(declRecord))) {
+						rules.push(wrap(rule));
+					}
+				}
+
+				if (!withModes) return;
+
+				// Color-mode blocks follow the rules they refine at the same weight.
+				// Dark comes before light, as the onDark and onLight surface overrides do.
+				for (const name of ['dark', 'light'] as const) {
+					const modeStyles = nested.find(([key]) => key === `@${name}`)?.[1];
+					if (!modeStyles) continue;
+
+					const modeEmit = (at: string, modeWrap: (rule: string) => string) =>
+						emitBlock(modeStyles, at, modeWrap, false);
+
+					if (surface) {
+						if (sideOf(surface) === name) {
+							modeEmit(selector, wrap);
+						}
+						continue;
+					}
+
+					const inside = (ancestor: string) => `:is(${selector}):where(${ancestor} *)`;
+					const outsideSurfaces = `:where(:not(:scope [${MEDIA_ATTR}] *))`;
+					modeEmit(`${inside(`:scope[${THEME_MODE_ATTR}="${name}"]`)}${outsideSurfaces}`, wrap);
+
+					const system = `:scope:not([${THEME_MODE_ATTR}="light"], [${THEME_MODE_ATTR}="dark"])`;
+					const forcedAround = `:is([${THEME_MODE_ATTR}="light"], [${THEME_MODE_ATTR}="dark"])`;
+					const preference = (rule: string) =>
+						wrap(`@media (prefers-color-scheme: ${name}) {\n${indent(rule)}\n}`);
+					const unforcedSystem = `${inside(`${system}:not(${forcedAround} *)`)}${outsideSurfaces}`;
+					modeEmit(`${unforcedSystem}:where(${rootSchemeIs(name)} *)`, wrap);
+					modeEmit(`${unforcedSystem}:where(${ROOT_SCHEME_UNNAMED} *)`, preference);
+					modeEmit(`${inside(`${forcedAround} ${system}`)}${outsideSurfaces}`, preference);
+
+					const nearest = `:is(${selector}):where(${nearestSurfaceIs(name).join(', ')})`;
+					const onDarkPage = (side: MediaSide, pref: boolean) =>
+						darkPageConditions(pref).flatMap((condition) =>
+							darkPageNearestIs(`${condition} ${mediaDarkPageIs(side)}`, side)
+						);
+					const byPreference = (rule: string) =>
+						wrap(`@media (prefers-color-scheme: dark) {\n${indent(rule)}\n}`);
+					const others = [...darkPageSidesSet].filter((side) => side !== name);
+					if (others.length === 0) {
+						modeEmit(nearest, wrap);
+					} else {
+						const plain = others.flatMap((side) => onDarkPage(side, false));
+						const preferred = others.flatMap((side) => onDarkPage(side, true));
+						modeEmit(`${nearest}:where(:not(${plain.join(', ')}))`, (rule) =>
+							wrap(`@media not all and (prefers-color-scheme: dark) {\n${indent(rule)}\n}`)
+						);
+						modeEmit(
+							`${nearest}:where(:not(${[...plain, ...preferred].join(', ')}))`,
+							byPreference
+						);
+					}
+					if (darkPageSidesSet.has(name)) {
+						modeEmit(`:is(${selector}):where(${onDarkPage(name, false).join(', ')})`, wrap);
+						modeEmit(`:is(${selector}):where(${onDarkPage(name, true).join(', ')})`, byPreference);
+					}
+				}
+			};
+
+			emitBlock(styles, baseSelector, (rule) => rule, true);
+		}
 	}
-	return resolved;
 }
 
 /**
- * Component overrides become plain CSS keyed off the stable class that
- * `themeProps()` renders, e.g.
- *
- *   components.button['variant:destructive'] → `.astryx-button.destructive`
- *
- * A pseudo-class block becomes a second rule on the same selector. Upstream
- * distributes the pseudo across a comma-separated selector list; neither
- * `stableClassName` nor `parseStyleKey` can produce one, so appending it is the
- * same thing here. A `:hover` pseudo picks up the disabled guard on the way —
- * see `guardHoverPseudo`.
+ * The Link color props whose color Core tints on hover.
  */
+const LINK_HOVER_TINTED = ['primary', 'secondary', 'accent'] as const;
+
+/**
+ * Hover tint pins for Link when a theme touches `link`. On hover Core mixes
+ * the hover tint into these colors, so the pin holds that tint of the prop's
+ * color at `:where(:hover)` specificity — a theme's own `:hover` color wins.
+ */
+function linkHoverOverrideRules(
+	components: ComponentOverrides | undefined,
+	surface?: MediaSurface
+): string[] {
+	if (!components || !('link' in components)) return [];
+	const base = `.${stableClassName('link')}`;
+	const prefix = surface ? `:is(${mediaSelector(surface)}) :is(${base}` : base;
+	const suffixClose = surface ? ')' : '';
+
+	return LINK_HOVER_TINTED.map((colorName) => {
+		const pin = `${prefix}${parseStyleKey(`color:${colorName}`)}${suffixClose}`;
+		return `@media (hover: hover) {\n\t${pin}:where(:hover)${HOVER_DISABLED_GUARD} { color: color-mix(in srgb, var(--color-text-${colorName}), var(--color-tint-hover) 15%); }\n}`;
+	});
+}
+
 function componentRules(theme: DefinedTheme): string[] {
 	const rules: string[] = [];
+	const components = withoutUnsetComponents(theme.components);
+	const darkPageSidesSet = darkPageSides(resolveModes({ ...theme.localTokens, ...theme.tokens }));
 
-	for (const [component, styleKeys] of Object.entries(theme.components ?? {})) {
-		const base = `.${stableClassName(component)}`;
-
-		for (const [styleKey, styles] of Object.entries(styleKeys)) {
-			const selector = `${base}${parseStyleKey(styleKey)}`;
-			const { props, pseudos } = splitPseudos(styles);
-
-			const resolved = elementDeclarations(component, props);
-			if (Object.keys(resolved).length > 0) {
-				rules.push(`${selector} {\n${indent(declarations(resolved))}\n}`);
-			}
-
-			for (const [pseudo, styleBlock] of pseudos) {
-				const block = pseudoDeclarations(styleBlock);
-				if (Object.keys(block).length === 0) continue;
-				rules.push(...pseudoRules(selector, pseudo, declarations(block)));
-			}
-		}
+	if (components) {
+		emitComponentMapRules(components, rules, { darkPageSidesSet });
+		rules.push(...linkHoverOverrideRules(components));
 	}
 
-	rules.push(...sizeOverrideRules(theme));
+	rules.push(...sizeOverrideRules(components));
 
 	return rules;
 }
 
 /**
- * The rules for one themed pseudo-class override. A themed `:active` follows
- * the press model: the `:active` rule applies only off a coarse pointer, and
- * under one the press attribute takes its place.
- */
-function pseudoRules(baseSelector: string, pseudo: string, declarations: string): string[] {
-	if (!ACTIVE_PSEUDO.test(pseudo)) {
-		ACTIVE_PSEUDO.lastIndex = 0;
-		return [`${baseSelector}${guardHoverPseudo(pseudo)} {\n${indent(declarations)}\n}`];
-	}
-	ACTIVE_PSEUDO.lastIndex = 0;
-	const pressed = pseudo.replace(ACTIVE_PSEUDO, PRESS_BELIEVED_SELECTOR);
-	return [
-		`@media not all and ${COARSE_POINTER_QUERY} {\n${indent(`${baseSelector}${guardHoverPseudo(pseudo)} {\n${indent(declarations)}\n}`)}\n}`,
-		`@media ${COARSE_POINTER_QUERY} {\n${indent(`${baseSelector}${pressed} {\n${indent(declarations)}\n}`)}\n}`
-	];
-}
-
-/**
  * Text `size` values mapped to their raw font-size token.
- *
- * Mirrors `sizeStyles` in `components/text/text.stylex.ts` — note that `xsm`
- * resolves to `--font-size-xs`, not `--font-size-xsm`.
  */
 const TEXT_SIZE_TOKEN_MAP: Record<string, string> = {
 	'4xs': 'var(--font-size-4xs)',
@@ -455,24 +701,9 @@ const TEXT_SIZE_TOKEN_MAP: Record<string, string> = {
 
 /**
  * `size`-prop font-size overrides for Text.
- *
- * `size` is documented as a font-size override that wins over the size implied
- * by `type`. Its StyleX class lives in `@layer astryx-base`, but a theme's
- * per-type font-size rule (`.astryx-text.<type>`) lives in the higher
- * `@layer astryx-theme`, so the layer cascade let the theme silently shadow
- * `size` for any `type` the theme styled. Re-emitting the size classes here —
- * same layer as the type rules, same `.astryx-text.<x>` specificity, later in
- * source — restores `size` as a real override.
- *
- * Only `font-size` is overridden; line-height and the other type properties are
- * deliberately preserved, matching the prop's documented contract.
- *
- * Gated on the theme touching `text` (which includes the auto-generated
- * type-scale rules) — with no theme type rule to beat, the base-layer StyleX
- * class already wins and no override is needed.
  */
-function sizeOverrideRules(theme: DefinedTheme): string[] {
-	if (!theme.components || !('text' in theme.components)) return [];
+function sizeOverrideRules(components: ComponentOverrides | undefined): string[] {
+	if (!components || !('text' in components)) return [];
 
 	const base = `.${stableClassName('text')}`;
 	return Object.entries(TEXT_SIZE_TOKEN_MAP).map(
@@ -483,56 +714,73 @@ function sizeOverrideRules(theme: DefinedTheme): string[] {
 /**
  * CSS for the on-media surfaces — the token and component overrides that apply
  * inside a `<MediaTheme>`.
- *
- * Kept in its own `@scope` block, as upstream does, rather than folded into the
- * main one: it is generated from `__onDark`/`__onLight` rather than from the
- * theme's own tokens, and a theme with no component overrides at all still
- * emits it.
  */
 function onMediaRules(theme: DefinedTheme): string[] {
-	const rules: string[] = [];
+	const parts: string[] = [];
 
-	for (const surface of ['dark', 'light'] as const) {
-		const onMedia = surface === 'dark' ? theme.__onDark : theme.__onLight;
-		if (!onMedia) continue;
+	const emitSurface = (surface: MediaSurface, out: string[]): void => {
+		const side = sideOf(surface);
+		const onMedia = side === 'dark' ? theme.__onDark : theme.__onLight;
+		if (!onMedia) return;
 
 		const media = mediaSelector(surface);
 
 		if (Object.keys(onMedia.tokens).length > 0) {
-			rules.push(`${media} {\n${indent(declarations(onMedia.tokens))}\n}`);
+			out.push(`${media} {\n${indent(declarations(onMedia.tokens))}\n}`);
 		}
 
-		for (const [component, styleKeys] of Object.entries(onMedia.components ?? {})) {
-			for (const [styleKey, styles] of Object.entries(styleKeys)) {
-				// `:is()` on both halves so the media context and the component class
-				// each contribute their own specificity, rather than the descendant
-				// combinator's sum deciding which surface wins.
-				const selector =
-					`:is(${media}) ` + `:is(.${stableClassName(component)}${parseStyleKey(styleKey)})`;
-				const { props, pseudos } = splitPseudos(styles);
+		const components = withoutUnsetComponents(onMedia.components);
+		if (components) {
+			emitComponentMapRules(components, out, { surface });
+			out.push(...linkHoverOverrideRules(components, surface));
+		}
+	};
 
-				const resolved = elementDeclarations(component, props);
-				if (Object.keys(resolved).length > 0) {
-					rules.push(`${selector} {\n${indent(declarations(resolved))}\n}`);
-				}
+	const flipped = darkPageSides(resolveModes({ ...theme.localTokens, ...theme.tokens }));
 
-				for (const [pseudo, styleBlock] of pseudos) {
-					const block = pseudoDeclarations(styleBlock);
-					if (Object.keys(block).length === 0) continue;
-					rules.push(`${selector}${guardHoverPseudo(pseudo)} {\n${indent(declarations(block))}\n}`);
-				}
-			}
+	/** Every token this side writes, the other side's copy writes again. */
+	const coveredBy = (side: MediaSide, other: MediaSide): boolean => {
+		const own = side === 'dark' ? theme.__onDark : theme.__onLight;
+		const its = other === 'dark' ? theme.__onDark : theme.__onLight;
+		if (!own) return true;
+		if (!its || withoutUnsetComponents(own.components)) return false;
+		return Object.keys(own.tokens).every((token) => token in its.tokens);
+	};
+
+	for (const side of ['dark', 'light'] as const) {
+		const other: MediaSide = side === 'dark' ? 'light' : 'dark';
+		if (!flipped.has(other) || coveredBy(side, other)) {
+			emitSurface(side, parts);
+			continue;
+		}
+		const byScheme: string[] = [];
+		emitSurface(`${side}@unflipped`, byScheme);
+		if (byScheme.length > 0) {
+			parts.push(
+				`@media not all and (prefers-color-scheme: dark) {\n${indent(byScheme.join('\n\n'))}\n}`
+			);
+		}
+		const byPreference: string[] = [];
+		emitSurface(`${side}@unflipped-preference`, byPreference);
+		if (byPreference.length > 0) {
+			parts.push(`@media (prefers-color-scheme: dark) {\n${indent(byPreference.join('\n\n'))}\n}`);
 		}
 	}
 
-	return rules;
+	for (const side of flipped) {
+		emitSurface(`${side}@dark-page`, parts);
+		const byPreference: string[] = [];
+		emitSurface(`${side}@dark-page-preference`, byPreference);
+		if (byPreference.length > 0) {
+			parts.push(`@media (prefers-color-scheme: dark) {\n${indent(byPreference.join('\n\n'))}\n}`);
+		}
+	}
+
+	return parts;
 }
 
 /**
  * The on-media block on its own, as upstream's `generateOnMediaCSS` exposes it.
- *
- * Returns the empty string when there is nothing to emit, so a caller can test
- * it before wrapping it in a layer.
  */
 export function generateOnMediaCSS(theme: DefinedTheme): string {
 	const rules = onMediaRules(theme);
@@ -545,36 +793,10 @@ export function generateOnMediaCSS(theme: DefinedTheme): string {
 /**
  * Upstream's `@layer reset` prose block: the theme's typography and text
  * colours applied to *bare* HTML elements.
- *
- * Without it a `<p>` or `<h2>` that is not a `Text`/`Heading` component — docs
- * prose, anything inside a copied example — misses the theme entirely: no
- * `--color-text-primary`, no heading family, no scale. That is a colour
- * difference the token oracle cannot see, because every token it compares is
- * present and correct; they were simply never applied to anything.
- *
- * Generated from the resolved type scale rather than hardcoded, so a theme that
- * retunes `scale` or overrides a heading weight gets a matching reset — which is
- * how upstream's neutral theme ends up with `bold` h3/h4 here.
- *
- * A theme with no type scale still gets the whole block, with each size/weight
- * falling back to `var(--text-…)` — upstream's `val()` helper, restored here
- * after this port had guarded the block behind `--text-body-size` and emitted
- * nothing for such a theme. The guard was invisible to every check we have:
- * all eight shipped themes declare `typography`, so the branch never fired and
- * the token oracles (which diff declarations, not their absence) could not see
- * it. `astryx-svelte theme build` is what surfaced it — a theme that overrides
- * one colour token got no `@layer reset` at all, so its bare `<p>` kept the
- * ambient theme's typography *and* its text colour.
  */
 function proseResetRules(_theme: DefinedTheme): string[] {
-	/**
-	 * A `var()` reference to the semantic token. The reset always references the
-	 * role token rather than its resolved value, so a later theme or a
-	 * reader-scaled font size flows into bare HTML too.
-	 */
 	const val = (key: string) => `var(${key})`;
 
-	/** The three semantic tokens for a role. */
 	const role = (name: string) => ({
 		'font-size': val(`--text-${name}-size`),
 		'font-weight': val(`--text-${name}-weight`),
@@ -610,7 +832,6 @@ function proseResetRules(_theme: DefinedTheme): string[] {
 		)}\n}`
 	);
 
-	// Upstream emits family, size and leading for code — no weight.
 	rules.push(
 		`:where(code, pre) {\n${indent(
 			declarations({
@@ -630,40 +851,56 @@ function proseResetRules(_theme: DefinedTheme): string[] {
 	return rules;
 }
 
+function adaptationInnerRules(
+	adaptation: ResolvedAdaptationRule,
+	darkPageSidesSet: ReadonlySet<MediaSide>
+): string[] {
+	const parts: string[] = [];
+	const mergedTokens = { ...adaptation.tokens, ...adaptation.localTokens };
+	if (Object.keys(mergedTokens).length > 0) {
+		parts.push(`:scope {\n${indent(declarations(mergedTokens))}\n}`);
+	}
+	const components = withoutUnsetComponents(adaptation.components);
+	if (components) {
+		emitComponentMapRules(components, parts, { darkPageSidesSet });
+		parts.push(...linkHoverOverrideRules(components));
+		parts.push(...sizeOverrideRules(components));
+	}
+	return parts;
+}
+
 /**
  * One adaptation rule's `@media` block, at the indentation
  * {@link generateThemeCss} has always emitted for it.
  */
-function adaptationRuleBlock(adaptation: ResolvedAdaptationRule, scopeSelector: string): string {
-	const scopeRules = `:scope {\n${indent(declarations(adaptation.tokens))}\n}`;
-	return `@media ${adaptation.query} {\n  @scope (${scopeSelector}) to (${THEME_SCOPE_TO}) {\n${indent(scopeRules)}\n  }\n}`;
+function adaptationRuleBlock(
+	adaptation: ResolvedAdaptationRule,
+	scopeSelector: string,
+	darkPageSidesSet: ReadonlySet<MediaSide>
+): string {
+	const inner = adaptationInnerRules(adaptation, darkPageSidesSet).join('\n\n');
+	return `@media ${adaptation.query} {\n  @scope (${scopeSelector}) to (${THEME_SCOPE_TO}) {\n${indent(inner)}\n  }\n}`;
 }
 
 /**
  * Generate CSS for a theme's ordered adaptation rules, as upstream's
  * `generateAdaptationCSS` exposes it.
- *
- * Each authored rule stays a separate media block in declaration order. Blocks
- * are never merged, reordered, or value-diffed: a later rule that deliberately
- * writes a root value must remain present so it can override an earlier
- * matching rule.
  */
 export function generateAdaptationCSS(theme: DefinedTheme): ThemeCSSOutput {
 	const scopeSelector = `[${THEME_ATTR}="${theme.name}"]`;
+	const darkPageSidesSet = darkPageSides(resolveModes({ ...theme.localTokens, ...theme.tokens }));
 	const blocks = theme.__adaptationRules
-		.filter((adaptation) => adaptation.query && Object.keys(adaptation.tokens).length > 0)
-		.map((adaptation) => adaptationRuleBlock(adaptation, scopeSelector));
+		.filter(
+			(adaptation) =>
+				Boolean(adaptation.query) && adaptationInnerRules(adaptation, darkPageSidesSet).length > 0
+		)
+		.map((adaptation) => adaptationRuleBlock(adaptation, scopeSelector, darkPageSidesSet));
 	return { prose: '', component: blocks.join('\n\n') };
 }
 
 /**
  * A theme's rules split by the layer they belong in, as upstream's
  * `generateThemeRulesSplit` returns them.
- *
- * `prose` is the bare-element reset (`:where(h1, …)`, `:where(p)`) and belongs
- * in `@layer reset`, where any class-based style beats it. `component` is the
- * `:scope` token block plus every `.astryx-*` override, and belongs in
- * `@layer astryx-theme`, above StyleX.
  */
 export interface ThemeRulesSplit {
 	component: string[];
@@ -674,32 +911,16 @@ export interface ThemeRulesSplit {
  * A theme's rules, grouped by target layer but *not* wrapped in `@scope` or
  * `@layer` — the shape a caller that composes its own stylesheet needs.
  *
- * Upstream splits one flat `generateThemeRules()` list by testing each rule for
- * a leading `:where(`; here the two groups are generated separately, so the
- * split is the grouping rather than a re-derivation of it. Same contract, and
- * it cannot misclassify a component rule that happens to start with `:where`.
- *
- * {@link generateThemeCss} is this plus the layer wrappers, and
- * `astryx-svelte theme build` is this plus its own — which is the whole point:
- * one generator, so a built stylesheet and the `<Theme>` runtime cannot drift.
- *
  * @param theme A theme returned by `defineTheme`.
  */
 export function generateThemeRulesSplit(theme: DefinedTheme): ThemeRulesSplit {
 	const component: string[] = [];
 
-	// Scale-generated tokens, syntax colours and author overrides all land in one
-	// :scope block, matching upstream's output. They are already merged, in
-	// upstream's precedence order, by `defineTheme` — merging syntax in here
-	// instead would put it *after* the author's explicit `tokens` and let a
-	// `syntax:` preset silently beat an explicit `--color-syntax-*` override.
 	const scopeTokens = theme.resolvedTokens;
 	if (Object.keys(scopeTokens).length > 0) {
 		component.push(`:scope {\n${indent(declarations(scopeTokens))}\n}`);
 	}
 	if (theme.resolvedTokens['--font-family-body'] != null) {
-		// Text inherits the theme's body face; the reset only reaches bare HTML,
-		// so the scope restates it for component content.
 		component.push(':scope {\n\tfont-family: var(--font-family-body);\n}');
 	}
 
@@ -710,13 +931,6 @@ export function generateThemeRulesSplit(theme: DefinedTheme): ThemeRulesSplit {
 
 /**
  * A theme's rules as one flat list — upstream's `generateThemeRules(theme)`.
- *
- * Upstream generates this list and *derives* {@link generateThemeRulesSplit}
- * from it, by testing each rule for a leading `:where(`. This port generates the
- * two groups directly and concatenates them here, which was measured to agree
- * exactly: every rule in `prose` starts with `:where(`, no rule in `component`
- * does, and the size overrides already fall after the themed type rules they
- * have to beat on source order. Same list, reached from the other side.
  *
  * @param theme A theme returned by `defineTheme`.
  */
@@ -729,17 +943,7 @@ export function generateThemeRules(theme: DefinedTheme): string[] {
  * Output from {@link generateThemeCSS} — two CSS blocks for different layers.
  */
 export interface ThemeCSSOutput {
-	/**
-	 * Prose element defaults scoped to the theme. Belongs in `@layer reset`,
-	 * where any class-based style beats it. Empty string if there are no prose
-	 * rules.
-	 */
 	prose: string;
-	/**
-	 * Token overrides and component `.astryx-*` overrides scoped to the theme.
-	 * Belongs in `@layer astryx-theme`, above StyleX, so a theme can restyle a
-	 * component on purpose. Empty string if there are no rules.
-	 */
 	component: string;
 }
 
@@ -747,19 +951,7 @@ export interface ThemeCSSOutput {
  * The `--color-data-*` defaults as one unscoped `:root` block — upstream's
  * `generateDataTokenDefaultsCSS()`.
  *
- * Core tokens reach CSS once, at `:root`, from StyleX's `defineVars` output in
- * `@layer astryx-base`; a theme's own scope block then carries only the tokens
- * that theme overrides, which is why a nested theme inherits its parent's
- * override instead of shadowing it. Data tokens are not StyleX vars, so nothing
- * declares them — this is their equivalent, and callers put it in
- * `@layer astryx-base` so a theme's override wins by layer rather than by
- * specificity. Seeding it per theme scope instead re-declares the default
- * inside every nested theme, which is the shadowing this shape avoids.
- *
- * @internal Not exported from `@astryx-sv/core/theme`, as upstream does not
- * export its counterpart: `<Theme>` is the only runtime caller, and the theme
- * build formats the same block from the public `dataTokenDefaults` — which is
- * why {@link generateThemeCss} calls this rather than re-deriving it.
+ * @internal Not exported from `@astryx-sv/core/theme`.
  */
 export function generateDataTokenDefaultsCSS(): string {
 	return `:root {\n${indent(declarations(dataTokenDefaults))}\n}`;
@@ -768,15 +960,6 @@ export function generateDataTokenDefaultsCSS(): string {
 /**
  * A theme's two `@scope` blocks, **without** layer wrappers — upstream's
  * `generateThemeCSS(theme)`, and the shape `<Theme>` consumes.
- *
- * Each caller decides which layer each block belongs in, because only the caller
- * knows whether it is writing a `<style>` element, a built stylesheet or a
- * document. {@link generateThemeCss} is this plus this port's layer wrappers and
- * a generated-file header; it is kept off the public barrel, because upstream
- * has no such export and the theme build scripts reach it by deep path.
- *
- * The blocks are joined without re-indenting, so every string
- * {@link generateThemeRules} returns appears verbatim in one of them.
  *
  * @param theme A theme returned by `defineTheme`.
  */
@@ -790,19 +973,15 @@ export function generateThemeCSS(theme: DefinedTheme): ThemeCSSOutput {
 	const proseCss = prose.length > 0 ? scope(prose) : '';
 	let componentCss = component.length > 0 ? scope(component) : '';
 
-	// Responsive adaptations follow the root block in the same layer, so their
-	// narrower conditions win by source order.
+	const darkPageSidesSet = darkPageSides(resolveModes({ ...theme.localTokens, ...theme.tokens }));
 	for (const adaptation of theme.__adaptationRules) {
-		if (!adaptation.query || Object.keys(adaptation.tokens).length === 0) continue;
-		const adaptationCss = `@media ${adaptation.query} {\n${scope([
-			`:scope {\n${indent(declarations(adaptation.tokens))}\n}`
-		])}\n}`;
+		if (!adaptation.query) continue;
+		const inner = adaptationInnerRules(adaptation, darkPageSidesSet);
+		if (inner.length === 0) continue;
+		const adaptationCss = `@media ${adaptation.query} {\n${scope(inner)}\n}`;
 		componentCss = componentCss ? `${componentCss}\n\n${adaptationCss}` : adaptationCss;
 	}
 
-	// A separate block rather than another rule inside the first, matching
-	// upstream: the on-media scope is unbounded so it can reach
-	// `[data-astryx-media]` elements, which the bounded scope above cannot.
 	const onMedia = generateOnMediaCSS(theme);
 	if (onMedia) {
 		componentCss = componentCss ? `${componentCss}\n\n${onMedia}` : onMedia;
@@ -826,8 +1005,6 @@ export function generateThemeCss(theme: DefinedTheme): string {
 
 	const parts = [`/* @generated from the ${theme.name} theme definition — do not edit. */`, ''];
 
-	// The prose reset goes first, in the `reset` layer, exactly as upstream
-	// orders it — it must lose to both component styles and theme overrides.
 	if (prose.length > 0) {
 		const proseScoped =
 			`@scope (${scopeSelector}) to (${THEME_SCOPE_TO}) {\n` + `${indent(prose.join('\n\n'))}\n}`;
@@ -836,20 +1013,18 @@ export function generateThemeCss(theme: DefinedTheme): string {
 
 	parts.push(`@layer ${THEME_LAYER} {`, indent(scoped), '}');
 
-	// Responsive adaptations follow the root block, inside the same layer, so
-	// their narrower conditions win by source order without a second layer.
+	const darkPageSidesSet = darkPageSides(resolveModes({ ...theme.localTokens, ...theme.tokens }));
 	for (const adaptation of theme.__adaptationRules) {
-		if (!adaptation.query || Object.keys(adaptation.tokens).length === 0) continue;
+		if (!adaptation.query) continue;
+		if (adaptationInnerRules(adaptation, darkPageSidesSet).length === 0) continue;
 		parts.push(
 			'',
 			`@layer ${THEME_LAYER} {`,
-			indent(adaptationRuleBlock(adaptation, scopeSelector)),
+			indent(adaptationRuleBlock(adaptation, scopeSelector, darkPageSidesSet)),
 			'}'
 		);
 	}
 
-	// A second layer block rather than another rule inside the first, matching
-	// upstream: the on-media scope is generated separately and appended.
 	const onMedia = generateOnMediaCSS(theme);
 	if (onMedia) {
 		parts.push('', `@layer ${THEME_LAYER} {`, indent(onMedia), '}');

@@ -127,8 +127,9 @@
 	import FieldLabel from '../field/field-label.svelte';
 	import FieldStatus from '../field-status/field-status.svelte';
 	import Spinner from '../spinner/spinner.svelte';
-	import TooltipLayer from '../tooltip/tooltip-layer.svelte';
-	import { useTooltip } from '../tooltip/use-tooltip.svelte.js';
+	import VisuallyHidden from '../visually-hidden/visually-hidden.svelte';
+	import CheckboxDisabledMessageTooltip from './checkbox-disabled-message-tooltip.svelte';
+	import { useIsHydrating } from '../../hooks/use-is-hydrating.svelte.js';
 	import {
 		checkboxContainerAttrs,
 		checkboxFieldAttrs,
@@ -202,6 +203,7 @@
 	const id = `${uid}-input`;
 	const descriptionID = `${uid}-desc`;
 	const statusMessageID = `${uid}-status`;
+	const disabledMessageID = `${uid}-disabled-msg`;
 	const tooltipID = `${uid}-tooltip`;
 
 	const optimistic = createOptimistic(() => value);
@@ -215,6 +217,7 @@
 	// native checkbox stays perceivable via aria-disabled instead of the disabled
 	// attribute. Value mutation is blocked by the isDisabled guard in handleChange.
 	const showsDisabledMessage = $derived(isDisabled && !!disabledMessage);
+	const isHydrating = useIsHydrating();
 
 	// Keep the native checkbox focusable via aria-disabled either when it renders
 	// its own reason tooltip, or when it sits in a CheckboxList whose whole-group
@@ -226,15 +229,6 @@
 		isDisabled && (showsDisabledMessage || (checkboxList?.().hasDisabledMessage ?? false))
 	);
 
-	const disabledMessageTooltip = useTooltip(() => ({
-		id: tooltipID,
-		placement: 'above' as const,
-		// The container row is not naturally focusable; focusin bubbles up from the
-		// native checkbox, so always attach focus listeners.
-		focusTrigger: 'always' as const,
-		isEnabled: showsDisabledMessage
-	}));
-
 	// Build aria-describedby from description, status message and the reason
 	// tooltip. Only include descriptionID when the element actually renders —
 	// `FieldLabel` renders the description (with descriptionID) even when the
@@ -243,7 +237,7 @@
 		[
 			description ? descriptionID : null,
 			status?.message ? statusMessageID : null,
-			showsDisabledMessage ? disabledMessageTooltip.describedBy : null
+			showsDisabledMessage ? disabledMessageID : null
 		]
 			.filter(Boolean)
 			.join(' ') || undefined
@@ -315,10 +309,12 @@
 	const containerAttrs = $derived(
 		checkboxContainerAttrs(isLabelHidden, isDisabled, isReadOnly, isRowPressSurface)
 	);
-	const wrapperAttrs = $derived(checkboxWrapperAttrs(size, isDisabled, isRowPressSurface));
+	const wrapperAttrs = $derived(checkboxWrapperAttrs(isDisabled, isRowPressSurface));
 	const inputAttrs = $derived(checkboxInputAttrs(size, isDisabled));
 	const indicatorSlotAttrs = checkboxIndicatorSlotAttrs();
 	const labelWrapperAttrs = checkboxLabelWrapperAttrs();
+	let rowElement = $state<HTMLElement | null>(null);
+	let inputElement = $state<HTMLInputElement | null>(null);
 
 	// A checkbox's label shares a row with its control, unlike a form field's
 	// label above its input. Naming the label rather than the arrangement means a
@@ -359,7 +355,7 @@
 		attaching unconditionally is safe.
 	-->
 	<div
-		{@attach disabledMessageTooltip.attachInteraction}
+		bind:this={rowElement}
 		{...ownsPress ? pressable : undefined}
 		class={containerAttrs.class}
 		style={containerAttrs.style}
@@ -398,9 +394,9 @@
 				message needs.
 			-->
 			<input
+				bind:this={inputElement}
 				{...rest}
 				{@attach attachIndeterminate}
-				{@attach disabledMessageTooltip.attachPosition}
 				{id}
 				type="checkbox"
 				name={isDisabled ? undefined : htmlName}
@@ -416,7 +412,7 @@
 				{onblur}
 				aria-readonly={isReadOnly || undefined}
 				aria-describedby={ariaDescribedBy}
-				aria-invalid={status?.type === 'error' ? 'true' : undefined}
+				aria-invalid={status?.type === 'error' ? 'true' : isRequired ? 'false' : undefined}
 				aria-busy={isBusy || undefined}
 				class={inputAttrs.class}
 				style={inputAttrs.style}
@@ -468,6 +464,15 @@
 		/>
 	{/if}
 	{#if showsDisabledMessage && disabledMessage}
-		<TooltipLayer tooltip={disabledMessageTooltip}>{disabledMessage}</TooltipLayer>
+		{#if isHydrating()}
+			<VisuallyHidden id={disabledMessageID}>{disabledMessage}</VisuallyHidden>
+		{/if}
+		<CheckboxDisabledMessageTooltip
+			id={tooltipID}
+			message={disabledMessage}
+			messageID={isHydrating() ? undefined : disabledMessageID}
+			{rowElement}
+			{inputElement}
+		/>
 	{/if}
 </div>

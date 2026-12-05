@@ -10,7 +10,7 @@ export default {
 	displayName: 'useTableFilterState',
 	subComponentOf: 'Table',
 	description:
-		'Managed state hook for table filtering. Returns the current filter map and an onChange handler. Pass the result directly to useTableFiltering.',
+		'Managed state hook for table filtering. Returns filters (the current filter map), onFilterChange, and clearAll (clears every filter, for example from a "Clear filters" button in the Table emptyState). Pass filters and onFilterChange to useTableFiltering.',
 	keywords: [
 		'table',
 		'datatable',

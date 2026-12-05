@@ -13,25 +13,137 @@
  * Core neutral: H=75 C=8 (warm cream neutral derived from #FFF6ED)
  */
 
-import { defineSyntaxTheme, defineTheme } from '@astryx-sv/core/theme/define';
+import {
+	defineSyntaxTheme,
+	defineTheme,
+	parseStyleKey,
+	type ComponentStyleMap
+} from '@astryx-sv/core/theme/define';
 
-/** Y2k syntax palette — upstream 0.7.13's resolved values. */
+const LIFTED_ON_PAGE = 'light-dark(#4f453b, #a6acd6)';
+const LIFTED_ON_COLOURED_CARD = 'light-dark(#4f453b, #4a4f6b)';
+
+const SURFACE_TEXT = {
+	'--color-text-primary': 'light-dark(#2d241b, #edeffc)',
+	'--color-text-secondary': 'light-dark(#5a5146, #a6acd6)',
+	'--color-text-accent': 'light-dark(#2d241b, #edeffc)'
+};
+
+const STRIPED_ROW = ':nth-child(even of :not([data-expansion-panel]))';
+
+const OWN_FILL_RULES: ReadonlyArray<readonly [string, string, string?]> = [
+	['card', 'variant:default'],
+	['card', 'variant:muted'],
+	['clickable-card', 'variant:default'],
+	['clickable-card', 'variant:muted'],
+	['selectable-card', 'variant:default'],
+	['selectable-card', 'variant:muted'],
+	['section', 'variant:section'],
+	['section', 'variant:muted'],
+	['app-shell', 'variant:surface'],
+	['app-shell', 'variant:section'],
+	['app-shell-header', 'variant:surface'],
+	['app-shell-sidenav', 'variant:surface'],
+	['layout-panel', 'base'],
+	['layout-content', 'base'],
+	['code', 'base'],
+	['avatar', 'base'],
+	['avatar-group-overflow', 'base'],
+	['segmented-control-item', 'selected'],
+	['step-indicator', 'progress:not-started'],
+	['table-row', 'striped', STRIPED_ROW],
+	['banner-content', 'base'],
+	['input-group-text', 'base'],
+	['text-input', 'base'],
+	['text-area', 'base'],
+	['number-input', 'base'],
+	['date-input', 'base'],
+	['date-range-input', 'base'],
+	['date-time-input-date-segment', 'base'],
+	['date-time-input-time-segment', 'base'],
+	['time-input', 'base'],
+	['file-input', 'base'],
+	['typeahead', 'base'],
+	['tokenizer', 'base'],
+	['selector', 'variant:input'],
+	['multi-selector', 'variant:input'],
+	['selector-popup', 'base'],
+	['multi-selector-popup', 'base'],
+	['dropdown-menu', 'base'],
+	['dropdown-menu-radio', 'base'],
+	['context-menu', 'base'],
+	['popover', 'base'],
+	['hover-card', 'base'],
+	['dialog', 'base'],
+	['drawer', 'base'],
+	['bottom-sheet', 'base'],
+	['chat-composer-drawer', 'base']
+];
+
+function withOwnFillText(components: ComponentStyleMap): ComponentStyleMap {
+	const out: ComponentStyleMap = { ...components };
+	for (const [part, key, selector] of OWN_FILL_RULES) {
+		const rule = out[part]?.[key] ?? {};
+		out[part] = {
+			...out[part],
+			[key]: selector
+				? {
+						...rule,
+						[selector]: {
+							...SURFACE_TEXT,
+							color: 'var(--color-text-primary)',
+							...((rule as Record<string, Record<string, string>>)[selector] ?? {})
+						}
+					}
+				: { ...SURFACE_TEXT, ...rule }
+		};
+	}
+	return out;
+}
+
+const COLOURED_CARDS = [
+	'blue',
+	'cyan',
+	'gray',
+	'green',
+	'orange',
+	'pink',
+	'purple',
+	'red',
+	'teal',
+	'yellow'
+];
+
+function ruleSelector(part: string, key: string): string {
+	return `.astryx-${part}${parseStyleKey(key)}`;
+}
+
+const COLOURED_CARD = `:is(${COLOURED_CARDS.map(
+	(variant) => `.astryx-card[data-variant="${variant}"]`
+).join(', ')})`;
+const OWN_FILL = `:is(${OWN_FILL_RULES.filter(([, , selector]) => !selector)
+	.map(([part, key]) => ruleSelector(part, key))
+	.join(', ')})`;
+const IN_COLOURED_CARD = `:where(${COLOURED_CARD} *):not(:where(${COLOURED_CARD} ${OWN_FILL} *))`;
+const IN_NESTED_COLOURED_CARD = `:where(${COLOURED_CARD} ${OWN_FILL} ${COLOURED_CARD} *):not(:where(${COLOURED_CARD} ${OWN_FILL} ${COLOURED_CARD} ${OWN_FILL} *))`;
+
+/** Y2k syntax palette — upstream 0.7.17's resolved values. */
 const y2kSyntax = defineSyntaxTheme({
 	name: 'astryx-y2k',
 	tokens: {
 		keyword: 'light-dark(#663ebd, #bbaaff)',
-		string: 'light-dark(#546800, #95b041)',
-		comment: 'light-dark(#675d52, #a6acd6)',
-		number: 'light-dark(#904800, #ffb477)',
-		function: 'light-dark(#00649b, #70c1ff)',
+		string: 'light-dark(#495b00, #95b041)',
+		comment: 'light-dark(#5a5146, #a6acd6)',
+		number: 'light-dark(#803e00, #ffb477)',
+		function: 'light-dark(#005788, #70c1ff)',
 		type: 'light-dark(#663ebd, #bbaaff)',
-		variable: 'light-dark(#675d52, #a6acd6)',
-		operator: 'light-dark(#675d52, #a6acd6)',
-		constant: 'light-dark(#904800, #ffb477)',
+		variable: 'light-dark(#5a5146, #a6acd6)',
+		operator: 'light-dark(#5a5146, #a6acd6)',
+		constant: 'light-dark(#803e00, #ffb477)',
 		tag: 'light-dark(#9d002a, #ff969a)',
-		attribute: 'light-dark(#745b00, #d0a601)',
-		property: 'light-dark(#007050, #5bc29a)',
-		punctuation: 'light-dark(#675d52, #a6acd6)',
+		attribute: 'light-dark(#664f00, #d0a601)',
+		property: 'light-dark(#006246, #5bc29a)',
+		punctuation: 'light-dark(#5a5146, #a6acd6)',
 		background: 'light-dark(#fff6ed, #0e0f1a)',
 		added: 'light-dark(#c5e17a40, #c5e17a33)',
 		removed: 'light-dark(#ffc3c340, #ffc3c333)',
@@ -40,6 +152,9 @@ const y2kSyntax = defineSyntaxTheme({
 		'removed-marker': 'light-dark(#880023, #ff969a)'
 	}
 });
+
+/** The color modes y2k draws: light and dark. */
+export const colorModes = ['light', 'dark'] as const;
 
 /**
  * Y2k theme — ported from upstream 0.7.13. Colour and component
@@ -159,7 +274,7 @@ export const y2kTheme = defineTheme({
 		'--color-warning-muted': 'light-dark(#ffe08a, #fde08f)',
 		'--color-border': 'light-dark(#382e24, #edeffc1A)',
 		'--color-border-emphasized': 'light-dark(#382e24, #636889)',
-		'--color-skeleton': 'light-dark(#d1c5b8, #2c3048)',
+		'--color-skeleton': 'light-dark(#c4b8a9, #2c3048)',
 		'--color-shadow': 'light-dark(#2d241b1A, #0000004D)',
 		'--color-tint-hover': 'light-dark(#2d241b, #edeffc)',
 		'--color-background-green': 'light-dark(#c5e17a, #c5e17a)',
@@ -213,7 +328,33 @@ export const y2kTheme = defineTheme({
 		'--color-on-info': 'light-dark(#FFFFFF, #2D241B)',
 		'--text-supporting-size': '0.75rem'
 	},
-	components: {
+	components: withOwnFillText({
+		item: {
+			selected: {
+				'--color-text-secondary': LIFTED_ON_PAGE,
+				[IN_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD },
+				[IN_NESTED_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD }
+			}
+		},
+		'tree-list-item': {
+			selected: {
+				'--color-text-secondary': LIFTED_ON_PAGE,
+				[IN_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD },
+				[IN_NESTED_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD }
+			}
+		},
+		citation: {
+			'variant:number': {
+				'--color-text-secondary': LIFTED_ON_PAGE,
+				[IN_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD },
+				[IN_NESTED_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD }
+			}
+		},
+		'file-input': {
+			'mode:dropzone': {
+				'--color-text-secondary': LIFTED_ON_PAGE
+			}
+		},
 		heading: {
 			'level:1': {
 				fontFamily: 'var(--font-family-heading)',
@@ -451,6 +592,56 @@ export const y2kTheme = defineTheme({
 			base: {
 				borderRadius: '0px',
 				padding: 'var(--spacing-3)'
+			},
+			'variant:blue': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:cyan': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:gray': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:green': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:orange': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:pink': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:purple': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:red': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:teal': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
+			},
+			'variant:yellow': {
+				'--color-text-accent': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-primary': 'light-dark(#2d241b, #1a1d31)',
+				'--color-text-secondary': 'light-dark(#5a5146, #4a4f6b)'
 			}
 		},
 		section: {
@@ -458,7 +649,7 @@ export const y2kTheme = defineTheme({
 				padding: 'var(--spacing-3)'
 			}
 		}
-	}
+	})
 });
 
 /**

@@ -363,6 +363,7 @@
 	import { useInputGroup } from '../input-group/input-group-context.svelte.js';
 	import { inputGroupItemProps } from '../input-group/group-styles.stylex.js';
 	import { useResolvedRequired } from '../../hooks/use-resolved-required.svelte.js';
+	import { useMobileKeyboard } from '../../keyboard/use-mobile-keyboard.svelte.js';
 	import {
 		numberInputAttrs,
 		numberInputIncrementIconStyle,
@@ -455,11 +456,15 @@
 	// development warning, and the `container*` props reach the Field box only
 	// where one renders. The getters keep the FormLayout/InputGroup decision
 	// reactive.
-	const field = useFieldInputStyling('NumberInput', rest, {
-		containerXstyle,
-		containerClassName,
-		containerStyle
-	});
+	const field = useFieldInputStyling(
+		'NumberInput',
+		() => rest,
+		() => ({
+			containerXstyle,
+			containerClassName,
+			containerStyle
+		})
+	);
 	const fieldRest = $derived(field.rest());
 	const fieldContainer = $derived(field.container());
 
@@ -502,6 +507,7 @@
 
 	let container = $state<HTMLDivElement | null>(null);
 	let input = $state<HTMLInputElement | null>(null);
+	useMobileKeyboard(() => input);
 
 	// Pending input while the user is typing (null = show the formatted value).
 	let pendingInput = $state<string | null>(null);
@@ -864,6 +870,8 @@
 	const decrementDisabled = $derived(isDisabled || isReadOnly || !canDecrement);
 	const incrementAttrs = $derived(numberInputStepperButtonAttrs(false, incrementDisabled));
 	const decrementAttrs = $derived(numberInputStepperButtonAttrs(true, decrementDisabled));
+	const incrementTheme = themeProps('number-input-stepper', { direction: 'increment' });
+	const decrementTheme = themeProps('number-input-stepper', { direction: 'decrement' });
 </script>
 
 {#snippet inputWrapper()}
@@ -952,7 +960,8 @@
 						input?.focus();
 						stepValue(1);
 					}}
-					class={incrementAttrs.class}
+					{...incrementTheme}
+					class={cx(incrementTheme.class, incrementAttrs.class)}
 					style={incrementAttrs.style}
 				>
 					<Icon
@@ -973,7 +982,8 @@
 						input?.focus();
 						stepValue(-1);
 					}}
-					class={decrementAttrs.class}
+					{...decrementTheme}
+					class={cx(decrementTheme.class, decrementAttrs.class)}
 					style={decrementAttrs.style}
 				>
 					<Icon icon="chevronDown" size="xsm" color="inherit" />

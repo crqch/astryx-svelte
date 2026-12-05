@@ -471,12 +471,13 @@ Verified a bug in source _and_ `dist/`; intent is unambiguous (aimed at the popo
 - **retires:** never
 
 Upstream publishes one per component — `./Button`, `./Card`, and so on — where this port ships
-`.`, `./vite`, `./theme`, `./theme/define`, `./theme/syntax`, `./hooks`, `./naming`, `./utils`,
-`./i18n`, `./locales/*.json`, `./astryx.css` and `./base.css`. Defensible while the barrel is
-small, but a real surface difference. This entry twice carried a **count** of our own subpaths
-that drifted as they were added (corrected 7→9 in `ledger/016`, wrong again by four at 0.4.5);
-the list above is the record instead, and the number belongs in `status.md` if it is wanted at
-all
+`.`, `./vite`, `./theme`, `./theme/define`, `./theme/syntax`, `./theme/tokens`,
+`./theme/tokens.stylex`, `./hooks`, `./naming`, `./internal/calendar-system`,
+`./internal/clipboard-copy`, `./Swipe`, `./utils`, `./i18n`, `./locales/*.json`, `./palette`,
+`./astryx.css`, `./base.css` and `./tailwind-theme.css`. Defensible while the barrel is small, but a
+real surface difference. This entry twice carried a **count** of our own subpaths that drifted as
+they were added (corrected 7→9 in `ledger/016`, wrong again by four at 0.4.5); the list above is
+the record instead, and the number belongs in `status.md` if it is wanted at all
 
 ### Repo-wide surface drift — missing exports closed, over-exports sanctioned under a written rule
 
@@ -1983,7 +1984,7 @@ right-to-left letter, so `https://` and `+3` do not reorder under an RTL page. A
 cannot be inspected, so the cell keeps `unicode-bidi: isolate` and renders its children as given.
 `Token` is unaffected: its `label` is a string, and it gets the `dir` rule.
 
-### `Lightbox`'s caption is a measured element, not `Text`
+`Lightbox`'s caption is a measured element, not `Text`
 
 - **units:** Lightbox, Text
 - **kind:** divergence
@@ -1996,3 +1997,49 @@ the hook is public (upstream 0.7.16's two extra options, `isExpanded` and `fullT
 implemented). The band, the clamp, the toggle, the place and the open caption's scroll state behave
 as upstream's; the delivery uses a Svelte effect and `tick` where upstream defers to a microtask
 and `flushSync`.
+
+### `OverflowList` tracks item identity without `JSON.stringify` over JSX child keys
+
+- **units:** OverflowList
+- **kind:** divergence
+- **retires:** never
+
+Upstream keys its measurement epoch on `JSON.stringify` of React elements' `child.key` values so
+keyed children reordering without changing count still triggers `remeasure()`. Because Svelte
+`OverflowList` receives `items: T[]` and an opaque `item` snippet, serializing arbitrary `T` values
+via `JSON.stringify` would reject non-JSON items or circular references. The port tracks item
+references and array elements in an effect instead and compares `OverflowItem<T>` `(index, value)`
+pairs directly before invoking `onOverflowChange`.
+
+### `Button` casts pointer/focus handlers when building anchor `linkProps`
+
+- **units:** Button, PaginationButton
+- **kind:** divergence
+- **retires:** never
+
+When `href` is set, `Button` spreads `HTMLButtonAttributes` handlers onto `LinkElement` (`<a>`).
+Because Svelte's `HTMLAnchorAttributes` types `onpointerdown`/`onfocus`/`onblur` over
+`HTMLAnchorElement` rather than `HTMLButtonElement`, `Button` casts those handlers through `unknown`
+when assembling `linkProps`; runtime behavior matches upstream's link buttons and `Pagination`'s
+`getPageHref` links.
+
+### `AppShell` keeps its breakpoint `useMediaQuery` call inside `untrack(...)`
+
+- **units:** AppShell
+- **kind:** divergence
+- **retires:** never
+
+For `0.7.17`, `AppShell` reads `(width < ...)` and guards desktop-vs-mobile `topNav` mounting
+against `useIsHydrating()` while also rendering `<TopNavUnreadRegionScope>` before layout. Calling
+`useMediaQuery` inside `untrack(() => useMediaQuery(...))` keeps Svelte's single-subscribe hook
+invariant intact across reactive breakpoint reads without affecting rendered output.
+
+### `Table` row/column virtualization cases remain unported
+
+- **units:** Table
+- **kind:** unported
+- **retires:** when `useTableRowsVirtualization` and `useTableColumnsVirtualization` are ported
+
+`TableRowParity` ports upstream's row parity suite except the virtualized-table case, and
+`useTableColumnsVirtualization.test.tsx` remains unported, because core does not yet ship Table's
+row or column virtualization hooks.

@@ -42,6 +42,8 @@
 		drawerHeaderContainerStyle,
 		drawerHeaderEndBlockCompensationStyle,
 		drawerHeaderEndInlineCompensationStyle,
+		drawerHeaderEndSlotStyle,
+		drawerHeaderStartSlotStyle,
 		drawerHeaderTitleWrapperStyle
 	} from './drawer-header.stylex.js';
 
@@ -84,12 +86,20 @@
 	const titleBlock = $derived(themeProps('drawer-header-title-block'));
 	const end = $derived(themeProps('drawer-header-end-content'));
 	const closeIcon = $derived(themeProps('drawer-header-close-icon'));
-	const containerAttrs = sx(drawerHeaderContainerStyle);
+	const containerAttrs = $derived(
+		sx(
+			drawerHeaderContainerStyle,
+			shouldCompensateEndBlock &&
+				(endContent != null || onOpenChange != null) &&
+				drawerHeaderEndBlockCompensationStyle
+		)
+	);
 	const titleAttrs = sx(drawerHeaderTitleWrapperStyle);
-	const actions = sx(drawerHeaderActionsStyle);
+	const actions = sx(drawerHeaderActionsStyle, drawerHeaderStartSlotStyle);
 	const endAttrs = $derived(
 		sx(
 			drawerHeaderActionsStyle,
+			drawerHeaderEndSlotStyle,
 			shouldCompensateEndBlock && drawerHeaderEndBlockCompensationStyle,
 			shouldCompensateEndInline && drawerHeaderEndInlineCompensationStyle
 		)

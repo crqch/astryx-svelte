@@ -8,6 +8,7 @@
 	import { powerSearchTokenValueAttrs } from './power-search-token.stylex.js';
 	import { resolveOperatorLabel } from './resolve-operator-label.js';
 	import { useInternalConfig } from './use-internal-config.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 
 	/**
 	 * Ported from Astryx's `PowerSearchToken.tsx`.
@@ -50,6 +51,14 @@
 		onRemove,
 		isDisabled
 	}: PowerSearchTokenProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && configProp == null) {
+		throw devPropError(
+			'PowerSearchToken',
+			'config',
+			'is required: the same config as the PowerSearch it belongs to.'
+		);
+	}
 
 	const config = useInternalConfig(() => configProp);
 	const t = useTranslator();

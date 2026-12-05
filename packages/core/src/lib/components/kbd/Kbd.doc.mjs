@@ -24,6 +24,9 @@ export default {
 		targets: [
 			{
 				className: 'astryx-kbd'
+			},
+			{
+				className: 'astryx-kbd-key'
 			}
 		]
 	},
@@ -69,6 +72,11 @@ export default {
 					'Expect Kbd to handle the key press. It only shows the keys; listen for the shortcut in your own code.'
 			}
 		]
+	},
+	playground: {
+		defaults: {
+			keys: 'mod+k'
+		}
 	},
 	props: [
 		{

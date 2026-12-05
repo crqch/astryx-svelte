@@ -62,15 +62,14 @@ function pointerOpen(trigger: HTMLElement): void {
 	trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 }
 
-/** `position-area` keywords are order-insensitive; the engine canonicalises. */
-function areaTokens(value: string): string[] {
-	return value.trim().split(/\s+/).filter(Boolean).sort();
-}
-
-function positionAreaOf(container: HTMLElement): string[] {
+function geometryOf(container: HTMLElement): string {
 	const popover = menuIn(container).closest('[popover]');
 	if (!(popover instanceof HTMLElement)) throw new Error('expected a [popover] ancestor');
-	return areaTokens(popover.style.getPropertyValue('position-area'));
+	return popover.className
+		.split(' ')
+		.filter((name) => /layer__styles\.(side|align|center)/.test(name))
+		.sort()
+		.join(' ');
 }
 
 afterEach(() => {
@@ -220,9 +219,42 @@ describe('MoreMenu', () => {
 	it('defaults to ghost variant', async () => {
 		const screen = await render(MoreMenu, { props: { items: defaultItems } });
 		const button = screen.getByRole('button', { name: 'More options', exact: true }).element();
-		// Ghost variant should render a button element
-		expect(button).toBeInTheDocument();
-		expect(button.tagName).toBe('BUTTON');
+		expect(button).toHaveAttribute('data-variant', 'ghost');
+	});
+
+	it('gives the trigger the variant it is passed', async () => {
+		const screen = await render(MoreMenu, {
+			props: { items: defaultItems, variant: 'secondary' }
+		});
+		await expect
+			.element(screen.getByRole('button', { name: 'More options', exact: true }))
+			.toHaveAttribute('data-variant', 'secondary');
+	});
+
+	it('follows a controlled isMenuOpen and reports requests through onOpenChange', async () => {
+		const onOpenChange = vi.fn();
+		const screen = await render(MoreMenu, {
+			props: { items: defaultItems, isMenuOpen: false, onOpenChange }
+		});
+		const button = screen.getByRole('button', { name: 'More options', exact: true });
+		(button.element() as HTMLElement).click();
+		expect(onOpenChange).toHaveBeenLastCalledWith(true);
+		await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+
+		await screen.rerender({ items: defaultItems, isMenuOpen: true, onOpenChange });
+		await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('puts class after more-menu on the menu panel, and style on the panel', async () => {
+		const screen = await render(MoreMenu, {
+			props: { items: defaultItems, class: 'row-menu', style: 'min-width: 200px' }
+		});
+		const menu = menuIn(screen.container);
+		expect(menu.className).toMatch(/astryx-more-menu row-menu/);
+		expect(menu.style.minWidth).toBe('200px');
+		expect(
+			screen.getByRole('button', { name: 'More options', exact: true }).element().className
+		).not.toContain('row-menu');
 	});
 
 	it('renders astryx-more-menu class on dropdown panel for theme targeting', async () => {
@@ -258,33 +290,33 @@ describe('MoreMenu', () => {
 	describe('placement and alignment', () => {
 		it('resolves the same default position as DropdownMenu', async () => {
 			// RESTATED: upstream renders both components into one tree and compares
-			// their `position-area` strings. `render()` here mounts one component, so
+			// their layer geometry classes. `render()` here mounts one component, so
 			// the two are rendered separately and compared across the pair — the same
 			// claim (MoreMenu's default resolves to DropdownMenu's), and the literal
 			// upstream asserts is kept as the second expectation.
 			const moreScreen = await render(MoreMenu, { props: { items: defaultItems } });
-			const moreArea = positionAreaOf(moreScreen.container);
+			const moreGeometry = geometryOf(moreScreen.container);
 			moreScreen.unmount();
 
 			const dropdownScreen = await render(DropdownMenu, {
 				props: { button: { label: 'Actions' }, items: defaultItems }
 			});
 
-			expect(moreArea).toEqual(positionAreaOf(dropdownScreen.container));
-			expect(moreArea).toEqual(areaTokens('self-block-end span-self-inline-end'));
+			expect(moreGeometry).toBe(geometryOf(dropdownScreen.container));
+			expect(moreGeometry).toBe('layer__styles.alignInlineStart layer__styles.sideBelow');
 		});
 
 		it('forwards alignment to the menu layer', async () => {
 			const screen = await render(MoreMenu, { props: { items: defaultItems, alignment: 'end' } });
-			expect(positionAreaOf(screen.container)).toEqual(
-				areaTokens('self-block-end span-self-inline-start')
+			expect(geometryOf(screen.container)).toBe(
+				'layer__styles.alignInlineEnd layer__styles.sideBelow'
 			);
 		});
 
 		it('forwards placement to the menu layer', async () => {
 			const screen = await render(MoreMenu, { props: { items: defaultItems, placement: 'above' } });
-			expect(positionAreaOf(screen.container)).toEqual(
-				areaTokens('self-block-start span-self-inline-end')
+			expect(geometryOf(screen.container)).toBe(
+				'layer__styles.alignInlineStart layer__styles.sideAbove'
 			);
 		});
 	});

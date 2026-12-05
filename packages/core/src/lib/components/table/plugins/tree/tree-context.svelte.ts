@@ -1,5 +1,11 @@
 import { Context } from '../../../../internal/context.js';
-import type { UseTableTreeDataConfig } from './use-table-tree-data.js';
+import type { TableTreeRowMeta, UseTableTreeDataConfig } from './use-table-tree-data.js';
+
+export interface TreeDomLinks {
+	rowMeta: WeakMap<Element, TableTreeRowMeta>;
+	expanders: Map<string, HTMLButtonElement>;
+	syncRowAriaControls: (rowEl: Element) => void;
+}
 
 /**
  * The tree plugin's private context.
@@ -35,4 +41,10 @@ export const TreeConfigContext = new Context<() => UseTableTreeDataConfig<Record
  */
 export function useTreeConfig(): (() => UseTableTreeDataConfig<Record<string, unknown>>) | null {
 	return TreeConfigContext.getOr(null);
+}
+
+export const TreeDomLinksContext = new Context<TreeDomLinks>('astryx.table.treeDomLinks');
+
+export function useTreeDomLinks(): TreeDomLinks | null {
+	return TreeDomLinksContext.getOr(null);
 }

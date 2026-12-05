@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import { focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
 import { menuPressLitRowStyle } from '../../private-attributes/menu-press-lit.stylex.js';
+import { menuRowCornerStyles } from './menu-row-corners.stylex.js';
 import { layerViewportInset } from '../layer/layer-viewport-inset.stylex.js';
 import {
 	colorVars,
@@ -49,9 +50,9 @@ const triggerStyles = stylex.create({
 		width: '100%',
 		paddingBlock: spacingVars['--spacing-2'],
 		paddingInline: spacingVars['--spacing-2'],
-		borderRadius: `max(0px, calc(var(--_dropdown-menu-radius, ${spacingVars['--spacing-2']}) - var(--_dropdown-menu-padding, ${spacingVars['--spacing-1']})))`,
 		fontFamily: typographyVars['--font-family-body'],
 		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading'],
 		color: colorVars['--color-text-primary'],
 		backgroundColor: {
 			default: 'transparent',
@@ -109,6 +110,14 @@ const flyoutStyles = stylex.create({
 		),
 		maxHeight: stylex.firstThatWorks(MENU_MAX_BLOCK_SIZE, MENU_MAX_BLOCK_SIZE_FALLBACK),
 		'--_dropdown-menu-radius': radiusVars['--radius-container'],
+		'--_dropdown-menu-radius-top-left': 'initial',
+		'--_dropdown-menu-radius-top-right': 'initial',
+		'--_dropdown-menu-radius-bottom-right': 'initial',
+		'--_dropdown-menu-radius-bottom-left': 'initial',
+		'--_dropdown-menu-radius-start-start': 'initial',
+		'--_dropdown-menu-radius-start-end': 'initial',
+		'--_dropdown-menu-radius-end-start': 'initial',
+		'--_dropdown-menu-radius-end-end': 'initial',
 		'--_dropdown-menu-padding': spacingVars['--spacing-1'],
 		padding: spacingVars['--spacing-1'],
 		borderRadius: 'var(--_dropdown-menu-radius)',
@@ -198,6 +207,14 @@ const regionStyles = stylex.create({
 		flexDirection: 'column',
 		maxHeight: stylex.firstThatWorks(MENU_MAX_BLOCK_SIZE, MENU_MAX_BLOCK_SIZE_FALLBACK),
 		'--_dropdown-menu-radius': radiusVars['--radius-container'],
+		'--_dropdown-menu-radius-top-left': 'initial',
+		'--_dropdown-menu-radius-top-right': 'initial',
+		'--_dropdown-menu-radius-bottom-right': 'initial',
+		'--_dropdown-menu-radius-bottom-left': 'initial',
+		'--_dropdown-menu-radius-start-start': 'initial',
+		'--_dropdown-menu-radius-start-end': 'initial',
+		'--_dropdown-menu-radius-end-start': 'initial',
+		'--_dropdown-menu-radius-end-end': 'initial',
 		'--_dropdown-menu-padding': spacingVars['--spacing-1'],
 		borderRadius: 'var(--_dropdown-menu-radius)'
 	},
@@ -257,6 +274,7 @@ export function subMenuTriggerXstyle(
 	return [
 		focusOutlineStyles.focusVisible,
 		triggerStyles.root,
+		menuRowCornerStyles.root,
 		menuPressLitRowStyle,
 		triggerSizeStyles[menuSize],
 		isOpen && triggerStyles.open,

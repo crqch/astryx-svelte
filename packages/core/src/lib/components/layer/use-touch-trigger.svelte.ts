@@ -3,6 +3,7 @@ import {
 	getInteractionModality,
 	trackInteractionModality
 } from '../../utils/interaction-modality.js';
+import { TOUCH_POINTER_TYPES } from './gesture-counter.js';
 
 /**
  * Touch behaviour shared by the hover layers, ported from Astryx's
@@ -56,16 +57,6 @@ import {
  * - `none`: never open on touch
  */
 export type LayerTouchTrigger = 'auto' | 'tap' | 'none';
-
-/**
- * Pointer types whose *press* is a tap rather than a click.
- *
- * A pen belongs here but not in the arrival path: in detection range it hovers
- * — firing `pointerenter`/`pointermove` with no contact, exactly as a mouse
- * does, on a device where `(hover: hover)` matches — and only becomes a tap
- * once it lands. See `handlePointerEnter`.
- */
-const TOUCH_POINTER_TYPES = new Set(['touch', 'pen']);
 
 /**
  * ARIA roles that make an element do something when activated. An explicit

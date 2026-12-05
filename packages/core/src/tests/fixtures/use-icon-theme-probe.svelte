@@ -2,6 +2,7 @@
 	import Theme from '$lib/theme/theme.svelte';
 	import Probe from './use-icon-probe.svelte';
 	import type { DefinedTheme } from '$lib/theme/define-theme.js';
+	import type { ThemeMode } from '$lib/theme/types.js';
 
 	/**
 	 * Upstream's `wrapper` for a context-reading hook: the `useIcon` probe inside a
@@ -15,14 +16,15 @@
 	interface Props {
 		theme: DefinedTheme;
 		innerTheme?: DefinedTheme;
+		mode?: ThemeMode;
 		/** How many probes to render directly under `theme`. @default 1 */
 		count?: number;
 	}
 
-	const { theme, innerTheme, count = 1 }: Props = $props();
+	const { theme, innerTheme, mode, count = 1 }: Props = $props();
 </script>
 
-<Theme {theme}>
+<Theme {theme} {mode}>
 	{#each Array.from({ length: count }, (_, i) => i) as index (index)}
 		<Probe testid="icon-{index}" />
 	{/each}

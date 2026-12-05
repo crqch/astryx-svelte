@@ -59,7 +59,34 @@ export default {
 			}
 		],
 		description:
-			'Accessible menu container and items for nav heading popovers. NavHeadingMenu provides role="menu" with keyboard navigation; NavHeadingMenuItem renders individual selectable items. Pass as the menu prop of SideNavHeading or TopNavHeading.'
+			'Accessible menu container and items for nav heading popovers. NavHeadingMenu provides role="menu" with keyboard navigation; NavHeadingMenuItem renders individual selectable items. Pass as the menu prop of SideNavHeading or TopNavHeading.',
+		bestPractices: [
+			{
+				guidance: true,
+				description:
+					'Pass NavHeadingMenu as the menu prop of SideNavHeading or TopNavHeading. Where the heading closes on a choice, choosing an enabled item runs its onClick or link and closes the menu.'
+			},
+			{
+				guidance: true,
+				description:
+					'NavHeadingMenu follows the keyboard model of the WAI-ARIA APG Menu pattern (https://www.w3.org/WAI/ARIA/apg/patterns/menubar/): a menu of menuitem rows. ArrowDown and ArrowUp move one row and wrap, Home and End go to the first and last row, typing a character moves to the matching row, Enter or Space activates the row, and Escape closes the heading menu where the heading supplies a close action.'
+			},
+			{
+				guidance: true,
+				description:
+					'Give a NavHeadingMenu used on its own an aria-label. The menu has no accessible name unless you pass one.'
+			},
+			{
+				guidance: false,
+				description:
+					'Remove a destination the user cannot use right now when knowing it exists helps them. Set isDisabled instead: the row stays reachable by the arrow keys and typeahead, is announced as disabled, and does nothing when chosen.'
+			},
+			{
+				guidance: false,
+				description:
+					'Put other interactive controls in the menu. The arrow keys move only between NavHeadingMenuItem rows, so another control is skipped.'
+			}
+		]
 	},
 	props: [
 		{
@@ -77,7 +104,12 @@ export default {
 		{
 			name: 'minWidth',
 			type: 'SizeValue',
-			description: 'Minimum width override.'
+			description: 'Minimum width override. Takes precedence over the size-based minimum width.'
+		},
+		{
+			name: 'ref',
+			type: 'HTMLDivElement | null',
+			description: 'Ref forwarded to the menu element.'
 		},
 		{
 			name: 'xstyle',

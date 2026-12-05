@@ -1,16 +1,18 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { TreeDomLinks } from './tree-context.svelte.js';
 	import type { UseTableTreeDataConfig } from './use-table-tree-data.js';
 
 	export interface TreeScopeProps {
 		/** Getter for the live tree config, supplied by the hook. */
 		config: () => UseTableTreeDataConfig<Record<string, unknown>>;
+		links: TreeDomLinks;
 		children: Snippet;
 	}
 </script>
 
 <script lang="ts">
-	import { TreeConfigContext } from './tree-context.svelte.js';
+	import { TreeConfigContext, TreeDomLinksContext } from './tree-context.svelte.js';
 
 	/**
 	 * Internal — the provider `useTableTreeData.transformTableContext()` returns.
@@ -23,12 +25,13 @@
 	 *
 	 * Renders no DOM of its own.
 	 */
-	let { config, children }: TreeScopeProps = $props();
+	let { config, links, children }: TreeScopeProps = $props();
 
 	// Wrapped rather than passed straight through: `config` is a prop, and handing
 	// the context the prop's *initial* value would freeze it. The arrow re-reads
 	// it on every call, so a consumer swapping configs stays live.
 	TreeConfigContext.set(() => config());
+	TreeDomLinksContext.set(links);
 </script>
 
 {@render children()}

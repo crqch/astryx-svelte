@@ -25,6 +25,7 @@
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useTableContext } from './table-context.svelte.js';
+	import { NOT_BODY_ROW, TableRowPlacementContext } from './table-row-placement-context.svelte.js';
 	import { tableRowAttrs } from './table-row.stylex.js';
 
 	/**
@@ -55,16 +56,23 @@
 	}: TableRowProps = $props();
 
 	const tableContext = useTableContext();
+	const placement = TableRowPlacementContext.getOr(() => NOT_BODY_ROW);
+	const ctx = $derived(tableContext?.() ?? null);
+	const rowPlacement = $derived(placement());
 
-	const theme = themeProps('table-row');
+	// Every row Core may stripe carries `striped`, footer rows included. Only
+	// a body row whose place Core knows carries `parity`.
+	const theme = $derived(
+		ctx
+			? themeProps('table-row', {
+					parity: rowPlacement.isBodyRow && !isHeaderRow ? rowPlacement.parity : null,
+					striped: ctx.isStriped && !isHeaderRow ? 'striped' : null
+				})
+			: themeProps('table-row')
+	);
 	const logicalIndex = $derived((rest as Record<string, unknown>)['data-table-logical-index']);
 	const attrs = $derived(
-		tableRowAttrs(
-			tableContext?.() ?? null,
-			isHeaderRow,
-			xstyle,
-			logicalIndex as string | number | null | undefined
-		)
+		tableRowAttrs(ctx, isHeaderRow, xstyle, logicalIndex as string | number | null | undefined)
 	);
 </script>
 

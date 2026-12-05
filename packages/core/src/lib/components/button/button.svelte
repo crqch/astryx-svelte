@@ -68,6 +68,7 @@
 	import TooltipLayer from '../tooltip/tooltip-layer.svelte';
 	import VisuallyHidden from '../visually-hidden/visually-hidden.svelte';
 	import { useTooltip } from '../tooltip/use-tooltip.svelte.js';
+	import { useCutTextOnKeyboardFocus } from '../text/cut-text-on-keyboard-focus.svelte.js';
 	import { useIsHydrating } from '../../hooks/use-is-hydrating.svelte.js';
 	import { useButtonGroup, useSize } from '../../internal/contexts.svelte.js';
 	import { useInputGroup } from '../input-group/input-group-context.svelte.js';
@@ -120,9 +121,24 @@
 		style: styleProp,
 		onclick,
 		onkeydown,
+		onpointerdown,
+		onfocus,
+		onblur,
 		'aria-describedby': ariaDescribedBy,
 		...rest
 	}: ButtonProps = $props();
+
+	/**
+	 * Whether a caller's Tooltip already describes the Button. Its tooltip
+	 * replaces the cut-label one, so one tooltip shows at one spot.
+	 */
+	function hasCallerTooltip(button: HTMLElement): boolean {
+		const ids = button.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+		return ids.some(
+			(id) =>
+				id !== '' && button.ownerDocument.getElementById(id)?.getAttribute('role') === 'tooltip'
+		);
+	}
 
 	const tooltipId = $props.id();
 
@@ -213,6 +229,47 @@
 	const noop: Attachment<HTMLElement> = () => undefined;
 	const attachTooltip = $derived(tooltip != null ? tooltipHook.attachTrigger : noop);
 
+	// A label cut short by its row shows in full in a tooltip when keyboard
+	// focus reaches the Button; a caller's own tooltip replaces it.
+	let buttonEl = $state<HTMLElement | null>(null);
+	let labelEl = $state<HTMLSpanElement | null>(null);
+	const attachButtonRef: Attachment<HTMLElement> = (el) => {
+		buttonEl = el;
+		return () => {
+			if (buttonEl === el) {
+				buttonEl = null;
+			}
+		};
+	};
+	const canShowCutLabel = $derived(!isIconOnly && tooltip == null);
+	const cutLabel = useCutTextOnKeyboardFocus(() => ({
+		anchor: buttonEl,
+		measure: labelEl,
+		isEnabled: canShowCutLabel,
+		isSuppressed: hasCallerTooltip
+	}));
+
+	function handlePointerDown(
+		event: PointerEvent & { currentTarget: EventTarget & HTMLButtonElement }
+	): void {
+		onpointerdown?.(event);
+		cutLabel.onpointerdown();
+	}
+
+	function handleFocus(
+		event: FocusEvent & { currentTarget: EventTarget & HTMLButtonElement }
+	): void {
+		onfocus?.(event);
+		cutLabel.onfocus(event);
+	}
+
+	function handleBlur(
+		event: FocusEvent & { currentTarget: EventTarget & HTMLButtonElement }
+	): void {
+		onblur?.(event);
+		cutLabel.onblur(event);
+	}
+
 	// Ghost buttons are edge-compensatable — a container detects this attribute
 	// with `:has()` and pulls its own slot margin in, so the button's transparent
 	// padding does not double the container's at an edge.
@@ -283,7 +340,11 @@
 		'aria-busy': isLoadingState || undefined,
 		onclick: handleClick,
 		onkeydown: onkeydown as HTMLAnchorAttributes['onkeydown'],
-		[createAttachmentKey()]: attachTooltip
+		onpointerdown: handlePointerDown as unknown as HTMLAnchorAttributes['onpointerdown'],
+		onfocus: handleFocus as unknown as HTMLAnchorAttributes['onfocus'],
+		onblur: handleBlur as unknown as HTMLAnchorAttributes['onblur'],
+		[createAttachmentKey()]: attachTooltip,
+		[createAttachmentKey()]: attachButtonRef
 	});
 
 	// An aria-disabled button is still focusable and still receives keys, so the
@@ -336,7 +397,7 @@
 			<span class={iconAttrs.class} style={iconAttrs.style}>{@render icon()}</span>
 		{/if}
 		{#if !isIconOnly}
-			<span class={labelAttrs.class} style={labelAttrs.style}>
+			<span bind:this={labelEl} class={labelAttrs.class} style={labelAttrs.style}>
 				{#if children}{@render children()}{:else}{label}{/if}
 			</span>
 		{/if}
@@ -373,12 +434,16 @@
 		{...edgeCompAttr}
 		{...pressable}
 		{@attach attachTooltip}
+		{@attach attachButtonRef}
 		class={cx(theme.class, root.class, className)}
 		style={mergeStyle(root.style, styleProp as string | undefined)}
 		aria-label={needsAriaLabel ? label : undefined}
 		aria-describedby={describedBy}
 		aria-busy={isLoadingState || undefined}
 		aria-disabled={buttonDisabled || undefined}
+		onpointerdown={handlePointerDown}
+		onfocus={handleFocus}
+		onblur={handleBlur}
 		onclick={handleClick}
 		onkeydown={handleKeyDown}
 	>
@@ -394,4 +459,9 @@
 		would otherwise take the last slot.
 	-->
 	<TooltipLayer tooltip={tooltipHook}>{tooltip}</TooltipLayer>
+{/if}
+
+{#if canShowCutLabel && cutLabel.cutText != null && cutLabel.Tooltip}
+	{@const CutTooltip = cutLabel.Tooltip}
+	<CutTooltip anchor={buttonEl} content={cutLabel.cutText} onHide={cutLabel.hide} />
 {/if}

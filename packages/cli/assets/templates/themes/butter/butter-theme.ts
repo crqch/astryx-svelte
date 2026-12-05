@@ -23,7 +23,122 @@
  * change.
  */
 
-import { defineSyntaxTheme, defineTheme } from '@astryx-sv/core/theme/define';
+import {
+	defineSyntaxTheme,
+	defineTheme,
+	parseStyleKey,
+	type ComponentStyleMap
+} from '@astryx-sv/core/theme/define';
+
+const LIFTED_ON_PAGE = 'light-dark(#725538, #f0edd4)';
+const LIFTED_ON_COLOURED_CARD = 'light-dark(#4a4732, #605f52)';
+
+const SURFACE_TEXT = {
+	'--color-text-primary': 'light-dark(#1d1c11, #f3f2e2)',
+	'--color-text-secondary': 'light-dark(#605f52, #adac9e)',
+	'--color-text-accent': 'light-dark(#225bff, #fdee8c)'
+};
+
+const STRIPED_ROW = ':nth-child(even of :not([data-expansion-panel]))';
+
+const OWN_FILL_RULES: ReadonlyArray<readonly [string, string, string?]> = [
+	['card', 'variant:default'],
+	['card', 'variant:muted'],
+	['clickable-card', 'variant:default'],
+	['clickable-card', 'variant:muted'],
+	['selectable-card', 'variant:default'],
+	['selectable-card', 'variant:muted'],
+	['section', 'variant:section'],
+	['section', 'variant:muted'],
+	['app-shell', 'variant:surface'],
+	['app-shell', 'variant:section'],
+	['app-shell-header', 'variant:surface'],
+	['app-shell-sidenav', 'variant:surface'],
+	['layout-panel', 'base'],
+	['layout-content', 'base'],
+	['code', 'base'],
+	['avatar', 'base'],
+	['avatar-group-overflow', 'base'],
+	['segmented-control-item', 'selected'],
+	['step-indicator', 'progress:not-started'],
+	['table-row', 'striped', STRIPED_ROW],
+	['banner-content', 'base'],
+	['input-group-text', 'base'],
+	['text-input', 'base'],
+	['text-area', 'base'],
+	['number-input', 'base'],
+	['date-input', 'base'],
+	['date-range-input', 'base'],
+	['date-time-input-date-segment', 'base'],
+	['date-time-input-time-segment', 'base'],
+	['time-input', 'base'],
+	['file-input', 'base'],
+	['typeahead', 'base'],
+	['tokenizer', 'base'],
+	['selector', 'variant:input'],
+	['multi-selector', 'variant:input'],
+	['selector-popup', 'base'],
+	['multi-selector-popup', 'base'],
+	['dropdown-menu', 'base'],
+	['dropdown-menu-radio', 'base'],
+	['context-menu', 'base'],
+	['popover', 'base'],
+	['hover-card', 'base'],
+	['dialog', 'base'],
+	['drawer', 'base'],
+	['bottom-sheet', 'base'],
+	['chat-composer-drawer', 'base']
+];
+
+function withOwnFillText(components: ComponentStyleMap): ComponentStyleMap {
+	const out: ComponentStyleMap = { ...components };
+	for (const [part, key, selector] of OWN_FILL_RULES) {
+		const rule = out[part]?.[key] ?? {};
+		out[part] = {
+			...out[part],
+			[key]: selector
+				? {
+						...rule,
+						[selector]: {
+							...SURFACE_TEXT,
+							color: 'var(--color-text-primary)',
+							...((rule as Record<string, Record<string, string>>)[selector] ?? {})
+						}
+					}
+				: { ...SURFACE_TEXT, ...rule }
+		};
+	}
+	return out;
+}
+
+const COLOURED_CARDS = [
+	'blue',
+	'cyan',
+	'gray',
+	'green',
+	'orange',
+	'pink',
+	'purple',
+	'red',
+	'teal',
+	'yellow'
+];
+
+function ruleSelector(part: string, key: string): string {
+	return `.astryx-${part}${parseStyleKey(key)}`;
+}
+
+const COLOURED_CARD = `:is(${COLOURED_CARDS.map(
+	(variant) => `.astryx-card[data-variant="${variant}"]`
+).join(', ')})`;
+const OWN_FILL = `:is(${OWN_FILL_RULES.filter(([, , selector]) => !selector)
+	.map(([part, key]) => ruleSelector(part, key))
+	.join(', ')})`;
+const IN_COLOURED_CARD = `:where(${COLOURED_CARD} *):not(:where(${COLOURED_CARD} ${OWN_FILL} *))`;
+const IN_NESTED_COLOURED_CARD = `:where(${COLOURED_CARD} ${OWN_FILL} ${COLOURED_CARD} *):not(:where(${COLOURED_CARD} ${OWN_FILL} ${COLOURED_CARD} ${OWN_FILL} *))`;
+
+/** The color modes butter draws: light and dark. */
+export const colorModes = ['light', 'dark'] as const;
 
 /** Butter syntax palette — upstream 0.7.13's resolved values. */
 const butterSyntax = defineSyntaxTheme({
@@ -224,6 +339,7 @@ export const butterTheme = defineTheme({
 		'--radius-element': '0.5rem',
 		'--radius-container': '0.75rem',
 		'--radius-page': '1.5rem',
+		'--radius-chat': '28px',
 		'--radius-full': '9999px',
 		'--shadow-low': '0 2px 4px #1d1c110d, 0 4px 8px #1d1c111a',
 		'--shadow-med': '0 2px 4px #1d1c110d, 0 4px 12px #1d1c111a',
@@ -236,7 +352,36 @@ export const butterTheme = defineTheme({
 		'--color-on-info': 'light-dark(#FFFFFF, #1D1C11)',
 		'--text-supporting-size': '0.75rem'
 	},
-	components: {
+	components: withOwnFillText({
+		'chat-send-button': {
+			base: { ':where(.astryx-chat-composer *)': { borderRadius: '16px' } }
+		},
+		item: {
+			selected: {
+				'--color-text-secondary': LIFTED_ON_PAGE,
+				[IN_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD },
+				[IN_NESTED_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD }
+			}
+		},
+		'tree-list-item': {
+			selected: {
+				'--color-text-secondary': LIFTED_ON_PAGE,
+				[IN_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD },
+				[IN_NESTED_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD }
+			}
+		},
+		citation: {
+			'variant:number': {
+				'--color-text-secondary': LIFTED_ON_PAGE,
+				[IN_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD },
+				[IN_NESTED_COLOURED_CARD]: { '--color-text-secondary': LIFTED_ON_COLOURED_CARD }
+			}
+		},
+		'file-input': {
+			'mode:dropzone': {
+				'--color-text-secondary': LIFTED_ON_PAGE
+			}
+		},
 		heading: {
 			'level:1': {
 				fontFamily: 'var(--font-family-heading)',
@@ -442,48 +587,58 @@ export const butterTheme = defineTheme({
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:blue': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:cyan': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:gray': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:green': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:orange': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:pink': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:purple': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:red': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:teal': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:yellow': {
+				'--color-text-accent': '#194ce8',
 				'--color-text-primary': '#1d1c11',
 				'--color-text-secondary': '#605f52'
 			},
 			'variant:muted': {
-				'--color-text-primary': '#1d1c11',
-				'--color-text-secondary': '#605f52'
+				'--color-text-primary': 'light-dark(#1d1c11, #f3f2e2)',
+				'--color-text-secondary': 'light-dark(#605f52, #adac9e)'
 			}
 		},
 		section: {
@@ -498,13 +653,30 @@ export const butterTheme = defineTheme({
 		},
 		'progress-bar-fill': {
 			'variant:success': {
-				backgroundColor: '#7bbf7a'
+				backgroundColor: 'var(--color-success)'
 			},
 			'variant:warning': {
-				backgroundColor: '#dfcf5b'
+				backgroundColor: 'var(--color-warning)'
 			},
 			'variant:error': {
-				backgroundColor: '#e56241'
+				backgroundColor: 'var(--color-error)'
+			},
+			'variant:neutral': {
+				backgroundColor: 'light-dark(var(--color-text-secondary), #d6d3b8)'
+			},
+			'variant:disabled': {
+				backgroundColor: 'light-dark(var(--color-text-secondary), #d6d3b8)'
+			}
+		},
+		'progress-bar-mark': {
+			'placement:fill+variant:success': {
+				backgroundColor: 'var(--color-on-success)'
+			},
+			'placement:fill+variant:warning': {
+				backgroundColor: 'var(--color-on-warning)'
+			},
+			'placement:fill+variant:error': {
+				backgroundColor: 'var(--color-on-error)'
 			}
 		},
 		'field-status': {
@@ -728,7 +900,7 @@ export const butterTheme = defineTheme({
 				'--color-icon-error': '#e56241'
 			}
 		}
-	}
+	})
 });
 
 /**

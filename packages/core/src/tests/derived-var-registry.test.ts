@@ -4,7 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { derivedVarRegistry, getDerivedVars } from '$lib/theme/derived-var-registry.js';
+import {
+	derivedVarRegistry,
+	getDerivedVars,
+	radiusCornerVars
+} from '$lib/theme/derived-var-registry.js';
 
 /**
  * Astryx's `theme/derivedVarRegistry.test.ts`, ported case for case — **10
@@ -63,6 +67,7 @@ interface DerivedDocEntry {
 	property: string;
 	vars?: string[];
 	expand?: string;
+	corners?: boolean;
 }
 
 type ComponentDocModule = {
@@ -115,7 +120,20 @@ const STRUCTURAL_VARS = new Set([
 	// sticky-columns plugin: opaque backdrop (overridable) + the row overlay it
 	// replays on pinned cells. Structural/runtime, not themeable design tokens.
 	'--table-sticky-background',
-	'--table-row-overlay',
+	// A header cell's inline inset, the room its content may grow into before
+	// its label truncates, and the last column's container edge inset that the
+	// room reads (table-header-cell.svelte, table.stylex.ts). Private runtime
+	// plumbing, never authored by a theme.
+	'--_table-header-inline',
+	'--_table-header-end-room',
+	'--_table-edge-inline-end',
+	// The word-break a wrap cell takes for its table's layout (base-table.svelte,
+	// table.stylex.ts). Private runtime plumbing, never authored by a theme.
+	'--_table-cell-word-break',
+	// The white-space a header cell takes for its table's layout under wrap
+	// (base-table.svelte, table.stylex.ts). Private runtime plumbing, never
+	// authored by a theme.
+	'--_table-header-white-space',
 	'--separator-display',
 	'--astryx-section-padding',
 	// The height a BottomSheet may grow into when the mobile keyboard is open,
@@ -232,12 +250,15 @@ async function discoverComponents(): Promise<ComponentInfo[]> {
 // Known mapping: component dir → registry key
 // ---------------------------------------------------------------------------
 
-const DIR_TO_REGISTRY_KEY: Record<string, string> = {
+// A component whose doc's derived entries span two targets (a switch's
+// field and thumb) maps to each, in the doc's order.
+const DIR_TO_REGISTRY_KEY: Record<string, string | string[]> = {
 	avatar: 'avatar',
 	banner: 'banner',
 	button: 'button',
 	card: 'card',
 	chat: 'chat',
+	'checkbox-input': 'checkbox-input',
 	'context-menu': 'context-menu',
 	dialog: 'dialog',
 	'dropdown-menu': 'dropdown-menu',
@@ -248,6 +269,8 @@ const DIR_TO_REGISTRY_KEY: Record<string, string> = {
 	'progress-bar': 'progress-bar-mark',
 	section: 'section',
 	'segmented-control': 'segmented-control',
+	switch: ['switch-field', 'switch-thumb'],
+	table: 'table-row',
 	'bottom-sheet': 'bottom-sheet',
 	item: 'item',
 	'text-area': 'text-area'
@@ -264,7 +287,31 @@ const PRIVATE_SYSTEM_VARS = new Set([
 	'--_list-corner-start-start',
 	'--_list-corner-start-end',
 	'--_list-corner-end-start',
-	'--_list-corner-end-end'
+	'--_list-corner-end-end',
+	// The container-padding record's corner geometry: a rounded Card or Dialog
+	// hands the radius of each of its corners to the shared corner publication
+	// beside container().
+	'--_container-corner-start-start',
+	'--_container-corner-start-end',
+	'--_container-corner-end-start',
+	'--_container-corner-end-end',
+	// A rounded host's radius, copied for the shared corner reading in
+	// layout/container-corners.stylex.ts. The host's own radius variables are
+	// the theme surface.
+	'--_container-host-radius',
+	...radiusCornerVars('--_container-host-radius'),
+	// The container-padding record's block-edge bleed: a padding publisher
+	// gives its block padding only to a direct first or last Table.
+	'--_container-bleed-block-start',
+	'--_container-bleed-block-end',
+	// Badge FR5 and Button FR2: a primary or destructive Button passes its fill
+	// pair to a neutral Badge in its content, which paints the pair inverted.
+	'--_button-fill',
+	'--_button-on-fill',
+	// spec:AST-025 FR22: an adopter of the shared scroll-edge fade sets the
+	// clear band at the edge and the fade length on its viewport.
+	'--_scroll-fade-inset',
+	'--_scroll-fade-length'
 ]);
 
 /**
@@ -283,7 +330,11 @@ const CROSS_COMPONENT_VARS: Record<string, string[]> = {
 	// owns and documents it (and sets it itself when it is the group root).
 	'avatar-group': ['--_avatar-group-overlap'],
 	// BreadcrumbItem tunes the DropdownMenu it opens.
-	breadcrumbs: ['--_dropdown-menu-radius', '--_dropdown-menu-padding'],
+	breadcrumbs: [
+		'--_dropdown-menu-radius',
+		'--_dropdown-menu-padding',
+		...radiusCornerVars('--_dropdown-menu-radius')
+	],
 	// SelectableCard draws its selection ring through the Card shadow slot.
 	'selectable-card': ['--_card-ring'],
 	// Toolbar offsets the TabList indicator it hosts.
@@ -371,6 +422,9 @@ const VARS_WITHOUT_DERIVED_MAPPING = new Set([
 	'--button-icon-only-aspect',
 	'--_avatar-group-overlap',
 	'--_codeblock-gutter-width',
+	// The page's direction, read with :dir(rtl) on the block root so the
+	// gutter mirrors; a theme has no direction to set.
+	'--_codeblock-direction',
 	'--_tab-indicator-bottom',
 	// Hit-area outset on a ::after overlay — `inset` on a pseudo-element is not
 	// a property a theme author sets on the component.
@@ -431,12 +485,18 @@ const components = await discoverComponents();
 describe('component CSS vars are documented and themeable', () => {
 	for (const { dir, sourceVars, docVars, docDerived } of components) {
 		const crossVars = new Set(CROSS_COMPONENT_VARS[dir] || []);
+		// The theme pipeline writes each corner variable of a `corners` entry, so
+		// the entry documents them.
+		const cornerVars = new Set(
+			docDerived.filter((d) => d.corners).flatMap((d) => (d.vars || []).flatMap(radiusCornerVars))
+		);
 
 		it(`${dir}: all source vars are in doc file`, () => {
 			const undocumented = sourceVars.filter(
 				(v) =>
 					!docVars.includes(v) &&
 					!crossVars.has(v) &&
+					!cornerVars.has(v) &&
 					!LOCAL_ONLY_VARS.has(v) &&
 					!PRIVATE_SYSTEM_VARS.has(v)
 			);
@@ -485,13 +545,14 @@ describe('component CSS vars are documented and themeable', () => {
 
 describe('derivedVarRegistry ↔ doc file consistency', () => {
 	for (const { dir, docDerived } of components) {
-		const key = DIR_TO_REGISTRY_KEY[dir];
-		if (!key || docDerived.length === 0) continue;
+		const mapped = DIR_TO_REGISTRY_KEY[dir];
+		if (!mapped || docDerived.length === 0) continue;
+		const keys = [mapped].flat();
+		const key = keys.join(', ');
 
 		it(`${dir} (${key}): registry matches doc derived`, () => {
-			const registryEntries = derivedVarRegistry[key];
-			expect(registryEntries).toBeDefined();
-			expect(registryEntries).toEqual(docDerived);
+			for (const k of keys) expect(derivedVarRegistry[k]).toBeDefined();
+			expect(keys.flatMap((k) => derivedVarRegistry[k] ?? [])).toEqual(docDerived);
 		});
 	}
 
@@ -500,21 +561,25 @@ describe('derivedVarRegistry ↔ doc file consistency', () => {
 		const missing: string[] = [];
 		for (const { dir, docDerived } of components) {
 			if (docDerived.length === 0) continue;
-			const key = DIR_TO_REGISTRY_KEY[dir];
-			if (!key) {
+			const mapped = DIR_TO_REGISTRY_KEY[dir];
+			if (!mapped) {
 				missing.push(
 					`${dir}: has theming.derived but no DIR_TO_REGISTRY_KEY mapping. ` +
 						`Add the mapping and a derivedVarRegistry entry.`
 				);
-			} else if (!derivedVarRegistry[key]) {
-				missing.push(`${dir} (${key}): has theming.derived but no derivedVarRegistry entry.`);
+			} else {
+				for (const key of [mapped].flat()) {
+					if (!derivedVarRegistry[key]) {
+						missing.push(`${dir} (${key}): has theming.derived but no derivedVarRegistry entry.`);
+					}
+				}
 			}
 		}
 		expect(missing).toEqual([]);
 	});
 
 	it('registry has no orphan entries', () => {
-		const validKeys = new Set(Object.values(DIR_TO_REGISTRY_KEY));
+		const validKeys = new Set(Object.values(DIR_TO_REGISTRY_KEY).flat());
 		const orphans = Object.keys(derivedVarRegistry).filter((k) => !validKeys.has(k));
 		expect(orphans).toEqual([]);
 	});

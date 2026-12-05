@@ -95,6 +95,11 @@ export default {
 					'Set offset to the height of a fixed header that overlays the content, so headings land below it instead of underneath it.'
 			},
 			{
+				guidance: true,
+				description:
+					'Give each Outline a distinct label when a page has more than one navigation landmark, so screen reader users can tell them apart.'
+			},
+			{
 				guidance: false,
 				description: 'Use Outline for application navigation - use SideNav or TopNav for routes.'
 			},
@@ -159,7 +164,7 @@ export default {
 		{
 			name: 'label',
 			type: 'string',
-			description: 'Accessible label for the nav landmark.',
+			description: "Accessible label for the nav landmark. A caller's aria-label wins over it.",
 			default: "'Table of contents'"
 		},
 		{
@@ -198,7 +203,7 @@ export default {
 			name: 'hasScrollOnClick',
 			type: 'boolean',
 			description:
-				'Whether activating an item smooth-scrolls to it. Set to false to own the scrolling yourself (virtualized content, a router): the Outline still updates the active item, the hash, and the navigate callbacks, but performs no scroll.',
+				'Whether activating an item scrolls to it: smoothly, or at once under reduced motion. Set to false to own the scrolling yourself (virtualized content, a router): the Outline still updates the active item, the hash, and the navigate callbacks, but performs no scroll.',
 			default: 'true'
 		},
 		{

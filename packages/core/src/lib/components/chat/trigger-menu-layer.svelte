@@ -52,7 +52,9 @@
 	const t = useTranslator();
 
 	const trigger = $derived(menu.state.activeTrigger);
-	const emptyText = $derived(trigger?.emptySearchResultsText ?? 'No results');
+	const emptyText = $derived(
+		trigger?.emptySearchResultsText ?? t('@astryx.chatTriggerMenu.noResults')
+	);
 	const loadingText = $derived(trigger?.loadingText ?? 'Searching…');
 
 	const groups = $derived.by(() => {

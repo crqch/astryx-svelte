@@ -462,17 +462,23 @@ describe('Markdown', () => {
 		expect(screen.container.querySelectorAll('td')).toHaveLength(2);
 	});
 
-	it('makes the table scroll wrapper keyboard-focusable', async () => {
+	it('delegates table scrolling and focus to the Table-owned viewport', async () => {
 		const screen = await render(Markdown, {
 			props: { children: '| A | B |\n| --- | --- |\n| 1 | 2 |' }
 		});
 		const table = screen.container.querySelector('table');
+		const markdownBlock = screen.container.querySelector('.astryx-markdown-table');
+		const groups = screen.container.querySelectorAll('[role="group"]');
+
 		expect(table).toBeInTheDocument();
-		// The GFM table's outer overflow wrapper is keyboard-focusable so keyboard
-		// users can horizontally scroll a wide table.
-		const wrapper = table!.closest('[role="group"][tabindex="0"]');
-		expect(wrapper).toBeTruthy();
-		expect(wrapper).toHaveAttribute('aria-label', 'Table');
+		// Exactly one scroll region: Table's own, which also owns the name and
+		// (when it actually overflows) the tab stop. Markdown's block carries
+		// spacing and sizing only.
+		expect(groups).toHaveLength(1);
+		expect(groups[0]).toContainElement(table);
+		expect(groups[0]).toHaveAttribute('aria-label', 'Table');
+		expect(markdownBlock).not.toHaveAttribute('role');
+		expect(markdownBlock).not.toHaveAttribute('tabindex');
 	});
 
 	it('renders horizontal rules', async () => {

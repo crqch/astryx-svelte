@@ -25,7 +25,7 @@ export default {
 			name: 'hotkeys',
 			type: '() => Hotkey[]',
 			description:
-				'Shortcut registrations. Each entry: `{ keys, onPress, allowInInputs?, isDisabled? }`. `keys` is a "+"-separated combo like "mod+k", "shift+/", "escape"; "mod" is ⌘ on macOS and Ctrl elsewhere. `onPress` receives the KeyboardEvent after preventDefault(). `allowInInputs` (default false) lets the hotkey fire while typing in inputs/textareas/selects/contenteditable. `isDisabled` temporarily disables the entry.',
+				'Shortcut registrations. Each entry: `{ keys, onPress, allowInInputs?, isDisabled? }`. `keys` is a "+"-separated combo like "mod+k", "?", "escape"; "mod" is ⌘ on macOS and Ctrl elsewhere. Register a punctuation key that shift changes as the character it produces: "?", not "shift+/", because the final key is compared against `event.key`. `onPress` receives the KeyboardEvent after preventDefault(). `allowInInputs` (default false) lets the hotkey fire while typing in inputs/textareas/selects/contenteditable. `isDisabled` temporarily disables the entry.',
 			required: true
 		}
 	],
@@ -37,7 +37,7 @@ export default {
 			{
 				guidance: true,
 				description:
-					'Use for app-level shortcuts like command palettes (mod+k), help overlays (shift+/), and navigation keys.'
+					'Use for app-level shortcuts like command palettes (mod+k), help overlays ("?"), and navigation keys.'
 			},
 			{
 				guidance: true,

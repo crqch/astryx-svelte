@@ -42,6 +42,8 @@
 	import PopoverLayer from '../popover/popover-layer.svelte';
 	import { usePopover } from '../popover/use-popover.svelte.js';
 	import { useMenuHover } from '../../internal/use-menu-hover.svelte.js';
+	import { trackInteractionModality } from '../../utils/interaction-modality.js';
+	import TopNavMegaMenuCloseScope from './top-nav-mega-menu-close-scope.svelte';
 	import { useTopNavSlot } from './top-nav-context.svelte.js';
 	import {
 		megaMenuChevronStyle,
@@ -165,6 +167,11 @@
 		popoverId: popover.id
 	}));
 
+	// Items read the shared modality at a pick. This call turns that tracking on.
+	$effect(() => {
+		trackInteractionModality();
+	});
+
 	// Anchor the popover to the parent <nav> (the TopNav), not to the trigger —
 	// which is what makes the panel full-width. Upstream reads
 	// `triggerButtonRef.current?.closest('nav')` in an effect and calls
@@ -277,21 +284,25 @@
 			class={panelContainerAttrs.class}
 			style={panelContainerAttrs.style}
 		>
-			<div class={panelContentAttrs.class} style={panelContentAttrs.style}>
-				<!-- Menu items section -->
-				{#if items}
-					<Grid columns={2} gap={2} xstyle={megaMenuWrapperStyle}>
-						{@render items()}
-					</Grid>
-				{/if}
+			<!-- Items close the panel on a keyboard, finger or pen pick, as
+			     TopNavMenu items do. -->
+			<TopNavMegaMenuCloseScope close={menuHover.close}>
+				<div class={panelContentAttrs.class} style={panelContentAttrs.style}>
+					<!-- Menu items section -->
+					{#if items}
+						<Grid columns={2} gap={2} xstyle={megaMenuWrapperStyle}>
+							{@render items()}
+						</Grid>
+					{/if}
 
-				<!-- Featured section -->
-				{#if featured}
-					<div class={featuredAttrs.class} style={featuredAttrs.style}>
-						{@render featured()}
-					</div>
-				{/if}
-			</div>
+					<!-- Featured section -->
+					{#if featured}
+						<div class={featuredAttrs.class} style={featuredAttrs.style}>
+							{@render featured()}
+						</div>
+					{/if}
+				</div>
+			</TopNavMegaMenuCloseScope>
 		</div>
 	</PopoverLayer>
 {/if}

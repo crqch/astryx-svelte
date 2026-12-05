@@ -197,6 +197,10 @@
 	import { useTooltip } from '../tooltip/use-tooltip.svelte.js';
 	import { useAnnounce } from '../../hooks/use-announce.js';
 	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
+	import { hasInteractiveAncestor } from '../../hooks/use-clickable-container.svelte.js';
+	import { useInputStatusIcon } from '../../hooks/use-input-status-icon.svelte.js';
+	import InputStatusIcon from '../../hooks/input-status-icon.svelte';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { useSize } from '../../internal/contexts.svelte.js';
 	import { useThemeContext } from '../../theme/theme-context.js';
 	import { useLocale } from '../../i18n/use-locale.svelte.js';
@@ -216,6 +220,7 @@
 		powerSearchSheetEndSectionAttrs,
 		powerSearchSheetPlaceholderAttrs,
 		powerSearchSheetStartIconAttrs,
+		powerSearchSheetStatusIconSlotAttrs,
 		powerSearchSheetTriggerAttrs,
 		powerSearchSheetTriggerWrapperAttrs
 	} from './power-search.stylex.js';
@@ -334,6 +339,21 @@
 		presentation = 'adaptive'
 	}: PowerSearchProps = $props();
 
+	if (process.env.NODE_ENV !== 'production' && configProp == null) {
+		throw devPropError(
+			'PowerSearch',
+			'config',
+			'is required: the fields people can filter by, for example config={{fields: [...]}}.'
+		);
+	}
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(filters)) {
+		throw devPropError(
+			'PowerSearch',
+			'filters',
+			'must be an array of the applied filters, for example filters={filters} with onChange={setFilters} and useState([]).'
+		);
+	}
+
 	const resolveSize = useSize();
 	const size = $derived(resolveSize(sizeProp, 'md'));
 	const config = useInternalConfig(() => configProp);
@@ -410,6 +430,7 @@
 	);
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 	let endLaneEl = $state<HTMLDivElement | null>(null);
+	let statusIconEl = $state<HTMLSpanElement | null>(null);
 
 	// `hasAutoFocus` applies only to the control the field first mounts. A
 	// presentation swap remounts the control, and focusing the new one would
@@ -495,9 +516,17 @@
 	const triggerLabelId = `${uid}-label`;
 	const triggerContentId = `${uid}-content`;
 	const statusMessageId = `${uid}-status`;
+	// The popover presentation's Tokenizer draws its own status icon; the sheet
+	// trigger's field draws this one.
+	const statusIcon = useInputStatusIcon(() => ({
+		id: `${uid}-status-tip`,
+		status: isSheetPresentation ? status : undefined,
+		statusVariant
+	}));
 	const triggerDescribedBy = $derived(
 		[
-			status?.message ? statusMessageId : null,
+			status?.message && statusVariant !== 'tooltip' ? statusMessageId : null,
+			statusIcon.describedBy,
 			showsDisabledMessage ? disabledMessageTooltip.describedBy : null
 		]
 			.filter(Boolean)
@@ -513,10 +542,15 @@
 		isSheetOpen = true;
 	}
 
-	function handleTriggerWrapperClick(event: MouseEvent): void {
+	function handleTriggerWrapperClick(event: MouseEvent & { currentTarget: HTMLDivElement }): void {
 		const target = event.target;
-		if (target instanceof Node && (triggerEl?.contains(target) || endLaneEl?.contains(target))) {
-			return;
+		if (target instanceof Element) {
+			const isOnPlainStatusIcon =
+				statusIconEl?.contains(target) === true &&
+				!hasInteractiveAncestor(target, event.currentTarget);
+			if (triggerEl?.contains(target) || (endLaneEl?.contains(target) && !isOnPlainStatusIcon)) {
+				return;
+			}
 		}
 		openSheet();
 	}
@@ -1051,12 +1085,17 @@
 						{/if}
 					</button>
 				</div>
-				{#if endContent || resultCountText != null}
+				{#if endContent || resultCountText != null || statusIcon.hasIcon}
 					<div bind:this={endLaneEl} {...powerSearchSheetEndSectionAttrs()}>
 						{#if resultCountText != null}
 							<span {...powerSearchResultCountAttrs()}>{resultCountText}</span>
 						{/if}
 						{#if endContent}{@render endContent()}{/if}
+						<span bind:this={statusIconEl} {...powerSearchSheetStatusIconSlotAttrs()}>
+							{#if statusIcon.hasIcon}
+								<InputStatusIcon {statusIcon} />
+							{/if}
+						</span>
 					</div>
 				{/if}
 			</div>

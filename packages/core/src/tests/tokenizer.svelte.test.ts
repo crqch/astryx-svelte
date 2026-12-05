@@ -507,8 +507,9 @@ describe('Tokenizer', () => {
 			await expect.element(screen.getByTestId('tokenizer')).toBeInTheDocument();
 			// A popover element should exist for the top-layer expanded content
 			expect(layerPopoverIn(screen.container)).toBeInTheDocument();
-			// Only one group role (the wrapper)
-			expect(screen.container.querySelectorAll('[role="group"]').length).toBe(1);
+			// Two groups: the collapsed placeholder (the field's tab stop) and the
+			// wrapper in the layer.
+			expect(screen.container.querySelectorAll('[role="group"]').length).toBe(2);
 		});
 
 		it('unfocusedLayer: shows expanded content in popover on focus', async () => {

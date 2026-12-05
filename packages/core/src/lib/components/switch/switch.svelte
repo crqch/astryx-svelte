@@ -285,7 +285,7 @@
 	const containerAttrs = $derived(
 		switchContainerAttrs(labelSpacing === 'spread', isDisabled, isLabelHidden)
 	);
-	const wrapperAttrs = $derived(switchWrapperAttrs(size, !isDisabled && !isBusy));
+	const wrapperAttrs = $derived(switchWrapperAttrs(!isDisabled && !isBusy));
 	const inputAttrs = $derived(switchInputAttrs(size, isDisabled, isBusy));
 	const trackTheme = $derived(
 		themeProps('switch', {

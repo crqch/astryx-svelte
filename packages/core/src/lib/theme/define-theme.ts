@@ -20,7 +20,8 @@ import { registerTheme } from './theme-registry.js';
 import type { SyntaxThemeDefinition } from './syntax/define-syntax-theme.js';
 import type { IconRegistry } from '../components/icon/icon-registry.js';
 import type { IndicatorRegistry } from '../components/indicator/types.js';
-import { deepMergeComponents } from './merge-components.js';
+import { deepMergeComponents, withoutUnsetComponents } from './merge-components.js';
+import type { ThemePalette } from '../palette/types.js';
 import type { FontWeight, TypographyConfig } from './types.js';
 
 /**
@@ -74,14 +75,26 @@ export type TokenValue = string | readonly [light: string, dark: string];
 export type TokenMap = Record<string, TokenValue>;
 
 /**
+ * A style block: CSS properties and pseudo-class overrides, as in a style
+ * key's value. A color-mode key (`@light`, `@dark`) of a style key holds one.
+ */
+export type StyleBlock = Record<string, TokenValue | Record<string, TokenValue>>;
+
+/**
  * One style key's declarations. A `:`-prefixed key holds a nested block applied
  * under that pseudo-class, so a theme can restyle an interaction state without
  * the component having to publish a custom property for it.
+ *
+ * `@light` and `@dark` keys hold a {@link StyleBlock} that applies only where
+ * the element's color mode matches.
  */
-export type StyleOverrides = Record<string, TokenValue | TokenMap>;
+export type StyleOverrides = Record<string, TokenValue | TokenMap | StyleBlock>;
 
 /** Component overrides, keyed by style key (see parseStyleKey). */
 export type ComponentOverrides = Record<string, Record<string, StyleOverrides>>;
+
+/** Upstream alias for {@link ComponentOverrides}. */
+export type ComponentStyleMap = ComponentOverrides;
 
 /**
  * SYNC: `ThemeConfig` is the theme surface. Adding, removing, or renaming a
@@ -99,9 +112,14 @@ export interface AdaptationCondition {
 	pointer?: 'coarse' | 'fine';
 	/** Viewport width bound. */
 	width?: {
+		from?: AdaptationBreakpoint;
 		below?: AdaptationBreakpoint;
 		above?: AdaptationBreakpoint;
 	};
+	/** Contrast preference. */
+	contrast?: 'more' | 'less' | 'no-preference' | 'custom';
+	/** Reduced-motion preference. */
+	motion?: 'reduce' | 'no-preference';
 }
 
 /** The overrides an adaptation applies when its condition matches. */
@@ -110,6 +128,7 @@ export interface AdaptationValue {
 	/** Motion knobs or duration-scale fields, completed from the root motion axis. */
 	motion?: Partial<MotionScaleConfig> & ThemeMotionKnobs;
 	tokens?: TokenMap;
+	localTokens?: TokenMap;
 	components?: ComponentOverrides;
 }
 
@@ -131,6 +150,8 @@ export interface ResolvedAdaptationRule {
 	when: AdaptationCondition;
 	query: string;
 	tokens: Record<string, string>;
+	localTokens?: Record<string, string>;
+	components?: ComponentOverrides;
 }
 
 export interface ThemeConfig {
@@ -229,6 +250,13 @@ export interface ThemeConfig {
 	extends?: DefinedTheme;
 	tokens?: TokenMap;
 	/**
+	 * Colors made from a few seeds by `themePalette()` from
+	 * `@astryx-sv/core/palette`: the color tokens and the part styles that keep
+	 * secondary text readable on the accent tint, the neutral track and the
+	 * colored cards. `tokens` and `components` still win, one by one.
+	 */
+	palette?: ThemePalette;
+	/**
 	 * Tokens scoped to this theme's own namespace, emitted beside `tokens` at
 	 * the theme root. Upstream's `localTokens`.
 	 */
@@ -292,10 +320,10 @@ export interface DefinedTheme extends ThemeConfig {
 	readonly __onLight: ResolvedOnMedia;
 	/** Adaptation rules after their typography scales have been expanded. @internal */
 	readonly __adaptationRules: readonly ResolvedAdaptationRule[];
-	/**
-	 * Effective motion axis, inherited through `extends`, so a child can
-	 * complete a partial motion config field by field. @internal
-	 */
+	/** @internal Raw token inputs (`[light, dark]` pairs preserved) for `resolveThemeTokens`. */
+	readonly __inputTokens?: TokenMap;
+	/** @internal Effective motion axis, inherited through `extends`, so a child can
+	 * complete a partial motion config field by field. */
 	readonly __axes?: { readonly motion?: ThemeMotionConfig };
 }
 
@@ -334,14 +362,15 @@ function syntaxTokenMap(syntax: SyntaxThemeDefinition | undefined): Record<strin
  * theme that also retunes `--font-weight-*` stays coherent; anything else is a
  * raw CSS value and passes through untouched.
  */
-function resolveFontWeight(weight: FontWeight): string {
+function resolveFontWeight(weight: FontWeight | number): string {
 	const named: Record<string, string> = {
 		normal: 'var(--font-weight-normal)',
 		medium: 'var(--font-weight-medium)',
 		semibold: 'var(--font-weight-semibold)',
 		bold: 'var(--font-weight-bold)'
 	};
-	return named[weight] ?? weight;
+	const key = String(weight);
+	return named[key] ?? key;
 }
 
 /**
@@ -442,9 +471,12 @@ function adaptationQuery(
 	breakpoints: Record<AdaptationBreakpoint, number>
 ): string {
 	const parts: string[] = [];
+	if (when.width?.from != null) parts.push(`(width >= ${breakpoints[when.width.from]}px)`);
 	if (when.width?.below != null) parts.push(`(width < ${breakpoints[when.width.below]}px)`);
 	if (when.width?.above != null) parts.push(`(width > ${breakpoints[when.width.above]}px)`);
 	if (when.pointer != null) parts.push(`(pointer: ${when.pointer})`);
+	if (when.contrast != null) parts.push(`(prefers-contrast: ${when.contrast})`);
+	if (when.motion != null) parts.push(`(prefers-reduced-motion: ${when.motion})`);
 	return parts.join(' and ');
 }
 
@@ -674,6 +706,13 @@ function resolveAdaptation(
 	};
 	assignMotionTokens(tokens, motion);
 	assignExplicitTokens(tokens, rule.value.tokens);
+	let localTokens: Record<string, string> | undefined;
+	if (rule.value.localTokens) {
+		localTokens = {};
+		assignExplicitTokens(localTokens, rule.value.localTokens);
+		if (Object.keys(localTokens).length === 0) localTokens = undefined;
+	}
+	const components = withoutUnsetComponents(rule.value.components);
 	// A rule without motion of its own keeps the theme's character, so its
 	// explicit --ease-standard leaves that character's curves alone; one at
 	// 'standard' matches the theme's --ease-standard.
@@ -687,11 +726,132 @@ function resolveAdaptation(
 	return {
 		when: rule.when,
 		query: adaptationQuery(rule.when, breakpoints),
-		tokens
+		tokens,
+		...(localTokens ? { localTokens } : {}),
+		...(components ? { components } : {})
 	};
 }
 
+/**
+ * Whether a theme carries a field the theme builders write (`__inputTokens`,
+ * `resolvedTokens`, or a built theme module's `__built`). A plain object with
+ * a name and tokens is theme input, not a theme.
+ */
+function isBuiltTheme(theme: DefinedTheme): boolean {
+	return theme.__built === true || '__inputTokens' in theme || 'resolvedTokens' in theme;
+}
+
+/**
+ * Describe a rejected `extends` value for the error message — enough to tell a
+ * missed import (`undefined`) from a module namespace or a plain object.
+ */
+function describeBadBase(value: unknown): string {
+	if (value === undefined) return 'undefined';
+	if (value === null) return 'null';
+	if (typeof value !== 'object') return typeof value;
+	const keys = Object.keys(value);
+	return `an object with keys [${keys.slice(0, 4).join(', ')}${keys.length > 4 ? ', …' : ''}]`;
+}
+
+/**
+ * The theme's palette, when it has one. A palette that `themePalette()` did
+ * not make is refused.
+ */
+function readPalette(input: { name: string; palette?: unknown }): ThemePalette | undefined {
+	const { palette } = input;
+	if (palette === undefined) {
+		return undefined;
+	}
+	if (
+		palette !== null &&
+		typeof palette === 'object' &&
+		(palette as { kind?: unknown }).kind === 'theme-palette' &&
+		typeof (palette as { tokens?: unknown }).tokens === 'object'
+	) {
+		return palette as ThemePalette;
+	}
+	throw new Error(
+		`defineTheme("${input.name}"): \`palette\` must be made by themePalette() from @astryx-sv/core/palette, got ${palette === null ? 'null' : typeof palette === 'object' ? 'a plain object' : typeof palette}. ` +
+			`Wrap the seeds: palette: themePalette({accent: '#5b3cc4'}).`
+	);
+}
+
+/**
+ * The palette's part styles under the theme's own: a part style the theme
+ * sets wins, property by property.
+ */
+function withPaletteComponents(
+	palette: ThemePalette,
+	own: ComponentOverrides | undefined
+): ComponentOverrides | undefined {
+	const lifted: ComponentOverrides = {};
+	for (const [part, blocks] of Object.entries(palette.components)) {
+		lifted[part] = {};
+		for (const [block, lift] of Object.entries(blocks)) {
+			const ownStyle = own?.[part]?.[block];
+			const set = (property: string): boolean =>
+				ownStyle != null && ownStyle[property] !== undefined;
+			const style: StyleBlock = {};
+			for (const mode of ['@light', '@dark'] as const) {
+				const values = Object.entries(lift[mode]).filter(([property]) => !set(property));
+				if (values.length) {
+					style[mode] = Object.fromEntries(values);
+				}
+			}
+			lifted[part][block] = style;
+		}
+	}
+	return deepMergeComponents(lifted, own);
+}
+
+/**
+ * Check for an object reference cycle in plain data structures (`localTokens`,
+ * `adaptations`) so self-referential objects fail clearly instead of recursing.
+ */
+function assertNoObjectCycles(value: unknown, path: string, holding = new Set<object>()): void {
+	if (value !== null && typeof value === 'object') {
+		if (holding.has(value)) {
+			throw new Error(
+				`${path} holds an object it sits in, so it never ends and is no theme value.`
+			);
+		}
+		holding.add(value);
+		try {
+			if (Array.isArray(value)) {
+				value.forEach((item, i) => assertNoObjectCycles(item, `${path}[${i}]`, holding));
+			} else {
+				for (const [key, nested] of Object.entries(value)) {
+					assertNoObjectCycles(nested, `${path}.${key}`, holding);
+				}
+			}
+		} finally {
+			holding.delete(value);
+		}
+	}
+}
+
 export function defineTheme(config: ThemeConfig): DefinedTheme {
+	if ('extends' in config && isDefinedTheme(config.extends) && !isBuiltTheme(config.extends)) {
+		throw new Error(
+			`defineTheme("${config.name}"): \`extends\` must be a theme from defineTheme(), got a plain object named "${config.extends.name}", which is theme input, not a theme. ` +
+				`Pass it through defineTheme() first (extends: defineTheme({...})), or import the theme its own file defines.`
+		);
+	}
+	if ('extends' in config && !isDefinedTheme(config.extends)) {
+		throw new Error(
+			`defineTheme("${config.name}"): \`extends\` must be a theme from defineTheme(), got ${describeBadBase(config.extends)}. ` +
+				`Check the import — a misspelled name or missing export evaluates to undefined.`
+		);
+	}
+	if ('localTokens' in config) {
+		assertNoObjectCycles(config.localTokens, `defineTheme("${config.name}").localTokens`);
+	}
+	if ('adaptations' in config) {
+		assertNoObjectCycles(config.adaptations, `defineTheme("${config.name}").adaptations`);
+	}
+
+	const palette = readPalette(config);
+
 	// Step 0, as upstream numbers it: pre-seed from the base theme so everything
 	// below overwrites it. `base.resolvedTokens` and not `base.tokens` — upstream
 	// has one token map and this port has two, and the resolved one is the
@@ -740,6 +900,7 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 	};
 	assignMotionTokens(resolvedTokens, motion);
 	Object.assign(resolvedTokens, fontFamilyTokens(config.typography), syntaxTokenMap(config.syntax));
+	assignExplicitTokens(resolvedTokens, palette?.tokens);
 	assignExplicitTokens(resolvedTokens, effectiveTokens);
 	assignExplicitTokens(resolvedTokens, config.localTokens);
 	// An explicit --ease-standard follows the character the theme inherits when
@@ -767,6 +928,7 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 		['--color-border-success', '--color-text-success'],
 		['--color-border-warning', '--color-text-warning'],
 		['--color-border-error', '--color-text-error'],
+		['--radius-chat', '--radius-container'],
 		['--duration-exit', '--duration-fast']
 	];
 	for (const [role, source] of REFERENCE_DEFAULTS) {
@@ -801,12 +963,17 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 	// the same style key still wins — upstream's precedence. A component only
 	// receives the generated colour rules when the theme actually touches it:
 	// upstream emits Link's rules only when the theme styles Link.
+	const ownComponents = withoutUnsetComponents(config.components);
+	const baseComponents = withoutUnsetComponents(base?.components);
+	const mergedOwnComponents = palette
+		? withPaletteComponents(palette, ownComponents)
+		: ownComponents;
 	const generated: Record<
 		string,
 		Record<string, Record<string, string>>
 	> = generateTextColorComponents();
 	const authored = (name: string) =>
-		config.components?.[name] != null || base?.components?.[name] != null;
+		mergedOwnComponents?.[name] != null || baseComponents?.[name] != null;
 	for (const name of Object.keys(generated)) {
 		const keep =
 			name === 'heading' || name === 'text'
@@ -823,7 +990,7 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 	// re-emitted, even when the theme brings its own Heading rules rather than a
 	// type scale: the component's ordinary weight class sits below the theme
 	// layer, so without these the prop cannot beat a type or level default.
-	if (config.components?.heading != null || base?.components?.heading != null) {
+	if (authored('heading')) {
 		generated.heading = {
 			...Object.fromEntries(
 				Object.entries({
@@ -837,12 +1004,12 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 		};
 	}
 
-	let components = deepMergeComponents(generated, config.components);
+	let components = deepMergeComponents(generated, mergedOwnComponents);
 	// The base goes underneath the whole generated-then-explicit stack, not
 	// alongside it — upstream's step 3 ordering. A child's own entry for a style
 	// key still wins, and so does a generated one.
-	if (base?.components) {
-		components = deepMergeComponents(base.components, components);
+	if (baseComponents) {
+		components = deepMergeComponents(baseComponents, components);
 	}
 
 	// Icons and indicators merge one level deep, keyed by name: a child that
@@ -865,6 +1032,10 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 		indicators,
 		components,
 		resolvedTokens,
+		__inputTokens:
+			base?.__inputTokens || palette || config.tokens
+				? { ...base?.__inputTokens, ...palette?.tokens, ...config.tokens }
+				: undefined,
 		// Resolved unconditionally: the on-media defaults are what make
 		// `<MediaTheme>` work at all, so a theme that says nothing about media
 		// surfaces still emits them.
@@ -892,4 +1063,15 @@ export function defineTheme(config: ThemeConfig): DefinedTheme {
 	// at 0.3.0 alongside the registry.
 	registerTheme(theme);
 	return theme;
+}
+
+/** Check if a theme object was created with `defineTheme()`. */
+export function isDefinedTheme(theme: unknown): theme is DefinedTheme {
+	return (
+		typeof theme === 'object' &&
+		theme !== null &&
+		'name' in theme &&
+		('resolvedTokens' in theme || 'tokens' in theme) &&
+		!('styles' in theme)
+	);
 }

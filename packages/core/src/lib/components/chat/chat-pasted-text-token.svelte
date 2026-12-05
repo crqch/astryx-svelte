@@ -5,12 +5,6 @@
 		/** Called when the user clicks Expand — dissolves the token into editable text. */
 		onExpand?: () => void;
 	}
-
-	function formatLabel(text: string): string {
-		const lines = text.split('\n').length;
-		const chars = text.length;
-		return lines > 1 ? `${lines} lines, ${chars} chars` : `${chars} chars`;
-	}
 </script>
 
 <script lang="ts">
@@ -18,6 +12,7 @@
 	import Button from '../button/button.svelte';
 	import HoverCard from '../hover-card/hover-card.svelte';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
+	import { formatPastedTextLabel } from './pasted-text-label.js';
 	import {
 		pastedTextFooterAttrs,
 		pastedTextMetaAttrs,
@@ -42,7 +37,7 @@
 	const { text, onExpand }: ChatPastedTextTokenProps = $props();
 
 	const t = useTranslator();
-	const label = $derived(formatLabel(text));
+	const label = $derived(formatPastedTextLabel(text, t));
 
 	const preview = $derived(pastedTextPreviewAttrs());
 	const previewText = $derived(pastedTextPreviewTextAttrs());

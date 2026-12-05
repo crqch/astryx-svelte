@@ -59,7 +59,7 @@ export function trackInteractionModality(): void {
 }
 
 /** How the user last interacted with the page. */
-export function getInteractionModality(): InteractionModality {
+export function getInteractionModality(_element?: Element | null): InteractionModality {
 	return modality;
 }
 

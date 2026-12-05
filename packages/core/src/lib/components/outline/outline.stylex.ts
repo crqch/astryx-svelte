@@ -60,7 +60,11 @@ const styles = stylex.create({
 		top: 'anchor(--outline-active top, 0px)',
 		height: 'anchor-size(--outline-active height, 0px)',
 		transitionProperty: 'top, height',
-		transitionDuration: durationVars['--duration-fast-min'],
+		transitionDuration: {
+			default: durationVars['--duration-fast-min'],
+			'@media (prefers-reduced-motion: reduce) and (pointer: coarse)': '0s',
+			'@media (prefers-reduced-motion: reduce) and (not (pointer: coarse))': '0s'
+		},
 		transitionTimingFunction: easeVars['--ease-standard']
 	},
 	activeAnchor: {
@@ -95,7 +99,11 @@ const styles = stylex.create({
 		position: 'relative',
 		textAlign: 'start',
 		textDecoration: 'none',
-		transitionDuration: durationVars['--duration-fast'],
+		transitionDuration: {
+			default: durationVars['--duration-fast'],
+			'@media (prefers-reduced-motion: reduce) and (pointer: coarse)': '0s',
+			'@media (prefers-reduced-motion: reduce) and (not (pointer: coarse))': '0s'
+		},
 		transitionProperty: 'background-color, color',
 		transitionTimingFunction: easeVars['--ease-standard'],
 		width: '100%',

@@ -171,6 +171,13 @@ describe('Kbd', () => {
 		const { container } = await render(Kbd, { props: { keys: 'k' } });
 		const wrapper = container.firstElementChild as HTMLElement;
 		expect(wrapper.className).toContain('astryx-kbd');
+		const badges = wrapper.querySelectorAll('kbd');
+		expect(badges.length).toBeGreaterThan(0);
+		badges.forEach((badge) => {
+			expect(Array.from(badge.classList).filter((name) => name.startsWith('astryx-'))).toEqual([
+				'astryx-kbd-key'
+			]);
+		});
 	});
 
 	it('renders "plus" as a literal + key', async () => {

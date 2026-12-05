@@ -49,23 +49,29 @@
 <script lang="ts">
 	import Button from '../button/button.svelte';
 	import Dialog from '../dialog/dialog.svelte';
-	import Heading from '../heading/heading.svelte';
 	import Stack from '../stack/stack.svelte';
 	import Layout from '../layout/layout.svelte';
 	import LayoutContent from '../layout/layout-content.svelte';
 	import LayoutFooter from '../layout/layout-footer.svelte';
-	import Text from '../text/text.svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import { cx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import { useMediaQuery } from '../../hooks/use-media-query.svelte.js';
+	import { useAdaptivePresentation } from '../../hooks/use-adaptive-presentation.svelte.js';
 	import { useActionGroupTracking } from '../../hooks/use-action-group-tracking.svelte.js';
 	import { GROUP_PRESS_POINTERS } from '../../hooks/use-group-press-tracking.svelte.js';
 	import { setPressGroupContext } from '../../hooks/press-group-context.svelte.js';
 	import { alertController } from '../../motion/uikit/alert.js';
 	import { TOUCH_QUERY } from '../../utils/touch-queries.js';
-	import { alertDialogActionXstyle, alertDialogActionsXstyle } from './alert-dialog.stylex.js';
+	import { useAlertMotion } from './use-alert-motion.svelte.js';
+	import {
+		alertDialogActionXstyle,
+		alertDialogActionsXstyle,
+		alertDialogDescriptionAttrs,
+		alertDialogTitleAttrs,
+		alertDialogTouchMotionXstyle
+	} from './alert-dialog.stylex.js';
 
 	/**
 	 * A confirmation dialog for destructive or irreversible actions.
@@ -104,7 +110,7 @@
 		actionVariant = 'destructive',
 		isActionLoading,
 		onAction,
-		width = 400,
+		width: widthProp,
 		xstyle,
 		class: className,
 		style: styleProp,
@@ -116,13 +122,26 @@
 	const cancelLabel = $derived(cancelLabelFromProps ?? t('@astryx.alertDialog.cancel'));
 
 	const SMALL_SCREEN_QUERY = '(max-width: 640px)';
-	// Width stays delegated to Dialog: this query exists only so AlertDialog can
-	// keep narrow visual, DOM, and tab order aligned for its destructive/cancel
-	// semantics without coupling action order to pointer or hover capability.
+	/** iOS's alert is 320 px wide on a phone, in every theme. */
+	const PHONE_WIDTH = 320;
 	const isSmallScreen = useMediaQuery(() => SMALL_SCREEN_QUERY);
-	// Only under the touch presentation does a press slide across the actions.
-	// A desktop press stays the native button's.
+	// Only under the touch presentation does a press slide across the actions,
+	// and does the alert scale in and fade out. A desktop press stays the native
+	// button's, and a mouse keeps the theme's entrance.
 	const isTouch = useMediaQuery(() => TOUCH_QUERY);
+	const adaptive = useAdaptivePresentation(() => 'adaptive');
+	const isPhone = $derived(isTouch.matches && adaptive.resolved === 'bottom-sheet');
+	const width = $derived(widthProp ?? (isPhone ? PHONE_WIDTH : 400));
+	const motion = useAlertMotion(() => ({
+		isOpen,
+		isEnabled: isTouch.matches && isInline !== true
+	}));
+	const isLeaving = $derived(motion.isDriving && motion.isPresented && !isOpen);
+	function handleOpenChange(next: boolean): void {
+		if (!isLeaving) {
+			onOpenChange(next);
+		}
+	}
 	const isTracking = $derived(isOpen && isInline !== true && isTouch.matches);
 
 	// Through the group's context, each action's Button writes the press-group
@@ -161,6 +180,10 @@
 	const descriptionId = `${uid}-description`;
 
 	const theme = themeProps('alert-dialog');
+	const titleTheme = themeProps('alert-dialog-title');
+	const descriptionTheme = themeProps('alert-dialog-description');
+	const titleAttrs = alertDialogTitleAttrs();
+	const descriptionAttrs = alertDialogDescriptionAttrs();
 
 	const dialogRole = $derived(isInline ? 'group' : 'alertdialog');
 	const actionXstyle = $derived(alertDialogActionXstyle(isSmallScreen.matches));
@@ -173,8 +196,25 @@
 
 {#snippet content()}
 	<LayoutContent>
-		<Heading level={2} id={titleId}>{title}</Heading>
-		<Text type="body" color="secondary" id={descriptionId}>{description}</Text>
+		<!-- The title and description draw as a level-2 heading and secondary body text,
+		     but carry only their own targets: a theme rule on a heading or text state
+		     never outranks them. -->
+		<h2
+			id={titleId}
+			{...titleTheme}
+			class={cx(titleTheme.class, titleAttrs.class)}
+			style={titleAttrs.style}
+		>
+			{title}
+		</h2>
+		<span
+			id={descriptionId}
+			{...descriptionTheme}
+			class={cx(descriptionTheme.class, descriptionAttrs.class)}
+			style={descriptionAttrs.style}
+		>
+			{description}
+		</span>
 	</LayoutContent>
 {/snippet}
 
@@ -232,9 +272,10 @@
 
 <Dialog
 	{...rest}
-	{isOpen}
+	attachDialog={motion.attachDialog}
+	isOpen={motion.isPresented}
 	{isInline}
-	{onOpenChange}
+	onOpenChange={handleOpenChange}
 	{width}
 	purpose="form"
 	role={dialogRole}
@@ -242,7 +283,7 @@
 	aria-describedby={descriptionId}
 	class={cx(theme.class, className)}
 	style={styleProp}
-	{xstyle}
+	xstyle={[alertDialogTouchMotionXstyle(motion.isDriving), xstyle]}
 	data-testid={testId}
 >
 	<Layout {content} {footer} />

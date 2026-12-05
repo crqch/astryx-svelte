@@ -243,4 +243,66 @@ describe('useToast LayerProvider path', () => {
 
 		await expect.poll(() => newestMediaAttr(screen.container)).toBe('dark');
 	});
+
+	it('draws a toast shown from a Theme under that Theme, whatever <html> says', async () => {
+		const caller = defineTheme({ name: 'fallback-caller', tokens: {} });
+		const screen = await render(Fixture, {
+			props: {
+				theme: caller,
+				mode: 'light',
+				options: NO_AUTO_HIDE,
+				triggerLabel: 'Trigger Caller'
+			}
+		});
+		document.documentElement.setAttribute('data-astryx-theme', 'host-page');
+		document.documentElement.setAttribute('data-theme', 'dark');
+		(screen.getByText('Trigger Caller', { exact: true }).element() as HTMLElement).click();
+
+		await expect
+			.poll(() =>
+				document.querySelector('[data-astryx-toast-fallback] [data-astryx-theme="fallback-caller"]')
+			)
+			.not.toBeNull();
+		const scope = document.querySelector(
+			'[data-astryx-toast-fallback] [data-astryx-theme="fallback-caller"]'
+		) as HTMLElement;
+		expect(scope).toHaveAttribute('data-theme', 'light');
+		expect(scope.querySelector('[data-astryx-media]')).not.toBeNull();
+		expect(newestMediaAttr(scope)).toBe('dark');
+	});
+
+	it('follows a theme or mode change of its caller while the toast shows', async () => {
+		const first = defineTheme({ name: 'fallback-first', tokens: {} });
+		const second = defineTheme({ name: 'fallback-second', tokens: {} });
+		const screen = await render(Fixture, {
+			props: {
+				theme: first,
+				mode: 'light',
+				options: NO_AUTO_HIDE,
+				triggerLabel: 'Trigger Follow'
+			}
+		});
+		(screen.getByText('Trigger Follow', { exact: true }).element() as HTMLElement).click();
+
+		const scopeOf = (name: string) =>
+			document.querySelector(`[data-astryx-toast-fallback] [data-astryx-theme="${name}"]`);
+		await expect.poll(() => scopeOf('fallback-first')?.getAttribute('data-theme')).toBe('light');
+
+		await screen.rerender({
+			theme: first,
+			mode: 'dark',
+			options: NO_AUTO_HIDE,
+			triggerLabel: 'Trigger Follow'
+		});
+		await expect.poll(() => scopeOf('fallback-first')?.getAttribute('data-theme')).toBe('dark');
+
+		await screen.rerender({
+			theme: second,
+			mode: 'dark',
+			options: NO_AUTO_HIDE,
+			triggerLabel: 'Trigger Follow'
+		});
+		await expect.poll(() => scopeOf('fallback-second')?.getAttribute('data-theme')).toBe('dark');
+		expect(scopeOf('fallback-first')).toBeNull();
+	});
 });

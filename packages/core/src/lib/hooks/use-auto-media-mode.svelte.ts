@@ -52,11 +52,11 @@
  */
 
 import { formatColor, parseColor, type RGBA } from '../utils/color.js';
-import { compositeOver, contrastRatio } from '../theme/contrast.js';
+import { compositeOver } from '../theme/contrast.js';
 import { useTheme } from '../theme/use-theme.svelte.js';
+import { pickMediaMode, type DetectedMediaMode, type MediaSidePicker } from './media-side.js';
 
-/** A surface luminance context, or `"off"` when no media context is wanted. */
-export type DetectedMediaMode = 'dark' | 'light' | 'off';
+export { pickMediaMode, type DetectedMediaMode };
 
 /** The live answer `useAutoMediaMode` hands back. */
 export interface AutoMediaModeState {
@@ -129,61 +129,33 @@ function resolveBackdrop(element: HTMLElement): RGBA | null {
 }
 
 /**
- * Contrast at which a surface's own ambient text counts as reading well enough
- * that no media context is wanted.
- *
- * WCAG's non-text / large-text line. It is deliberately low: this decides
- * whether a surface is *effectively inverted*, not whether its text meets a
- * standard. A pairing that clears 3:1 is one the theme is rendering
- * successfully, and swapping in a media context there changes accent, overlays
- * and borders for no legibility gain.
- */
-const AMBIENT_READS_AT = 3;
-
-/**
- * Which media context a surface wants: `'off'` when its ambient text already
- * reads on the surface, otherwise whichever on-color reads better. Pure — the
- * DOM read is the caller's. Ties between the two sides go to dark, matching the
- * convention that an inverted surface is usually the dark one.
- *
- * The `'off'` answer is the point of measuring at all. A surface that a theme
- * calls inverted but paints pale does not want an inverted context; its own
- * text is already correct for it, and forcing one is how white-on-pale-grey
- * happens.
- */
-export function pickMediaMode(
-	background: RGBA,
-	ambient: RGBA | null,
-	onDark: RGBA | null,
-	onLight: RGBA | null
-): DetectedMediaMode | null {
-	if (onDark === null || onLight === null) {
-		return null;
-	}
-
-	if (ambient !== null && contrastRatio(ambient, background) >= AMBIENT_READS_AT) {
-		return 'off';
-	}
-
-	return contrastRatio(onDark, background) >= contrastRatio(onLight, background) ? 'dark' : 'light';
-}
-
-/**
  * Detect the media context for the element's surroundings.
  *
- * Measures the element's PARENT, never the element itself: `MediaTheme` sets
- * its media attribute on its own element, so measuring that would feed the
- * decision back into its own input and let it oscillate. The parent owns the
- * background and sits outside the media context, so both inputs stay
- * independent of the result.
- *
- * Reports `null` until a measurement succeeds — on the server, before the
- * effect runs, and whenever the backdrop is not knowable from CSS. The caller
- * renders its fallback for those.
+ * Measures the element's PARENT, never the element itself.
  */
 export function useAutoMediaMode(
 	element: () => HTMLElement | null,
 	isEnabled: () => boolean
+): AutoMediaModeState {
+	return useMeasuredMediaMode(() => element()?.parentElement ?? null, isEnabled, pickMediaMode);
+}
+
+/**
+ * Detect the media side for the surface `element` paints itself, by `pick`.
+ * Returns null until a measurement succeeds, as useAutoMediaMode does.
+ */
+export function useSurfaceMediaMode(
+	element: () => HTMLElement | null,
+	isEnabled: () => boolean,
+	pick: MediaSidePicker
+): AutoMediaModeState {
+	return useMeasuredMediaMode(element, isEnabled, pick);
+}
+
+function useMeasuredMediaMode(
+	surfaceOf: () => HTMLElement | null,
+	isEnabled: () => boolean,
+	pick: MediaSidePicker
 ): AutoMediaModeState {
 	let detected = $state<DetectedMediaMode | null>(null);
 	// `tokens` is a stable reference unless the theme or colour mode changes —
@@ -195,7 +167,7 @@ export function useAutoMediaMode(
 
 	$effect(() => {
 		const enabled = isEnabled();
-		const surface = element()?.parentElement ?? null;
+		const surface = surfaceOf();
 		const tokens = theme.tokens;
 		if (!enabled || surface === null) {
 			return;
@@ -221,14 +193,10 @@ export function useAutoMediaMode(
 			'--color-on-dark',
 			'--color-on-light'
 		]);
-		const next = pickMediaMode(background, ambient, onDark, onLight);
+		const next = pick(background, ambient, onDark, onLight);
 		if (next === null) {
 			return;
 		}
-		// Assigning the same primitive is inert in Svelte, so this needs no
-		// equality read — which is what keeps the write out of the effect's own
-		// dependency set. Upstream's functional `setDetected` exists for exactly
-		// that reason.
 		detected = next;
 	});
 

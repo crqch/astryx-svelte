@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import LinkProvider from '$lib/components/link/link-provider.svelte';
+	import NavHeadingMenu from '$lib/components/nav-menu/nav-heading-menu.svelte';
+	import NavHeadingMenuItem from '$lib/components/nav-menu/nav-heading-menu-item.svelte';
 	import SideNavCollapseScope from '$lib/components/side-nav/side-nav-collapse-scope.svelte';
 	import SideNavHeading, {
 		type SideNavHeadingProps
@@ -31,6 +33,8 @@
 		menuItems?: string[];
 		/** Gives each `menuItems` entry `tabindex="-1"`, so focus can land on it. */
 		menuItemsFocusable?: boolean;
+		/** Fills `menu` with a `<NavHeadingMenu>` containing `<NavHeadingMenuItem>` rows. */
+		navHeadingMenu?: { label: string; href?: string }[];
 		/** Fills `headerEndContent` with `<span data-testid={testid}>{text}</span>`. */
 		headerEndContent?: { text: string; testid?: string };
 		/**
@@ -54,6 +58,7 @@
 		menu,
 		menuItems,
 		menuItemsFocusable = false,
+		navHeadingMenu,
 		headerEndContent,
 		headerEndContentButton,
 		onPress,
@@ -78,6 +83,13 @@
 		<div role="menuitem" tabindex={menuItemsFocusable ? -1 : undefined}>{label}</div>
 	{/each}
 {/snippet}
+{#snippet navHeadingMenuSlot()}
+	<NavHeadingMenu>
+		{#each navHeadingMenu ?? [] as entry (entry.label)}
+			<NavHeadingMenuItem label={entry.label} href={entry.href} />
+		{/each}
+	</NavHeadingMenu>
+{/snippet}
 {#snippet endSlot()}<span data-testid={headerEndContent?.testid}>{headerEndContent?.text}</span
 	>{/snippet}
 {#snippet endButtonSlot()}<button type="button" onclick={() => onPress?.()}
@@ -88,7 +100,13 @@
 	<SideNavHeading
 		{...props as SideNavHeadingProps}
 		icon={icon ? iconSlot : undefined}
-		menu={menuItems != null ? menuItemsSlot : menu != null ? menuSlot : undefined}
+		menu={navHeadingMenu != null
+			? navHeadingMenuSlot
+			: menuItems != null
+				? menuItemsSlot
+				: menu != null
+					? menuSlot
+					: undefined}
 		headerEndContent={headerEndContent
 			? endSlot
 			: headerEndContentButton

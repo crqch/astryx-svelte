@@ -24,16 +24,12 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
- * The three `color-scheme` rules every upstream theme package ships in its
- * `theme.css` and this port emits from `core/styles/base.css` instead. Shared
+ * The two `color-scheme` rules every dual-mode upstream theme package ships in
+ * its `theme.css` and this port emits from `core/styles/base.css` instead. Shared
  * because the reason is the same for every theme, and spread into each
  * package's own map so it still self-retires per package.
  */
 export const COLOR_SCHEME_IN_BASE_CSS = {
-	':root|color-scheme':
-		'core/styles/base.css. The components require `color-scheme` for every ' +
-		'`light-dark()` token to resolve at all, so it cannot be contingent on a ' +
-		'theme package being installed.',
 	'html[data-theme="light"]|color-scheme':
 		'core/styles/base.css, under the broader `[data-theme="light"]` — the ' +
 		'`<Theme>` component sets the attribute on a subtree wrapper, not only on ' +

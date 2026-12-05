@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import { createAttachmentKey } from 'svelte/attachments';
 import { createCellSlotBinder, createSlotBinder } from '../../../../internal/bind-snippet.js';
 import { withProps } from '../../../../internal/with-props.js';
 import type {
@@ -7,6 +8,7 @@ import type {
 	TableColumn,
 	TablePlugin
 } from '../../table-types.js';
+import type { TreeDomLinks } from './tree-context.svelte.js';
 import { treeClickableRowStyle } from './tree.stylex.js';
 import TreeScope from './tree-scope.svelte';
 import { treeCell, treeHeader, type TreeCellArg, type TreeHeaderArg } from './tree-slots.svelte';
@@ -145,13 +147,93 @@ export interface UseTableTreeDataConfig<T extends Record<string, unknown>> {
 }
 
 // =============================================================================
+// Row ARIA (disclosure pattern)
+// =============================================================================
+
+let nextTreeId = 0;
+
+/**
+ * A DOM id for a row, from the table's id prefix and the row's own id. Every
+ * character outside [A-Za-z0-9-], `_` included, becomes `_<hex code>_`, so
+ * distinct row ids always give distinct DOM ids.
+ */
+function rowDomId(prefix: string, id: string): string {
+	const encoded = id.replace(/[^A-Za-z0-9-]/gu, (ch) => `_${ch.codePointAt(0)?.toString(16)}_`);
+	return `${prefix}-${encoded}`;
+}
+
+function createTreeDomLinks(): TreeDomLinks {
+	const rowMeta = new WeakMap<Element, TableTreeRowMeta>();
+	const expanders = new Map<string, HTMLButtonElement>();
+
+	function syncRowAriaControls(rowEl: Element): void {
+		const meta = rowMeta.get(rowEl);
+		if (!meta) {
+			return;
+		}
+		const expander = expanders.get(meta.id);
+		if (expander == null || !rowEl.contains(expander)) {
+			return;
+		}
+		const childIds: string[] = [];
+		if (meta.hasChildren && meta.isExpanded) {
+			for (let row = rowEl.nextElementSibling; row != null; row = row.nextElementSibling) {
+				const level = rowMeta.get(row)?.level;
+				if (level == null || level <= meta.level) {
+					break;
+				}
+				if (level === meta.level + 1 && row.id !== '') {
+					childIds.push(row.id);
+				}
+			}
+		}
+		if (childIds.length > 0) {
+			expander.setAttribute('aria-controls', childIds.join(' '));
+		} else {
+			expander.removeAttribute('aria-controls');
+		}
+	}
+
+	return { rowMeta, expanders, syncRowAriaControls };
+}
+
+function attachRowTreeAria(
+	el: HTMLTableRowElement,
+	meta: TableTreeRowMeta,
+	links: TreeDomLinks
+): () => void {
+	links.rowMeta.set(el, meta);
+	let parentRow: Element | null = null;
+	if (meta.level > 0) {
+		for (let prev = el.previousElementSibling; prev != null; prev = prev.previousElementSibling) {
+			const prevMeta = links.rowMeta.get(prev);
+			if (prevMeta != null && prevMeta.level < meta.level) {
+				parentRow = prev;
+				break;
+			}
+		}
+	}
+	links.syncRowAriaControls(el);
+	if (parentRow != null) {
+		links.syncRowAriaControls(parentRow);
+	}
+	return () => {
+		links.rowMeta.delete(el);
+		links.syncRowAriaControls(el);
+		if (parentRow != null) {
+			links.syncRowAriaControls(parentRow);
+		}
+	};
+}
+
+// =============================================================================
 // Hook
 // =============================================================================
 
 /**
  * Returns a {@link TablePlugin} that renders nested rows: per-level indentation
- * and an expand/collapse chevron on the tree column, and `aria-level` /
- * `aria-expanded` on the body rows.
+ * and an expand/collapse chevron on the tree column, and follows the disclosure
+ * pattern (`aria-expanded` and `aria-controls` on each parent row's expander).
  *
  * Composable with the other table plugins — the canonical order places `tree`
  * before `selection`, so the checkbox column lands left of the indented tree
@@ -171,11 +253,16 @@ export interface UseTableTreeDataConfig<T extends Record<string, unknown>> {
 export function useTableTreeData<T extends Record<string, unknown>>(
 	config: () => UseTableTreeDataConfig<T>
 ): TablePlugin<T> {
+	const links = createTreeDomLinks();
+	const rowIdPrefix = `astryx-tree-${++nextTreeId}`;
+	const rowAriaKey = createAttachmentKey();
+
 	// Bound once, not per `transformTableContext()` call: a provider whose
 	// component *reference* changes tears down and rebuilds the table's whole
 	// subtree, losing scroll position, focus and child state on every toggle.
 	const provider = withProps(TreeScope, {
-		config: config as () => UseTableTreeDataConfig<Record<string, unknown>>
+		config: config as () => UseTableTreeDataConfig<Record<string, unknown>>,
+		links
 	});
 
 	// Bound once per hook call, keyed by column: the expander must keep its
@@ -292,10 +379,8 @@ export function useTableTreeData<T extends Record<string, unknown>>(
 				...props,
 				htmlProps: {
 					...props.htmlProps,
-					'aria-level': meta.level + 1,
-					// Only expandable rows carry aria-expanded; a leaf must not
-					// advertise a state it has no control for.
-					...(meta.hasChildren ? { 'aria-expanded': meta.isExpanded } : {})
+					id: (props.htmlProps.id as string | undefined) ?? rowDomId(rowIdPrefix, meta.id),
+					[rowAriaKey]: (el: HTMLTableRowElement) => attachRowTreeAria(el, meta, links)
 				}
 			};
 

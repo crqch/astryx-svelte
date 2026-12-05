@@ -10,7 +10,7 @@ export default {
 	displayName: 'useTableStickyColumns',
 	subComponentOf: 'Table',
 	description:
-		'Hook that returns a TablePlugin which pins a contiguous run of columns to the start and/or end edge of the table. Pinned columns get cumulative offsets and a soft, scroll-aware shadow over the scrolling content. An empty config ({}) is a valid no-op that pins nothing.',
+		'Hook that returns a TablePlugin which pins a contiguous run of columns to the start and/or end edge of the table. T is the row type; TypeScript cannot infer it from the config, so it defaults to Record<string, unknown>, which a Table with typed rows rejects: pass it, as in `useTableStickyColumns<Walk>(…)` for `<Table<Walk>>`. Pinned columns get cumulative offsets and a soft, scroll-aware shadow over the scrolling content. An empty config ({}) is a valid no-op that pins nothing.',
 	keywords: [
 		'table',
 		'datatable',

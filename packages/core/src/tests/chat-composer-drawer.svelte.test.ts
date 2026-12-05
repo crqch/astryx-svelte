@@ -78,6 +78,59 @@ describe('ChatComposerDrawer', () => {
 		);
 	});
 
+	it('rounds its top corners and its tuck with the composer corner', async () => {
+		const screen = await render(SlotProbe, {
+			props: {
+				component: ChatComposerDrawer,
+				slot: 'children',
+				text: 'Drawer content',
+				rest: { 'data-testid': 'drawer' }
+			}
+		});
+
+		const drawer = screen.container.querySelector('[data-testid="drawer"]') as HTMLElement;
+		const classes = new Set(drawer.className.split(/\s+/).filter(Boolean));
+		const decls: string[] = [];
+		const walk = (list: CSSRuleList): void => {
+			for (const rule of Array.from(list)) {
+				const nested = (rule as CSSGroupingRule).cssRules;
+				if (nested && !(rule as CSSStyleRule).selectorText) {
+					walk(nested);
+				} else {
+					const text = rule.cssText;
+					const brace = text.indexOf('{');
+					if (brace === -1) continue;
+					const selector = text.slice(0, brace).replaceAll(':not(#\\#)', '').trim();
+					const match = /^\.([\w-]+)$/.exec(selector);
+					if (match && classes.has(match[1])) {
+						decls.push(
+							text
+								.slice(brace + 1, text.lastIndexOf('}'))
+								.trim()
+								.replace(/;$/, '')
+								.replace(/\s+/g, '')
+						);
+					}
+				}
+			}
+		};
+		for (const sheet of Array.from(document.styleSheets)) {
+			try {
+				walk(sheet.cssRules);
+			} catch {
+				// cross-origin
+			}
+		}
+
+		// The composer sets --_chat-composer-radius, which a theme replaces through
+		// `chat-composer` borderRadius; outside a composer it is unset.
+		const corner = 'var(--_chat-composer-radius,var(--radius-chat))';
+		expect(decls).toContain(`border-start-start-radius:${corner}`);
+		expect(decls).toContain(`border-start-end-radius:${corner}`);
+		expect(decls).toContain(`margin-bottom:calc(-1*${corner})`);
+		expect(decls).toContain(`padding-bottom:calc(var(--spacing-3)+${corner})`);
+	});
+
 	it('toggles aria-expanded when the toggle is activated', async () => {
 		const screen = await render(SlotProbe, {
 			props: {

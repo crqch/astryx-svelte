@@ -4,6 +4,7 @@
  * Computes the border-radius tokens from a base unit and a multiplier.
  * `--radius-none` and `--radius-full` are fixed anchors; everything between
  * scales as `base × step × multiplier`.
+ * `--radius-chat` is not on the scale: it follows `--radius-container`.
  *
  * `define-theme.ts` recorded this expander as deliberately omitted "because no
  * shipped theme uses them". The **y2k** theme does — `radius: {base: 4,
@@ -34,7 +35,7 @@ export type RadiusScaleTokens = Record<string, string>;
  * ```ts
  * expandRadiusScale({ base: 4, multiplier: 1 });
  * // --radius-inner 4px, --radius-element 8px, --radius-container 12px,
- * // --radius-page 28px, --radius-chat 28px
+ * // --radius-page 28px
  * ```
  */
 export function expandRadiusScale(config: RadiusScaleConfig): RadiusScaleTokens {
@@ -45,9 +46,6 @@ export function expandRadiusScale(config: RadiusScaleConfig): RadiusScaleTokens 
 		'--radius-element': `${Math.round(base * 2 * multiplier)}px`,
 		'--radius-container': `${Math.round(base * 3 * multiplier)}px`,
 		'--radius-page': `${Math.round(base * 7 * multiplier)}px`,
-		// Chat surfaces track the page step (× 7) so they scale with the theme
-		// multiplier, but stay a distinct token for independent theming. #2072
-		'--radius-chat': `${Math.round(base * 7 * multiplier)}px`,
 		'--radius-full': '9999px'
 	};
 }

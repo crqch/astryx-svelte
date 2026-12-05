@@ -29,6 +29,44 @@ export default {
 			{
 				className: 'astryx-switch-label'
 			}
+		],
+		vars: [
+			{
+				name: '--_switch-field-gap',
+				description: 'Room between the switch and its label; set by gap on the switch-field target',
+				default: 'var(--spacing-2)',
+				private: true
+			},
+			{
+				name: '--_switch-thumb-width',
+				description:
+					"Thumb width; set by width on the switch-thumb target. The thumb's rest under a finger reads it",
+				default: '14px or 16px off, 16px or 20px on, by size',
+				private: true
+			},
+			{
+				name: '--_switch-thumb-height',
+				description: 'Thumb height; set by height on the switch-thumb target',
+				default: '14px or 16px off, 16px or 20px on, by size',
+				private: true
+			}
+		],
+		derived: [
+			{
+				property: 'gap',
+				vars: ['--_switch-field-gap'],
+				replaces: true
+			},
+			{
+				property: 'width',
+				vars: ['--_switch-thumb-width'],
+				replaces: true
+			},
+			{
+				property: 'height',
+				vars: ['--_switch-thumb-height'],
+				replaces: true
+			}
 		]
 	},
 	usage: {
@@ -206,7 +244,7 @@ export default {
 			name: 'labelIcon',
 			type: 'Snippet',
 			description:
-				'Icon displayed before the label text. See `astryx docs icons` for valid semantic names.'
+				"Icon displayed before the label text; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'labelTooltip',

@@ -44,7 +44,7 @@ const MOBILE_KEYBOARD_INSET_VAR = '--_sheet-keyboard-inset';
 // can report a visual viewport a fraction of a pixel taller than the layout
 // viewport, and the sheet ends that far below it.
 const KEYBOARD_EPSILON = 1;
-const NON_TEXT_INPUT_TYPES = new Set([
+export const NON_TEXT_INPUT_TYPES = new Set([
 	'button',
 	'checkbox',
 	'color',

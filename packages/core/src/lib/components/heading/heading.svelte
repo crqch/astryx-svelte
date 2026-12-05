@@ -51,16 +51,24 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
 	import { useTruncation } from '../../internal/truncation.svelte.js';
 	import { lineClampStyle, truncationTooltipContentAttrs } from '../text/text.stylex.js';
 	import { LEVEL_TO_TAG, headingAttrs } from './heading.stylex.js';
+
+	const FALLBACK_LEVEL: HeadingLevel = 2;
+
+	function resolveLevel(value: unknown): HeadingLevel {
+		const num = typeof value === 'number' || typeof value === 'string' ? Number(value) : Number.NaN;
+		return Number.isInteger(num) && num >= 1 && num <= 6 ? (num as HeadingLevel) : FALLBACK_LEVEL;
+	}
 
 	/**
 	 * Semantic heading. `level` picks the element and, unless `type` overrides it,
 	 * the visual treatment too.
 	 */
 	const {
-		level,
+		level: requestedLevel,
 		type,
 		accessibilityLevel,
 		color = 'primary',
@@ -78,6 +86,14 @@
 		xstyle,
 		...rest
 	}: HeadingProps = $props();
+
+	const level = $derived(resolveLevel(requestedLevel));
+	useDevWarning(
+		'Heading',
+		() =>
+			`level must be 1, 2, 3, 4, 5 or 6, but it is ${typeof requestedLevel === 'string' ? JSON.stringify(requestedLevel) : String(requestedLevel)}. The heading renders as level ${level}. Pass the outline level, for example <Heading level={2}>.`,
+		() => level !== requestedLevel
+	);
 
 	const resolvedWordBreak = $derived(wordBreak ?? (maxLines === 1 ? 'break-all' : 'break-word'));
 	const resolvedDisplay = $derived(maxLines > 0 || hasCapsize ? 'block' : display);

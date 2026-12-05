@@ -20,7 +20,7 @@
 <script lang="ts">
 	import Button from '../../button/button.svelte';
 	import Icon from '../../icon/icon.svelte';
-	import { useClipboard } from '../../../hooks/use-clipboard.svelte.js';
+	import { useClipboardCopy } from '../../../hooks/use-clipboard.svelte.js';
 	import { useContainerReveal } from '../../../hooks/use-container-reveal.svelte.js';
 	import { useTranslator } from '../../../i18n/use-translator.svelte.js';
 	import { cx, mergeStyle } from '../../../internal/sx.js';
@@ -57,11 +57,13 @@
 
 	const t = useTranslator();
 	const copiedLabel = $derived(t('@astryx.markdownHeadingLinks.copied'));
+	const copyFailedLabel = $derived(t('@astryx.markdownHeadingLinks.copyFailed'));
 	const copyLabel = $derived(
 		t('@astryx.markdownHeadingLinks.copy', { heading: headingLabel || headingId })
 	);
-	const clipboard = useClipboard(() => ({
+	const clipboard = useClipboardCopy(() => ({
 		announce: copiedLabel,
+		announceFailure: copyFailedLabel,
 		resetAfterMs: COPY_FEEDBACK_MS
 	}));
 	const reveal = useContainerReveal();
@@ -104,7 +106,7 @@
 			type="button"
 			variant="ghost"
 			size="sm"
-			label={clipboard.isCopied ? copiedLabel : copyLabel}
+			label={clipboard.isFailed ? copyFailedLabel : clipboard.isCopied ? copiedLabel : copyLabel}
 			isIconOnly
 			onclick={handleClick}
 			xstyle={headingLinksCopyButtonXstyle}
@@ -113,7 +115,9 @@
 		>
 			{#snippet icon()}
 				<span aria-hidden="true" class={glyph.class} style={glyph.style}>
-					{#if clipboard.isCopied}
+					{#if clipboard.isFailed}
+						<Icon icon="close" size="sm" color="inherit" />
+					{:else if clipboard.isCopied}
 						<Icon icon="check" size="sm" color="inherit" />
 					{:else}
 						#

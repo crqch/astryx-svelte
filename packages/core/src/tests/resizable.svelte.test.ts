@@ -243,4 +243,29 @@ describe('ResizeHandle', () => {
 		expect(onkeydown).toHaveBeenCalledTimes(1);
 		expect(separator).toHaveAttribute('aria-valuenow', String(200 + KEYBOARD_STEP));
 	});
+
+	it.each([
+		{ modifiers: { altKey: true }, keys: ['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter'] },
+		{ modifiers: { ctrlKey: true }, keys: ['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter'] },
+		{ modifiers: { metaKey: true }, keys: ['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter'] },
+		{ modifiers: { shiftKey: true }, keys: ['Home', 'End', 'Enter'] }
+	])(
+		'leaves a modified key $modifiers that the map does not name to the page',
+		async ({ modifiers, keys }) => {
+			const screen = await render(Harness, { props: {} });
+			const separator = separatorOf(screen);
+			separator.focus();
+			for (const key of keys) {
+				const event = new KeyboardEvent('keydown', {
+					key,
+					...modifiers,
+					bubbles: true,
+					cancelable: true
+				});
+				const notPrevented = separator.dispatchEvent(event);
+				expect(notPrevented, key).toBe(true);
+				expect(separator, key).toHaveAttribute('aria-valuenow', '200');
+			}
+		}
+	);
 });

@@ -574,7 +574,7 @@ describe('CheckboxInput', () => {
 			expect(checkbox).toHaveAttribute('aria-disabled', 'true');
 		});
 
-		it('links the reason tooltip via aria-describedby', async () => {
+		it('renders the reason once, in the tooltip, after mount', async () => {
 			const screen = await render(CheckboxInput, {
 				props: {
 					label: 'Accept terms',
@@ -586,7 +586,23 @@ describe('CheckboxInput', () => {
 			});
 			const checkbox = inputIn(screen.container);
 			const tooltip = tooltipIn(screen.container)!;
-			expect(checkbox.getAttribute('aria-describedby')).toContain(tooltip.id);
+			await vi.waitFor(() => {
+				const matches = Array.from(screen.container.querySelectorAll('*')).filter(
+					(el) =>
+						el.childElementCount === 0 &&
+						el.textContent === 'Terms are managed by your administrator'
+				);
+				expect(matches).toHaveLength(1);
+			});
+			const describedBy = checkbox.getAttribute('aria-describedby') ?? '';
+			const reason = describedBy
+				.split(' ')
+				.map((id) => document.getElementById(id))
+				.find((element) => element?.textContent === 'Terms are managed by your administrator');
+			expect(tooltip.contains(reason ?? null)).toBe(true);
+			await expect
+				.element(screen.getByRole('checkbox'))
+				.toHaveAccessibleDescription('Terms are managed by your administrator');
 		});
 
 		it('blocks toggling while focusable-disabled', async () => {

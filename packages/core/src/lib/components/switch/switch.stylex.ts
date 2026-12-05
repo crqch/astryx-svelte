@@ -96,24 +96,38 @@ const pressOwnerStyles = stylex.create({
  */
 
 /**
- * Switch's size tiers, new in 0.2.0. `md` reproduces the previous fixed
- * geometry exactly (40×24, 16px thumb off, 20px on, travel 14px), so the
- * default is unchanged; `sm` is the new 32×20 tier.
- *
- * Six separate groups rather than one, because each lands on a different
- * element (wrapper, hidden input, track, thumb-off, thumb-on, label wrapper)
- * and StyleX requires a static structure per call site — the same reason
- * upstream splits them.
+ * Switch's size tiers, new in 0.2.0.
  */
-const wrapperSizeStyles = stylex.create({
-	sm: { width: 32, height: 20 },
-	md: { width: 40, height: 24 }
+const THUMB_SIZE = {
+	sm: { off: 14, on: 16 },
+	md: { off: 16, on: 20 }
+} as const;
+
+// Every touch value sits in the same property as the mouse value, as a
+// nested condition, never in a later style. A later style that names a
+// property replaces all of it, mouse value included.
+// Under a finger the track has no padding: everything in it is placed by
+// insets (the thumb, the press and fade layers), so its content box is its
+// own box, and the thumb's insets read its height from it (100cqb).
+const trackSizeStyles = stylex.create({
+	sm: { width: 32, height: 20, padding: { default: 2, [TOUCH]: 0 } },
+	md: { width: 40, height: 24, padding: { default: 4, [TOUCH]: 0 } }
 });
 
-const trackSizeStyles = stylex.create({
-	sm: { width: 32, height: 20, padding: 2 },
-	md: { width: 40, height: 24, padding: 4 }
-});
+// The thumb's size: a private variable when a theme sizes the thumb
+// (`width` and `height` on `switch-thumb`, through the derived-variable
+// registry), else the size's own. Its touch rest reads the same value, so the
+// thumb sits as far from the track's end as from its top and bottom.
+const thumbWidth = (px: number) => `var(--_switch-thumb-width, ${px}px)`;
+const thumbHeight = (px: number) => `var(--_switch-thumb-height, ${px}px)`;
+// The gap between a thumb and the track's end under a finger: the gap above
+// and below it, from the track's height (100cqb).
+const restInset = (px: number) => `calc(50cqb - ${thumbWidth(px)} / 2)`;
+// The thumb's place with a mouse, from where the track's padding puts it:
+// as far from its end as from the top and bottom. The padding cancels out:
+// 100cqi and 100cqb read the track's content box, and 50% is the thumb.
+const OFF_PLACE = 'calc(50cqb - 50%)';
+const ON_TRAVEL = 'calc(100cqi - 50cqb - 50%)';
 
 // The thumb is one circle under any pointer, at each state's size. Under a
 // finger it rests by insets instead of a transform, centered in the track's
@@ -121,67 +135,61 @@ const trackSizeStyles = stylex.create({
 // scale alone.
 const thumbOffSizeStyles = stylex.create({
 	sm: {
-		width: 14,
-		height: 14,
-		insetInlineStart: { default: null, [TOUCH]: 3 },
+		width: thumbWidth(THUMB_SIZE.sm.off),
+		height: thumbHeight(THUMB_SIZE.sm.off),
+		insetInlineStart: { default: null, [TOUCH]: restInset(THUMB_SIZE.sm.off) },
 		transform: {
-			default: 'translateX(0)',
-			[TOUCH]: 'none'
-		}
-	},
-	md: {
-		width: 16,
-		height: 16,
-		insetInlineStart: { default: null, [TOUCH]: 4 },
-		transform: {
-			default: 'translateX(0)',
-			[TOUCH]: 'none'
-		}
-	}
-});
-
-/**
- * The thumb's travel when on — and the one place in this module that needs an
- * explicit RTL branch, since `transform` has no logical form. The thumb rests at
- * the inline-start edge (flex-start, which flexbox already mirrors under RTL);
- * the on-state travel toward the inline-end edge is a physical `translateX`, so
- * it must flip sign under RTL — right in LTR, left in RTL — so the switch
- * mirrors per convention (Material, iOS): off-thumb on the reading-start side,
- * on-thumb on the reading-end.
- *
- * **This divergence has now closed.** At 0.2.0 the pair was followed from the
- * published `dist/` rather than the tagged source: `v0.2.0`'s source had the
- * bare `translateX(12px)` while the 0.2.0 tarball already emitted the
- * `:is([dir="rtl"] *)` branch. That was the *reverse* of the standing "dist lags
- * source" case (Icon's px→rem), and following the source would have shipped a
- * visibly broken RTL switch to satisfy a stale artifact. `v0.3.0`'s source
- * carries the mirrored pair itself (RTL Phase 4c), so source and dist agree and
- * the note is history rather than a live deferral.
- */
-const thumbOnSizeStyles = stylex.create({
-	sm: {
-		width: 16,
-		height: 16,
-		insetInlineStart: { default: null, [TOUCH]: 'auto' },
-		insetInlineEnd: { default: null, [TOUCH]: 2 },
-		transform: {
-			default: 'translateX(12px)',
+			default: `translateX(${OFF_PLACE})`,
 			':is([dir="rtl"] *)': {
-				default: 'translateX(-12px)',
+				default: `translateX(calc(-1 * ${OFF_PLACE}))`,
 				[TOUCH]: 'none'
 			},
 			[TOUCH]: 'none'
 		}
 	},
 	md: {
-		width: 20,
-		height: 20,
-		insetInlineStart: { default: null, [TOUCH]: 'auto' },
-		insetInlineEnd: { default: null, [TOUCH]: 2 },
+		width: thumbWidth(THUMB_SIZE.md.off),
+		height: thumbHeight(THUMB_SIZE.md.off),
+		insetInlineStart: { default: null, [TOUCH]: restInset(THUMB_SIZE.md.off) },
 		transform: {
-			default: 'translateX(14px)',
+			default: `translateX(${OFF_PLACE})`,
 			':is([dir="rtl"] *)': {
-				default: 'translateX(-14px)',
+				default: `translateX(calc(-1 * ${OFF_PLACE}))`,
+				[TOUCH]: 'none'
+			},
+			[TOUCH]: 'none'
+		}
+	}
+});
+
+/**
+ * The thumb's travel when on — flips sign under RTL so off-thumb stays on the
+ * reading-start side and on-thumb on the reading-end.
+ */
+const thumbOnSizeStyles = stylex.create({
+	sm: {
+		width: thumbWidth(THUMB_SIZE.sm.on),
+		height: thumbHeight(THUMB_SIZE.sm.on),
+		insetInlineStart: { default: null, [TOUCH]: 'auto' },
+		insetInlineEnd: { default: null, [TOUCH]: restInset(THUMB_SIZE.sm.on) },
+		transform: {
+			default: `translateX(${ON_TRAVEL})`,
+			':is([dir="rtl"] *)': {
+				default: `translateX(calc(-1 * ${ON_TRAVEL}))`,
+				[TOUCH]: 'none'
+			},
+			[TOUCH]: 'none'
+		}
+	},
+	md: {
+		width: thumbWidth(THUMB_SIZE.md.on),
+		height: thumbHeight(THUMB_SIZE.md.on),
+		insetInlineStart: { default: null, [TOUCH]: 'auto' },
+		insetInlineEnd: { default: null, [TOUCH]: restInset(THUMB_SIZE.md.on) },
+		transform: {
+			default: `translateX(${ON_TRAVEL})`,
+			':is([dir="rtl"] *)': {
+				default: `translateX(calc(-1 * ${ON_TRAVEL}))`,
 				[TOUCH]: 'none'
 			},
 			[TOUCH]: 'none'
@@ -208,7 +216,11 @@ const styles = stylex.create({
 	container: {
 		display: 'flex',
 		alignItems: 'center',
-		gap: spacingVars['--spacing-2']
+		// The room between the switch and its label. A theme sets it with gap on
+		// the `switch-field` target, which the compiler hands to this row as
+		// `--_switch-field-gap` (`derivedVarRegistry`): the target is the outer
+		// field, which also holds the status message below the row.
+		gap: `var(--_switch-field-gap, ${spacingVars['--spacing-2']})`
 	},
 	// A hidden label is sr-only, so its wrapper is a zero-width flex item — the
 	// row gap would still be painted beside the track, making the field box wider
@@ -223,6 +235,9 @@ const styles = stylex.create({
 	statusGap: {
 		marginTop: spacingVars['--spacing-2']
 	},
+	// The control's box is the track's: it takes no size of its own, so a
+	// theme that sizes the track (`width` and `height` on `switch`) sizes the
+	// box the invisible input covers and the row it sits in.
 	switchWrapper: {
 		position: 'relative',
 		display: 'flex',
@@ -277,6 +292,8 @@ const styles = stylex.create({
 	track: {
 		display: 'flex',
 		alignItems: 'center',
+		// The thumb's travel and touch rest read the track's size (cq units).
+		containerType: 'size',
 		// Under a finger the press layer (::before), the colour fade (::after)
 		// and the thumb sit in the track, in a stacking context of its own.
 		position: { default: null, [TOUCH]: 'relative' },
@@ -484,7 +501,10 @@ const styles = stylex.create({
 		display: 'flex',
 		alignItems: 'center',
 		justifyContent: 'center',
-		borderRadius: radiusVars['--radius-full'],
+		// A circle marks the thumb; it is no corner. 50% draws it on the square
+		// box the size styles set, so a theme that squares its pills through
+		// --radius-full keeps a round thumb.
+		borderRadius: '50%',
 		// Under a finger it sits in the track, centered in its height, above the
 		// colour fade (::after) and the press layer (::before). The touch model
 		// moves and lifts it on the compositor: nothing of its own transitions.
@@ -631,6 +651,7 @@ const styles = stylex.create({
 	description: {
 		fontFamily: typographyVars['--font-family-body'],
 		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading'],
 		color: colorVars['--color-text-secondary']
 	}
 });
@@ -667,12 +688,8 @@ export function switchContainerAttrs(
 }
 
 /** The positioned wrapper around the native input, track and thumb. */
-export function switchWrapperAttrs(size: SwitchSize, isInteractive: boolean): SvelteStyleAttrs {
-	return sx(
-		styles.switchWrapper,
-		wrapperSizeStyles[size],
-		isInteractive && styles.switchWrapperInteractive
-	);
+export function switchWrapperAttrs(isInteractive: boolean): SvelteStyleAttrs {
+	return sx(styles.switchWrapper, isInteractive && styles.switchWrapperInteractive);
 }
 
 /** The visually-transparent native checkbox that owns the interaction. */

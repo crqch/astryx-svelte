@@ -35,7 +35,8 @@ export default {
 		derived: [
 			{
 				property: 'borderRadius',
-				vars: ['--_dropdown-menu-radius']
+				vars: ['--_dropdown-menu-radius'],
+				corners: true
 			},
 			{
 				property: 'padding',

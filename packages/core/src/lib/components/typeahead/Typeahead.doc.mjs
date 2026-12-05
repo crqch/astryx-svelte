@@ -33,7 +33,15 @@ export default {
 				className: 'astryx-typeahead-dropdown'
 			},
 			{
+				className: 'astryx-typeahead-popup'
+			},
+			{
 				className: 'astryx-typeahead-empty-state'
+			},
+			{
+				className: 'astryx-typeahead-option',
+				visualProps: ['size'],
+				states: ['highlighted', 'selected']
 			},
 			{
 				className: 'astryx-typeahead-item'
@@ -79,6 +87,17 @@ export default {
 				name: 'Clear button',
 				required: false,
 				description: 'Shared clear action that removes the selected item when hasClear is enabled.'
+			},
+			{
+				name: 'Status icon',
+				required: false,
+				description:
+					'Error, warning, or success icon at the end of the input. With statusVariant tooltip it is a button that reveals the status message.'
+			},
+			{
+				name: 'Popup surface',
+				required: false,
+				description: 'The layer the Dropdown opens in, above the page and anchored below the input.'
 			},
 			{
 				name: 'Dropdown',
@@ -338,7 +357,8 @@ export default {
 		{
 			name: 'startIcon',
 			type: 'IconName | Snippet',
-			description: 'SVG icon component displayed at the start of the input.'
+			description:
+				"Icon displayed at the start of the input; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'containerXstyle',

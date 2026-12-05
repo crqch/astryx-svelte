@@ -9,6 +9,7 @@ import {
 import { inputDisabledFocusStyles } from '../field/input-disabled-focus.stylex.js';
 import type { InputStatusType } from '../field/types.js';
 import { colorVars, sizeVars, spacingVars, typeScaleVars } from '../../styles/tokens.stylex.js';
+import { scrollEdgeFadeStyles, type ScrollAxisState } from '../../hooks/scroll-edge-fade.svelte.js';
 
 /**
  * Ported from Astryx's `Tokenizer/Tokenizer.tsx`, where the styles are inline in
@@ -32,8 +33,10 @@ const END_LANE_INSET = spacingVars['--spacing-2'];
  * padding.
  */
 const TRACK_FADE_INSET = `calc(${TOKEN_ROW_INSET} + ${spacingVars['--spacing-6']})`;
-const TRACK_FADE_FROM_LEFT = `linear-gradient(to right, transparent ${TOKEN_ROW_INSET}, black ${TRACK_FADE_INSET})`;
-const TRACK_FADE_FROM_RIGHT = `linear-gradient(to left, transparent ${TOKEN_ROW_INSET}, black ${TRACK_FADE_INSET})`;
+const INPUT_TEXT_INSET = `calc(${spacingVars['--spacing-2']} - ${spacingVars['--spacing-1']} + 1px)`;
+// The content width an empty, focused input has beyond its inset, so its
+// caret has room to draw.
+const INPUT_CARET_ROOM = '2px';
 
 const styles = stylex.create({
 	wrapper: {
@@ -93,7 +96,11 @@ const styles = stylex.create({
 			// A classic scrollbar at full width takes half the row.
 			'@media (forced-colors: active)': 'thin'
 		},
-		scrollPaddingInline: TRACK_FADE_INSET
+		scrollPaddingInline: TRACK_FADE_INSET,
+		// The shared edge fade keeps a clear band across the strip's focus-ring
+		// bleed, so a faded edge never paints into the row's focus ring.
+		'--_scroll-fade-inset': TOKEN_ROW_INSET,
+		'--_scroll-fade-length': spacingVars['--spacing-6']
 	},
 	inGroupTrackContent: {
 		display: 'flex',
@@ -107,34 +114,6 @@ const styles = stylex.create({
 	inGroupTrackContentTruncated: {
 		// The "+N more" summary measures this box, so it holds the track's width.
 		width: '100%'
-	},
-	// Each fade masks an edge that hides tokens. Forced colors drop the fades,
-	// since the native scrollbar is back there.
-	trackFadeStart: {
-		maskImage: {
-			default: TRACK_FADE_FROM_LEFT,
-			':dir(rtl)': {
-				default: TRACK_FADE_FROM_RIGHT,
-				'@media (forced-colors: active)': 'none'
-			},
-			'@media (forced-colors: active)': 'none'
-		}
-	},
-	trackFadeEnd: {
-		maskImage: {
-			default: TRACK_FADE_FROM_RIGHT,
-			':dir(rtl)': {
-				default: TRACK_FADE_FROM_LEFT,
-				'@media (forced-colors: active)': 'none'
-			},
-			'@media (forced-colors: active)': 'none'
-		}
-	},
-	trackFadeBoth: {
-		maskImage: {
-			default: `linear-gradient(to right, transparent ${TOKEN_ROW_INSET}, black ${TRACK_FADE_INSET}, black calc(100% - ${TRACK_FADE_INSET}), transparent calc(100% - ${TOKEN_ROW_INSET}))`,
-			'@media (forced-colors: active)': 'none'
-		}
 	},
 	inGroupInput: {
 		// Always in flow after the last token. The empty-query hit surface of
@@ -173,6 +152,11 @@ const styles = stylex.create({
 		maxWidth: '100%',
 		position: 'relative',
 		zIndex: 1
+	},
+	// Holds the sheet field's status icon without a box of its own, so the icon
+	// stays a direct item of the end lane.
+	statusIconSlot: {
+		display: 'contents'
 	},
 	endSection: {
 		position: 'absolute',
@@ -214,7 +198,10 @@ const styles = stylex.create({
 		// blank row. Typing restores the full editing width, which may wrap.
 		minWidth: {
 			default: '40px',
-			':placeholder-shown': 0
+			':placeholder-shown:is(:not(:focus), :read-only)': 0,
+			// In a field with no spare room on the row, a zero-width content box
+			// hides the caret.
+			':placeholder-shown:focus:not(:read-only)': `calc(${INPUT_TEXT_INSET} + ${INPUT_CARET_ROOM})`
 		},
 		flex: {
 			default: '1 1 40px',
@@ -225,10 +212,16 @@ const styles = stylex.create({
 			default: 0,
 			':placeholder-shown:is(:not(:focus), :read-only)': `calc(-1 * ${spacingVars['--spacing-1']})`
 		},
+		// Gives the caret room back to the row, so the field keeps its width and
+		// the input does not wrap.
+		marginInlineEnd: {
+			default: 0,
+			':placeholder-shown:focus:not(:read-only)': `calc(-1 * ${INPUT_CARET_ROOM})`
+		},
 		// Restore normal text inset when input follows tokens, since the
 		// wrapper padding is reduced for border concentricity.
 		paddingInlineStart: {
-			default: `calc(${spacingVars['--spacing-2']} - ${spacingVars['--spacing-1']} + 1px)`,
+			default: INPUT_TEXT_INSET,
 			':placeholder-shown:is(:not(:focus), :read-only)': 0
 		},
 		// wrapperWithTokens already keeps the in-flow input short of the lane.
@@ -248,6 +241,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		whiteSpace: 'nowrap',
 		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading'],
 		color: colorVars['--color-text-secondary'],
 		paddingInline: spacingVars['--spacing-1']
 	},
@@ -427,6 +421,8 @@ export function tokenizerLayerPlaceholderAttrs(
 		layerPlaceholderSizeStyles[size],
 		isTruncated && styles.truncatedWrapper,
 		isDisabled && inputWrapperStyles.disabled,
+		// Keyboard focus on the disabled placeholder still shows the ring.
+		isDisabled && inputDisabledFocusStyles.selfRing,
 		statusType && inputStatusBorderStyles[statusType],
 		// Same guard as the wrapper above, per upstream `Tokenizer.tsx:842`.
 		statusType && !isDisabled && inputStatusHoverShadowStyles[statusType],
@@ -442,6 +438,11 @@ export function tokenizerStartIconAttrs(hasTokens: boolean): SvelteStyleAttrs {
 /** The absolutely positioned end section holding `endContent` and the clear button. */
 export function tokenizerEndSectionAttrs(size: TokenizerSize): SvelteStyleAttrs {
 	return sx(styles.endSection, endSectionSizeStyles[size]);
+}
+
+/** The inline status-icon slot inside the sheet field's end lane. */
+export function tokenizerStatusIconSlotAttrs(): SvelteStyleAttrs {
+	return sx(styles.statusIconSlot);
 }
 
 /** The `+N more` indicator inside a truncated token row. */
@@ -534,15 +535,8 @@ export function tokenizerInGroupWrapperAttrs(): SvelteStyleAttrs {
 }
 
 /** The scrolling track, with the edge fade for the edge that hides tokens. */
-export function tokenizerInGroupTrackAttrs(
-	fade: 'start' | 'end' | 'both' | null
-): SvelteStyleAttrs {
-	return sx(
-		styles.inGroupTrack,
-		fade === 'start' && styles.trackFadeStart,
-		fade === 'end' && styles.trackFadeEnd,
-		fade === 'both' && styles.trackFadeBoth
-	);
+export function tokenizerInGroupTrackAttrs(inline: ScrollAxisState): SvelteStyleAttrs {
+	return sx(styles.inGroupTrack, scrollEdgeFadeStyles(inline, 'hidden'));
 }
 
 /** The strip's content: at least the track's width, or exactly it when truncated. */

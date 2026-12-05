@@ -34,9 +34,11 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Button from '../button/button.svelte';
 	import Toolbar from '../toolbar/toolbar.svelte';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 
 	const {
 		selection,
@@ -47,6 +49,14 @@
 		variant = 'muted',
 		...toolbarProps
 	}: TableSelectionToolbarProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && untrack(() => selection) == null) {
+		throw devPropError(
+			'TableSelectionToolbar',
+			'selection',
+			'is required: the state from useTableSelectionState(), for example selection={selection}.'
+		);
+	}
 
 	const t = useTranslator();
 

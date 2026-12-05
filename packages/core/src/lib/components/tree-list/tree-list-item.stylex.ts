@@ -107,6 +107,16 @@ const styles = stylex.create({
 			':has(:focus-visible)': 2
 		}
 	},
+	// A plain row rings and lifts only on its own treeitem's focus, from the
+	// variables `publishFocusVisibleVars` sets on `wrapper`. A control in its
+	// start or end content rings itself.
+	plainRowFocusRing: {
+		outline: 'var(--_focus-outline, none)',
+		outlineOffset: 'var(--_focus-outline-offset, 0)'
+	},
+	publishedFocusLift: {
+		zIndex: 'var(--_tree-focus-z, auto)'
+	},
 	// Per-level indent, drawn INSIDE the row box: the row (`contentWrapper`)
 	// stays full width, so a nested row's hover and selected fill spans the
 	// list like a root row's, while its content sits exactly where a margin
@@ -332,8 +342,12 @@ export function treeItemContentWrapperAttrs(
 	xstyle?: StyleArg
 ): SvelteStyleAttrs {
 	if (!hasInteractiveStyles) {
+		// A plain row has no action, but it is a stop in the roving focus. It
+		// rings while its treeitem has focus.
 		return sx(
+			styles.plainRowFocusRing,
 			styles.contentWrapper,
+			styles.publishedFocusLift,
 			densityStyles[density],
 			isDisabled && styles.disabled,
 			isSelected && styles.selected,

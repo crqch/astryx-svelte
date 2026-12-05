@@ -618,7 +618,7 @@
     "defaultMessage": "⟦Çłéàř àłł⟧"
   },
   "@astryx.topNav.heading.openMenu": {
-    "defaultMessage": "⟦Óþéñ ɱéñú⟧"
+    "defaultMessage": "⟦{hasHeading, select, true {{heading}, } other {}}Óþéñ ɱéñú⟧"
   },
   "@astryx.topNav.landmarkLabel": {
     "defaultMessage": "⟦Ţóþ ñàṽíĝàţíóñ⟧"
@@ -1189,5 +1189,896 @@
   },
   "@astryx.lightbox.captionLess": {
     "defaultMessage": "⟦łéšš⟧"
+  },
+  "@astryx.dropdownMenu.back": {
+    "defaultMessage": "⟦Ɓàçķ⟧"
+  },
+  "@astryx.dropdownMenu.backTo": {
+    "defaultMessage": "⟦Ɓàçķ ţó {parent}⟧"
+  },
+  "@astryx.field.labelTooltip": {
+    "defaultMessage": "⟦Àƀóúţ {label}⟧"
+  },
+  "@astryx.input.readOnly": {
+    "defaultMessage": "⟦Řéàð óñłý⟧"
+  },
+  "@astryx.markdownHeadingLinks.copyFailed": {
+    "defaultMessage": "⟦Ƒàíłéð ţó çóþý ṽàłúé ţó çłíþƀóàřð.⟧"
+  },
+  "@astryx.slider.required": {
+    "defaultMessage": "⟦Řéɋúířéð⟧"
+  },
+  "@astryx.chatTriggerMenu.noResults": {
+    "defaultMessage": "⟦Ñó řéšúłţš⟧"
+  },
+  "@astryx.codeBlock.diffLabel": {
+    "defaultMessage": "⟦{language} ðíƒƒ⟧"
+  },
+  "@astryx.field.errorFallback": {
+    "defaultMessage": "⟦Íñṽàłíð ṽàłúé⟧"
+  },
+  "@astryx.step.status.unavailable": {
+    "defaultMessage": "⟦úñàṽàíłàƀłé⟧"
+  },
+  "@astryx.timestamp.relativeLabel": {
+    "defaultMessage": "⟦{relative}, {date}⟧"
+  },
+  "@astryx.tokenizer.overflowCount": {
+    "defaultMessage": "⟦+{count, number} ɱóřé⟧"
+  },
+  "@astryx.mediaPlayer.timeReadout": {
+    "defaultMessage": "⟦{current} / {duration}⟧"
+  },
+  "@astryx.mediaPlayer.timeRemaining": {
+    "defaultMessage": "⟦-{remaining}⟧"
+  },
+  "@astryx.rating.starLabel": {
+    "defaultMessage": "⟦{value, number} óƒ {max, plural, one {# star} other {# stars}}⟧"
+  },
+  "@astryx.rating.readOnlyLabel": {
+    "defaultMessage": "⟦{label}: {rating}⟧"
+  },
+  "@astryx.powersearch.sheet.relativeDaysAgo": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {day} other {days}} àĝó⟧"
+  },
+  "@astryx.powersearch.sheet.relativeDaysFromNow": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {day} other {days}} ƒřóɱ ñóŵ⟧"
+  },
+  "@astryx.powersearch.sheet.relativeWeeksAgo": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {week} other {weeks}} àĝó⟧"
+  },
+  "@astryx.powersearch.sheet.relativeWeeksFromNow": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {week} other {weeks}} ƒřóɱ ñóŵ⟧"
+  },
+  "@astryx.powersearch.sheet.relativeMonthsAgo": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {month} other {months}} àĝó⟧"
+  },
+  "@astryx.powersearch.sheet.relativeMonthsFromNow": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {month} other {months}} ƒřóɱ ñóŵ⟧"
+  },
+  "@astryx.banner.dismissTitled": {
+    "defaultMessage": "⟦{dismiss} {title}⟧"
+  },
+  "@astryx.chart.label": {
+    "defaultMessage": "⟦Çĥàřţ⟧"
+  },
+  "@astryx.chart.labelWithSeries": {
+    "defaultMessage": "⟦Çĥàřţ óƒ {series} ƀý {xKey}⟧"
+  },
+  "@astryx.chart.dataTableCaption": {
+    "defaultMessage": "⟦{label} ðàţà⟧"
+  },
+  "@astryx.chartLegend.label": {
+    "defaultMessage": "⟦Çĥàřţ łéĝéñð⟧"
+  },
+  "@astryx.chat.pastedText.label": {
+    "defaultMessage": "⟦{lines, plural, =1 {{chars, plural, other {{chars} chars}}} other {{lines} lines, {chars, plural, other {{chars} chars}}}}⟧"
+  },
+  "@astryx.chatTypingIndicator.one": {
+    "defaultMessage": "⟦{name} íš ţýþíñĝ…⟧"
+  },
+  "@astryx.chatTypingIndicator.many": {
+    "defaultMessage": "⟦{names} àřé ţýþíñĝ…⟧"
+  },
+  "@astryx.chatTypingIndicator.others": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {other} other {others}}⟧"
+  },
+  "@astryx.listInput.removeUnavailable": {
+    "defaultMessage": "⟦Řéɱóṽé íš úñàṽàíłàƀłé ŵĥíłé ţĥé łíšţ íš ðíšàƀłéð⟧"
+  },
+  "@astryx.listInput.itemName": {
+    "defaultMessage": "⟦{itemName} {position, number}⟧"
+  },
+  "@astryx.diffViewer.label": {
+    "defaultMessage": "⟦Ðíƒƒ⟧"
+  },
+  "@astryx.diffViewer.renamedPath": {
+    "defaultMessage": "⟦{oldPath} → {newPath}⟧"
+  },
+  "@astryx.diffViewer.statusAdded": {
+    "defaultMessage": "⟦Àððéð⟧"
+  },
+  "@astryx.diffViewer.statusDeleted": {
+    "defaultMessage": "⟦Ðéłéţéð⟧"
+  },
+  "@astryx.diffViewer.statusRenamed": {
+    "defaultMessage": "⟦Řéñàɱéð⟧"
+  },
+  "@astryx.diffViewer.addedCount": {
+    "defaultMessage": "⟦+{count, number}⟧"
+  },
+  "@astryx.diffViewer.removedCount": {
+    "defaultMessage": "⟦−{count, number}⟧"
+  },
+  "@astryx.diffViewer.stats": {
+    "defaultMessage": "⟦{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# line removed} other {# lines removed}}⟧"
+  },
+  "@astryx.diffViewer.added": {
+    "defaultMessage": "⟦Àððéð⟧"
+  },
+  "@astryx.diffViewer.removed": {
+    "defaultMessage": "⟦Řéɱóṽéð⟧"
+  },
+  "@astryx.diffViewer.lineNumberButton": {
+    "defaultMessage": "⟦{side, select, old {Original line {line, number}} other {Changed line {line, number}}}⟧"
+  },
+  "@astryx.diffViewer.columnOldLine": {
+    "defaultMessage": "⟦Óříĝíñàł łíñé ñúɱƀéř⟧"
+  },
+  "@astryx.diffViewer.columnNewLine": {
+    "defaultMessage": "⟦Çĥàñĝéð łíñé ñúɱƀéř⟧"
+  },
+  "@astryx.diffViewer.columnChange": {
+    "defaultMessage": "⟦Çĥàñĝé⟧"
+  },
+  "@astryx.diffViewer.columnCode": {
+    "defaultMessage": "⟦Çóðé⟧"
+  },
+  "@astryx.diffViewer.columnOldCode": {
+    "defaultMessage": "⟦Óříĝíñàł çóðé⟧"
+  },
+  "@astryx.diffViewer.columnNewCode": {
+    "defaultMessage": "⟦Çĥàñĝéð çóðé⟧"
+  },
+  "@astryx.diffViewer.binary": {
+    "defaultMessage": "⟦Ɓíñàřý ƒíłé ñóţ šĥóŵñ⟧"
+  },
+  "@astryx.diffViewer.noChanges": {
+    "defaultMessage": "⟦Ñó çóñţéñţ çĥàñĝéš⟧"
+  },
+  "@astryx.diffViewer.largeChange": {
+    "defaultMessage": "⟦Łàřĝé çĥàñĝé: {count, plural, one {# line} other {# lines}}⟧"
+  },
+  "@astryx.diffViewer.showFullDiff": {
+    "defaultMessage": "⟦Šĥóŵ ƒúłł ðíƒƒ⟧"
+  },
+  "@astryx.diffViewer.hideFullDiff": {
+    "defaultMessage": "⟦Ĥíðé ƒúłł ðíƒƒ⟧"
+  },
+  "@astryx.richTextEditor.tabEscapeHint": {
+    "defaultMessage": "⟦Þřéšš Éšçàþé ţĥéñ Ţàƀ ţó ɱóṽé ƒóçúš óúţ óƒ ţĥé éðíţóř.⟧"
+  },
+  "@astryx.richTextEditor.toolbar.label": {
+    "defaultMessage": "⟦Ţéẋţ ƒóřɱàţţíñĝ⟧"
+  },
+  "@astryx.richTextEditor.toolbar.actions": {
+    "defaultMessage": "⟦Ƒóřɱàţţíñĝ àçţíóñš⟧"
+  },
+  "@astryx.richTextEditor.toolbar.undo": {
+    "defaultMessage": "⟦Úñðó⟧"
+  },
+  "@astryx.richTextEditor.toolbar.redo": {
+    "defaultMessage": "⟦Řéðó⟧"
+  },
+  "@astryx.richTextEditor.toolbar.historyDivider": {
+    "defaultMessage": "⟦Ĥíšţóřý àñð ƀłóçķ ƒóřɱàţš⟧"
+  },
+  "@astryx.richTextEditor.toolbar.blockFormat": {
+    "defaultMessage": "⟦Ɓłóçķ ƒóřɱàţ⟧"
+  },
+  "@astryx.richTextEditor.toolbar.formatDivider": {
+    "defaultMessage": "⟦Ɓłóçķ àñð íñłíñé ƒóřɱàţš⟧"
+  },
+  "@astryx.richTextEditor.toolbar.paragraph": {
+    "defaultMessage": "⟦Þàřàĝřàþĥ⟧"
+  },
+  "@astryx.richTextEditor.toolbar.heading1": {
+    "defaultMessage": "⟦Ĥéàðíñĝ 1⟧"
+  },
+  "@astryx.richTextEditor.toolbar.heading2": {
+    "defaultMessage": "⟦Ĥéàðíñĝ 2⟧"
+  },
+  "@astryx.richTextEditor.toolbar.heading3": {
+    "defaultMessage": "⟦Ĥéàðíñĝ 3⟧"
+  },
+  "@astryx.richTextEditor.toolbar.bulletedList": {
+    "defaultMessage": "⟦Ɓúłłéţéð łíšţ⟧"
+  },
+  "@astryx.richTextEditor.toolbar.numberedList": {
+    "defaultMessage": "⟦Ñúɱƀéřéð łíšţ⟧"
+  },
+  "@astryx.richTextEditor.toolbar.blockQuote": {
+    "defaultMessage": "⟦Ɓłóçķ ɋúóţé⟧"
+  },
+  "@astryx.richTextEditor.toolbar.bold": {
+    "defaultMessage": "⟦Ɓółð⟧"
+  },
+  "@astryx.richTextEditor.toolbar.italic": {
+    "defaultMessage": "⟦Íţàłíç⟧"
+  },
+  "@astryx.richTextEditor.toolbar.underline": {
+    "defaultMessage": "⟦Úñðéřłíñé⟧"
+  },
+  "@astryx.richTextEditor.toolbar.strikethrough": {
+    "defaultMessage": "⟦Šţříķéţĥřóúĝĥ⟧"
+  },
+  "@astryx.richTextEditor.toolbar.inlineCode": {
+    "defaultMessage": "⟦Íñłíñé çóðé⟧"
+  },
+  "@astryx.richTextEditor.toolbar.link": {
+    "defaultMessage": "⟦Łíñķ⟧"
+  },
+  "@astryx.richTextEditor.link.insertTitle": {
+    "defaultMessage": "⟦Íñšéřţ łíñķ⟧"
+  },
+  "@astryx.richTextEditor.link.editTitle": {
+    "defaultMessage": "⟦Éðíţ łíñķ⟧"
+  },
+  "@astryx.richTextEditor.link.url": {
+    "defaultMessage": "⟦ÚŘŁ⟧"
+  },
+  "@astryx.richTextEditor.link.urlPlaceholder": {
+    "defaultMessage": "⟦éẋàɱþłé.çóɱ⟧"
+  },
+  "@astryx.richTextEditor.link.invalidUrl": {
+    "defaultMessage": "⟦Éñţéř à ṽàłíð ĥţţþ, ĥţţþš, ɱàíłţó, óř ţéł ÚŘŁ.⟧"
+  },
+  "@astryx.richTextEditor.link.remove": {
+    "defaultMessage": "⟦Řéɱóṽé łíñķ⟧"
+  },
+  "@astryx.richTextEditor.link.cancel": {
+    "defaultMessage": "⟦Çàñçéł⟧"
+  },
+  "@astryx.richTextEditor.link.add": {
+    "defaultMessage": "⟦Àðð łíñķ⟧"
+  },
+  "@astryx.richTextEditor.link.update": {
+    "defaultMessage": "⟦Úþðàţé łíñķ⟧"
+  },
+  "@astryx.multiSelector.empty": {
+    "defaultMessage": "⟦Ñó óþţíóñš⟧"
+  },
+  "@astryx.selector.empty": {
+    "defaultMessage": "⟦Ñó óþţíóñš⟧"
+  },
+  "@astryx.slider.minimumThumb": {
+    "defaultMessage": "⟦Ṁíñíɱúɱ ṽàłúé⟧"
+  },
+  "@astryx.slider.maximumThumb": {
+    "defaultMessage": "⟦Ṁàẋíɱúɱ ṽàłúé⟧"
+  },
+  "@astryx.tabBar.badgedItem": {
+    "defaultMessage": "⟦{label}, {badge}⟧"
+  },
+  "@astryx.tabBar.more": {
+    "defaultMessage": "⟦Ṁóřé⟧"
+  },
+  "@astryx.table.loadMore": {
+    "defaultMessage": "⟦Łóàð ɱóřé⟧"
+  },
+  "@astryx.table.columnResize.resizeColumn": {
+    "defaultMessage": "⟦Řéšížé çółúɱñ {label}⟧"
+  },
+  "@astryx.table.columnResize.widthValue": {
+    "defaultMessage": "⟦{width, number} {width, plural, one {pixel} other {pixels}}⟧"
+  },
+  "@astryx.table.rowStatus.columnHeader": {
+    "defaultMessage": "⟦Řóŵ šţàţúš⟧"
+  },
+  "@astryx.table.sort.priority": {
+    "defaultMessage": "⟦Þříóříţý {rank, number} óƒ {total, number}⟧"
+  },
+  "@astryx.commandPalette.input.label": {
+    "defaultMessage": "⟦Šéàřçĥ çóɱɱàñðš⟧"
+  },
+  "@astryx.table.pagination.labelAbove": {
+    "defaultMessage": "⟦{label} (ţóþ)⟧"
+  },
+  "@astryx.table.pagination.labelBelow": {
+    "defaultMessage": "⟦{label} (ƀóţţóɱ)⟧"
+  },
+  "@astryx.timeInput.openPicker": {
+    "defaultMessage": "⟦Óþéñ {label}⟧"
+  },
+  "@astryx.spinner.loading": {
+    "defaultMessage": "⟦Łóàðíñĝ⟧"
+  },
+  "@astryx.scrollRegion.label": {
+    "defaultMessage": "⟦Çóñţéñţ⟧"
+  },
+  "@astryx.chatVirtualizer.label": {
+    "defaultMessage": "⟦Ṁéššàĝéš⟧"
+  },
+  "@astryx.chatToolCalls.status.pending": {
+    "defaultMessage": "⟦Þéñðíñĝ⟧"
+  },
+  "@astryx.chatToolCalls.status.running": {
+    "defaultMessage": "⟦Řúññíñĝ⟧"
+  },
+  "@astryx.chatToolCalls.status.complete": {
+    "defaultMessage": "⟦Çóɱþłéţé⟧"
+  },
+  "@astryx.chatToolCalls.status.error": {
+    "defaultMessage": "⟦Ƒàíłéð⟧"
+  },
+  "@astryx.chatTriggerMenu.searching": {
+    "defaultMessage": "⟦Šéàřçĥíñĝ…⟧"
+  },
+  "@astryx.codeBlock.copyFailed": {
+    "defaultMessage": "⟦Ƒàíłéð ţó çóþý ṽàłúé ţó çłíþƀóàřð.⟧"
+  },
+  "@astryx.fileInput.fileSize.bytes": {
+    "defaultMessage": "⟦{size, number, ::group-off} Ɓ⟧"
+  },
+  "@astryx.fileInput.fileSize.kilobytes": {
+    "defaultMessage": "⟦{size, number, :: .0 group-off} ĶƁ⟧"
+  },
+  "@astryx.fileInput.fileSize.megabytes": {
+    "defaultMessage": "⟦{size, number, :: .0 group-off} ṀƁ⟧"
+  },
+  "@astryx.kbd.key.alt": {
+    "defaultMessage": "⟦Àłţ⟧"
+  },
+  "@astryx.kbd.key.altShort": {
+    "defaultMessage": "⟦Àłţ⟧"
+  },
+  "@astryx.kbd.key.backspace": {
+    "defaultMessage": "⟦Ɓàçķšþàçé⟧"
+  },
+  "@astryx.kbd.key.command": {
+    "defaultMessage": "⟦Çóɱɱàñð⟧"
+  },
+  "@astryx.kbd.key.control": {
+    "defaultMessage": "⟦Çóñţřół⟧"
+  },
+  "@astryx.kbd.key.controlShort": {
+    "defaultMessage": "⟦Çţřł⟧"
+  },
+  "@astryx.kbd.key.down": {
+    "defaultMessage": "⟦Ðóŵñ àřřóŵ⟧"
+  },
+  "@astryx.kbd.key.enter": {
+    "defaultMessage": "⟦Éñţéř⟧"
+  },
+  "@astryx.kbd.key.escape": {
+    "defaultMessage": "⟦Éšçàþé⟧"
+  },
+  "@astryx.kbd.key.escapeShort": {
+    "defaultMessage": "⟦Éšç⟧"
+  },
+  "@astryx.kbd.key.left": {
+    "defaultMessage": "⟦Łéƒţ àřřóŵ⟧"
+  },
+  "@astryx.kbd.key.plus": {
+    "defaultMessage": "⟦Þłúš⟧"
+  },
+  "@astryx.kbd.key.right": {
+    "defaultMessage": "⟦Říĝĥţ àřřóŵ⟧"
+  },
+  "@astryx.kbd.key.shift": {
+    "defaultMessage": "⟦Šĥíƒţ⟧"
+  },
+  "@astryx.kbd.key.shiftShort": {
+    "defaultMessage": "⟦Šĥíƒţ⟧"
+  },
+  "@astryx.kbd.key.tab": {
+    "defaultMessage": "⟦Ţàƀ⟧"
+  },
+  "@astryx.kbd.key.up": {
+    "defaultMessage": "⟦Úþ àřřóŵ⟧"
+  },
+  "@astryx.kbd.key.windowsShort": {
+    "defaultMessage": "⟦Ŵíñ⟧"
+  },
+  "@astryx.kbd.shortcut": {
+    "defaultMessage": "⟦{shortcut} + {key}⟧"
+  },
+  "@astryx.numberInput.invalidNumber": {
+    "defaultMessage": "⟦Íñṽàłíð ñúɱƀéř⟧"
+  },
+  "@astryx.tableRowExpansion.collapseRowNamed": {
+    "defaultMessage": "⟦Çółłàþšé {label}⟧"
+  },
+  "@astryx.tableRowExpansion.expandRowNamed": {
+    "defaultMessage": "⟦Éẋþàñð {label}⟧"
+  },
+  "@astryx.tableRowExpansion.columnHeader": {
+    "defaultMessage": "⟦Řóŵ éẋþàñšíóñ⟧"
+  },
+  "@astryx.switch.loading": {
+    "defaultMessage": "⟦Łóàðíñĝ⟧"
+  },
+  "@astryx.tableTree.collapseRowNamed": {
+    "defaultMessage": "⟦Çółłàþšé {label}⟧"
+  },
+  "@astryx.tableTree.expandRowNamed": {
+    "defaultMessage": "⟦Éẋþàñð {label}⟧"
+  },
+  "@astryx.textArea.counter": {
+    "defaultMessage": "⟦{count, number}/{limit, number}⟧"
+  },
+  "@astryx.inputClearButton.tooltip": {
+    "defaultMessage": "⟦Çłéàř⟧"
+  },
+  "@astryx.timestamp.copyFailed": {
+    "defaultMessage": "⟦Ƒàíłéð ţó çóþý ṽàłúé ţó çłíþƀóàřð.⟧"
+  },
+  "@astryx.multiSelector.createOption": {
+    "defaultMessage": "⟦Çřéàţé \"{query}\"⟧"
+  },
+  "@astryx.multiSelector.optionCreated": {
+    "defaultMessage": "⟦{label} çřéàţéð⟧"
+  },
+  "@astryx.tokenizer.done": {
+    "defaultMessage": "⟦Ðóñé⟧"
+  },
+  "@astryx.transferList.selectedLabel": {
+    "defaultMessage": "⟦Šéłéçţéð⟧"
+  },
+  "@astryx.transferList.availableLabel": {
+    "defaultMessage": "⟦Àṽàíłàƀłé⟧"
+  },
+  "@astryx.transferList.ungroupedLabel": {
+    "defaultMessage": "⟦Óţĥéř⟧"
+  },
+  "@astryx.transferList.searchPlaceholder": {
+    "defaultMessage": "⟦Šéàřçĥ…⟧"
+  },
+  "@astryx.transferList.searchLabel": {
+    "defaultMessage": "⟦Šéàřçĥ {label}⟧"
+  },
+  "@astryx.transferList.selectedEmpty": {
+    "defaultMessage": "⟦Ñó šéłéçţéð óþţíóñš⟧"
+  },
+  "@astryx.transferList.availableEmpty": {
+    "defaultMessage": "⟦Ñó àṽàíłàƀłé óþţíóñš⟧"
+  },
+  "@astryx.transferList.noResults": {
+    "defaultMessage": "⟦Ñó řéšúłţš⟧"
+  },
+  "@astryx.transferList.clear": {
+    "defaultMessage": "⟦Çłéàř⟧"
+  },
+  "@astryx.transferList.addAll": {
+    "defaultMessage": "⟦Àðð àłł⟧"
+  },
+  "@astryx.transferList.addOption": {
+    "defaultMessage": "⟦Àðð {label}⟧"
+  },
+  "@astryx.transferList.removeOption": {
+    "defaultMessage": "⟦Řéɱóṽé {label}⟧"
+  },
+  "@astryx.transferList.reorderOption": {
+    "defaultMessage": "⟦Řéóřðéř {label}⟧"
+  },
+  "@astryx.transferList.transferDisabled": {
+    "defaultMessage": "⟦{label} çàññóţ ƀé ɱóṽéð⟧"
+  },
+  "@astryx.transferList.reorderDisabled": {
+    "defaultMessage": "⟦{label} çàññóţ ƀé řéóřðéřéð⟧"
+  },
+  "@astryx.transferList.reorderInstructions": {
+    "defaultMessage": "⟦Þřéšš Šþàçé óř Éñţéř ţó þíçķ úþ àñ íţéɱ. Úšé Àřřóŵ Úþ, Àřřóŵ Ðóŵñ, Ĥóɱé, óř Éñð ţó ɱóṽé íţ. Þřéšš Šþàçé óř Éñţéř ţó ðřóþ, óř Éšçàþé ţó çàñçéł.⟧"
+  },
+  "@astryx.transferList.announceAdded": {
+    "defaultMessage": "⟦{label} àððéð. {count, number} {count, plural, one {item} other {items}} šéłéçţéð.⟧"
+  },
+  "@astryx.transferList.announceRemoved": {
+    "defaultMessage": "⟦{label} řéɱóṽéð. {count, number} {count, plural, one {item} other {items}} šéłéçţéð.⟧"
+  },
+  "@astryx.transferList.announceBulkAdded": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {item} other {items}} àððéð.⟧"
+  },
+  "@astryx.transferList.announceBulkRemoved": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {item} other {items}} řéɱóṽéð.⟧"
+  },
+  "@astryx.transferList.announceGrabbed": {
+    "defaultMessage": "⟦{label} þíçķéð úþ, þóšíţíóñ {position, number} óƒ {total, number}. Úšé àřřóŵ ķéýš ţó ɱóṽé, Šþàçé óř Éñţéř ţó ðřóþ, óř Éšçàþé ţó çàñçéł.⟧"
+  },
+  "@astryx.transferList.announceMoveCancelled": {
+    "defaultMessage": "⟦{label} ɱóṽé çàñçéłłéð.⟧"
+  },
+  "@astryx.transferList.announceDropped": {
+    "defaultMessage": "⟦{label} ðřóþþéð àţ þóšíţíóñ {position, number} óƒ {total, number}.⟧"
+  },
+  "@astryx.transferList.announceReturned": {
+    "defaultMessage": "⟦{label} řéţúřñéð ţó þóšíţíóñ {position, number}.⟧"
+  },
+  "@astryx.transferList.announceMovedToPosition": {
+    "defaultMessage": "⟦{label}, þóšíţíóñ {position, number} óƒ {total, number}.⟧"
+  },
+  "@astryx.transferList.announceSearchResults": {
+    "defaultMessage": "⟦{count, number} {count, plural, one {item} other {items}} ƒóúñð.⟧"
+  },
+  "@astryx.transferListSelector.apply": {
+    "defaultMessage": "⟦Àþþłý⟧"
+  },
+  "@astryx.transferListSelector.cancel": {
+    "defaultMessage": "⟦Çàñçéł⟧"
+  },
+  "@astryx.transferListSelector.triggerLabel": {
+    "defaultMessage": "⟦{count, number} šéłéçţéð⟧"
+  },
+  "@astryx.emojiPicker.label": {
+    "defaultMessage": "⟦Éɱóĵí⟧"
+  },
+  "@astryx.emojiPicker.searchLabel": {
+    "defaultMessage": "⟦Šéàřçĥ éɱóĵí⟧"
+  },
+  "@astryx.emojiPicker.frequentlyUsed": {
+    "defaultMessage": "⟦Ƒřéɋúéñţłý úšéð⟧"
+  },
+  "@astryx.emojiPicker.searchResults": {
+    "defaultMessage": "⟦Šéàřçĥ řéšúłţš⟧"
+  },
+  "@astryx.emojiPicker.noResults": {
+    "defaultMessage": "⟦Ñó éɱóĵí ɱàţçĥ “{query}”⟧"
+  },
+  "@astryx.emojiPicker.loading": {
+    "defaultMessage": "⟦Łóàðíñĝ éɱóĵí⟧"
+  },
+  "@astryx.emojiPicker.loadFailed": {
+    "defaultMessage": "⟦Ṁóřé éɱóĵí çóúłðñ'ţ ƀé łóàðéð.⟧"
+  },
+  "@astryx.emojiPicker.groupSmileysEmotion": {
+    "defaultMessage": "⟦Šɱíłéýš & éɱóţíóñ⟧"
+  },
+  "@astryx.emojiPicker.groupPeopleBody": {
+    "defaultMessage": "⟦Þéóþłé & ƀóðý⟧"
+  },
+  "@astryx.emojiPicker.groupAnimalsNature": {
+    "defaultMessage": "⟦Àñíɱàłš & ñàţúřé⟧"
+  },
+  "@astryx.emojiPicker.groupFoodDrink": {
+    "defaultMessage": "⟦Ƒóóð & ðříñķ⟧"
+  },
+  "@astryx.emojiPicker.groupTravelPlaces": {
+    "defaultMessage": "⟦Ţřàṽéł & þłàçéš⟧"
+  },
+  "@astryx.emojiPicker.groupActivities": {
+    "defaultMessage": "⟦Àçţíṽíţíéš⟧"
+  },
+  "@astryx.emojiPicker.groupObjects": {
+    "defaultMessage": "⟦Óƀĵéçţš⟧"
+  },
+  "@astryx.emojiPicker.groupSymbols": {
+    "defaultMessage": "⟦Šýɱƀółš⟧"
+  },
+  "@astryx.emojiPicker.groupFlags": {
+    "defaultMessage": "⟦Ƒłàĝš⟧"
+  },
+  "@astryx.comments.retry": {
+    "defaultMessage": "⟦Řéţřý⟧"
+  },
+  "@astryx.commentComposer.placeholder": {
+    "defaultMessage": "⟦Ŵříţé à çóɱɱéñţ…⟧"
+  },
+  "@astryx.commentComposer.noAgents": {
+    "defaultMessage": "⟦Ñó àĝéñţš⟧"
+  },
+  "@astryx.commentComposer.agents": {
+    "defaultMessage": "⟦Àĝéñţš⟧"
+  },
+  "@astryx.commentComposer.uploadFailed": {
+    "defaultMessage": "⟦Íɱàĝéš çóúłðñ'ţ ƀé àððéð⟧"
+  },
+  "@astryx.commentComposer.imagesOnly": {
+    "defaultMessage": "⟦Óñłý íɱàĝé ƒíłéš çàñ ƀé àððéð⟧"
+  },
+  "@astryx.commentComposer.chooseImages": {
+    "defaultMessage": "⟦Çĥóóšé íɱàĝéš⟧"
+  },
+  "@astryx.commentComposer.imageAlt": {
+    "defaultMessage": "⟦Íɱàĝé àţţàçĥɱéñţ⟧"
+  },
+  "@astryx.commentComposer.removeQuote": {
+    "defaultMessage": "⟦Řéɱóṽé ɋúóţéð ţéẋţ⟧"
+  },
+  "@astryx.commentComposer.attachImages": {
+    "defaultMessage": "⟦Àţţàçĥ íɱàĝéš⟧"
+  },
+  "@astryx.commentComposer.addEmoji": {
+    "defaultMessage": "⟦Àðð éɱóĵí⟧"
+  },
+  "@astryx.commentComposer.cancel": {
+    "defaultMessage": "⟦Çàñçéł⟧"
+  },
+  "@astryx.comments.actionsLabel": {
+    "defaultMessage": "⟦Àçţíóñš ƒóř {name}'š çóɱɱéñţ⟧"
+  },
+  "@astryx.comments.addReaction": {
+    "defaultMessage": "⟦Àðð řéàçţíóñ⟧"
+  },
+  "@astryx.comments.agentBadge": {
+    "defaultMessage": "⟦Àĝéñţ⟧"
+  },
+  "@astryx.comments.agentLogo": {
+    "defaultMessage": "⟦{name} łóĝó⟧"
+  },
+  "@astryx.comments.chooseReaction": {
+    "defaultMessage": "⟦Çĥóóšé à řéàçţíóñ⟧"
+  },
+  "@astryx.comments.copyLink": {
+    "defaultMessage": "⟦Çóþý çóɱɱéñţ łíñķ⟧"
+  },
+  "@astryx.comments.currentVersion": {
+    "defaultMessage": "⟦Çúřřéñţ ṽéřšíóñ⟧"
+  },
+  "@astryx.comments.delete": {
+    "defaultMessage": "⟦Ðéłéţé⟧"
+  },
+  "@astryx.comments.deleteDescription": {
+    "defaultMessage": "⟦Ðéłéţé {name}'š çóɱɱéñţ? Ţĥíš àçţíóñ çàññóţ ƀé úñðóñé.⟧"
+  },
+  "@astryx.comments.deleteFailed": {
+    "defaultMessage": "⟦Ţĥíš çóɱɱéñţ çóúłðñ'ţ ƀé ðéłéţéð.⟧"
+  },
+  "@astryx.comments.deleteFailedRetry": {
+    "defaultMessage": "⟦Ţĥíš çóɱɱéñţ çóúłðñ'ţ ƀé ðéłéţéð. Ţřý àĝàíñ.⟧"
+  },
+  "@astryx.comments.deleteTitle": {
+    "defaultMessage": "⟦Ðéłéţé çóɱɱéñţ?⟧"
+  },
+  "@astryx.comments.edit": {
+    "defaultMessage": "⟦Éðíţ⟧"
+  },
+  "@astryx.comments.editFailed": {
+    "defaultMessage": "⟦Ýóúř éðíţ çóúłðñ'ţ ƀé šàṽéð.⟧"
+  },
+  "@astryx.comments.editPlaceholder": {
+    "defaultMessage": "⟦Éðíţ çóɱɱéñţ⟧"
+  },
+  "@astryx.comments.edited": {
+    "defaultMessage": "⟦Éðíţéð⟧"
+  },
+  "@astryx.comments.editingContext": {
+    "defaultMessage": "⟦Éðíţíñĝ çóɱɱéñţ⟧"
+  },
+  "@astryx.comments.hideReplies": {
+    "defaultMessage": "⟦Ĥíðé řéþłíéš⟧"
+  },
+  "@astryx.comments.historyEmptyDescription": {
+    "defaultMessage": "⟦Ţĥíš çóɱɱéñţ ĥàš ñó éàřłíéř ṽéřšíóñš.⟧"
+  },
+  "@astryx.comments.historyEmptyTitle": {
+    "defaultMessage": "⟦Ñó éðíţ ĥíšţóřý⟧"
+  },
+  "@astryx.comments.historyFailed": {
+    "defaultMessage": "⟦Éðíţ ĥíšţóřý çóúłðñ'ţ łóàð⟧"
+  },
+  "@astryx.comments.historyLoadFailed": {
+    "defaultMessage": "⟦Ţĥé çóɱɱéñţ'š éðíţ ĥíšţóřý çóúłðñ'ţ ƀé łóàðéð. Ţřý àĝàíñ.⟧"
+  },
+  "@astryx.comments.historyLoading": {
+    "defaultMessage": "⟦Łóàðíñĝ éðíţ ĥíšţóřý⟧"
+  },
+  "@astryx.comments.historySubtitle": {
+    "defaultMessage": "⟦Çóɱɱéñţ ƀý {name}⟧"
+  },
+  "@astryx.comments.historyTitle": {
+    "defaultMessage": "⟦Éðíţ ĥíšţóřý⟧"
+  },
+  "@astryx.comments.linkCopyFailed": {
+    "defaultMessage": "⟦Ƒàíłéð ţó çóþý ṽàłúé ţó çłíþƀóàřð.⟧"
+  },
+  "@astryx.comments.linkCopied": {
+    "defaultMessage": "⟦Çóɱɱéñţ łíñķ çóþíéð⟧"
+  },
+  "@astryx.comments.otherReactors": {
+    "defaultMessage": "⟦{count, plural, one {# other} other {# others}}⟧"
+  },
+  "@astryx.comments.outdated": {
+    "defaultMessage": "⟦Óúţðàţéð⟧"
+  },
+  "@astryx.comments.reactionCelebrate": {
+    "defaultMessage": "⟦Çéłéƀřàţé⟧"
+  },
+  "@astryx.comments.reactionCount": {
+    "defaultMessage": "⟦{reaction}: {count, number}⟧"
+  },
+  "@astryx.comments.reactionFailed": {
+    "defaultMessage": "⟦Ýóúř řéàçţíóñ çóúłðñ'ţ ƀé šàṽéð.⟧"
+  },
+  "@astryx.comments.reactionLaugh": {
+    "defaultMessage": "⟦Ĥàĥà⟧"
+  },
+  "@astryx.comments.reactionLike": {
+    "defaultMessage": "⟦Łíķé⟧"
+  },
+  "@astryx.comments.reactionLove": {
+    "defaultMessage": "⟦Łóṽé⟧"
+  },
+  "@astryx.comments.reactionSad": {
+    "defaultMessage": "⟦Šàð⟧"
+  },
+  "@astryx.comments.reactionWow": {
+    "defaultMessage": "⟦Ŵóŵ⟧"
+  },
+  "@astryx.comments.reopen": {
+    "defaultMessage": "⟦Řéóþéñ⟧"
+  },
+  "@astryx.comments.reopenFailed": {
+    "defaultMessage": "⟦Ţĥíš ţĥřéàð çóúłðñ'ţ ƀé řéóþéñéð.⟧"
+  },
+  "@astryx.comments.reply": {
+    "defaultMessage": "⟦Řéþłý⟧"
+  },
+  "@astryx.comments.replyFailed": {
+    "defaultMessage": "⟦Ýóúř řéþłý çóúłðñ'ţ ƀé þóšţéð.⟧"
+  },
+  "@astryx.comments.replyPlaceholder": {
+    "defaultMessage": "⟦Řéþłý ţó {name}…⟧"
+  },
+  "@astryx.comments.replyingContext": {
+    "defaultMessage": "⟦Řéþłýíñĝ ţó {name}⟧"
+  },
+  "@astryx.comments.resolve": {
+    "defaultMessage": "⟦Ṁàřķ àš řéšółṽéð⟧"
+  },
+  "@astryx.comments.resolveFailed": {
+    "defaultMessage": "⟦Ţĥíš ţĥřéàð çóúłðñ'ţ ƀé řéšółṽéð.⟧"
+  },
+  "@astryx.comments.resolved": {
+    "defaultMessage": "⟦Řéšółṽéð⟧"
+  },
+  "@astryx.comments.resolvedBy": {
+    "defaultMessage": "⟦Řéšółṽéð ƀý {name}⟧"
+  },
+  "@astryx.comments.errorAnnouncement": {
+    "defaultMessage": "⟦{title} {description}⟧"
+  },
+  "@astryx.comments.retryFailed": {
+    "defaultMessage": "⟦Řéţřýíñĝ ðíðñ'ţ ŵóřķ.⟧"
+  },
+  "@astryx.comments.sendFailed": {
+    "defaultMessage": "⟦Çóúłðñ'ţ šéñð ţĥíš çóɱɱéñţ.⟧"
+  },
+  "@astryx.comments.threadLabel": {
+    "defaultMessage": "⟦Ţĥřéàð ƀý {name}⟧"
+  },
+  "@astryx.comments.unread": {
+    "defaultMessage": "⟦Ñéŵ⟧"
+  },
+  "@astryx.comments.unsavedDraft": {
+    "defaultMessage": "⟦Úñšàṽéð ðřàƒţ. Ðíšɱíšš àĝàíñ ţó ðíšçàřð íţ.⟧"
+  },
+  "@astryx.comments.versionAuthor": {
+    "defaultMessage": "⟦ƀý {name}⟧"
+  },
+  "@astryx.comments.viewHistory": {
+    "defaultMessage": "⟦Ṽíéŵ éðíţ ĥíšţóřý⟧"
+  },
+  "@astryx.comments.viewReplies": {
+    "defaultMessage": "⟦Ṽíéŵ {count, plural, one {# reply} other {# replies}}⟧"
+  },
+  "@astryx.comments.commentsLabel": {
+    "defaultMessage": "⟦Ţĥřéàðš íñ {label}⟧"
+  },
+  "@astryx.comments.emptyDescription": {
+    "defaultMessage": "⟦Šţàřţ ţĥé ðíšçúššíóñ ŵíţĥ à çóɱɱéñţ.⟧"
+  },
+  "@astryx.comments.emptyReadOnlyDescription": {
+    "defaultMessage": "⟦Ţĥéřé íš ñó ðíšçúššíóñ óñ ţĥíš íţéɱ.⟧"
+  },
+  "@astryx.comments.emptyTitle": {
+    "defaultMessage": "⟦Ñó çóɱɱéñţš ýéţ⟧"
+  },
+  "@astryx.comments.label": {
+    "defaultMessage": "⟦Çóɱɱéñţš⟧"
+  },
+  "@astryx.comments.loadFailed": {
+    "defaultMessage": "⟦Çóɱɱéñţš çóúłðñ'ţ łóàð⟧"
+  },
+  "@astryx.comments.loadOlder": {
+    "defaultMessage": "⟦Łóàð éàřłíéř çóɱɱéñţš⟧"
+  },
+  "@astryx.comments.loading": {
+    "defaultMessage": "⟦Łóàðíñĝ çóɱɱéñţš⟧"
+  },
+  "@astryx.comments.olderFailed": {
+    "defaultMessage": "⟦Éàřłíéř çóɱɱéñţš çóúłðñ'ţ łóàð⟧"
+  },
+  "@astryx.comments.postFailed": {
+    "defaultMessage": "⟦Ýóúř çóɱɱéñţ çóúłðñ'ţ ƀé þóšţéð.⟧"
+  },
+  "@astryx.mediaPlayer.play": {
+    "defaultMessage": "⟦Þłàý⟧"
+  },
+  "@astryx.mediaPlayer.pause": {
+    "defaultMessage": "⟦Þàúšé⟧"
+  },
+  "@astryx.mediaPlayer.replay": {
+    "defaultMessage": "⟦Řéþłàý⟧"
+  },
+  "@astryx.mediaPlayer.skipBack": {
+    "defaultMessage": "⟦Ɓàçķ {seconds, plural, one {# second} other {# seconds}}⟧"
+  },
+  "@astryx.mediaPlayer.skipForward": {
+    "defaultMessage": "⟦Ƒóřŵàřð {seconds, plural, one {# second} other {# seconds}}⟧"
+  },
+  "@astryx.mediaPlayer.mute": {
+    "defaultMessage": "⟦Ṁúţé⟧"
+  },
+  "@astryx.mediaPlayer.unmute": {
+    "defaultMessage": "⟦Úñɱúţé⟧"
+  },
+  "@astryx.mediaPlayer.volume": {
+    "defaultMessage": "⟦Ṽółúɱé⟧"
+  },
+  "@astryx.mediaPlayer.seek": {
+    "defaultMessage": "⟦Šééķ⟧"
+  },
+  "@astryx.mediaPlayer.timeValue": {
+    "defaultMessage": "⟦{current} óƒ {duration}⟧"
+  },
+  "@astryx.mediaPlayer.timeValueContext": {
+    "defaultMessage": "⟦{value}, {context}⟧"
+  },
+  "@astryx.mediaPlayer.previousTrack": {
+    "defaultMessage": "⟦Þřéṽíóúš ţřàçķ⟧"
+  },
+  "@astryx.mediaPlayer.nextTrack": {
+    "defaultMessage": "⟦Ñéẋţ ţřàçķ⟧"
+  },
+  "@astryx.mediaPlayer.live": {
+    "defaultMessage": "⟦Łíṽé⟧"
+  },
+  "@astryx.mediaPlayer.captions": {
+    "defaultMessage": "⟦Çàþţíóñš⟧"
+  },
+  "@astryx.mediaPlayer.enterFullscreen": {
+    "defaultMessage": "⟦Ƒúłł šçřééñ⟧"
+  },
+  "@astryx.mediaPlayer.exitFullscreen": {
+    "defaultMessage": "⟦Éẋíţ ƒúłł šçřééñ⟧"
+  },
+  "@astryx.mediaPlayer.playbackSpeed": {
+    "defaultMessage": "⟦Þłàýƀàçķ šþééð⟧"
+  },
+  "@astryx.mediaPlayer.playbackSpeedValue": {
+    "defaultMessage": "⟦Þłàýƀàçķ šþééð, {rate}×⟧"
+  },
+  "@astryx.mediaPlayer.playbackRate": {
+    "defaultMessage": "⟦{rate}×⟧"
+  },
+  "@astryx.mediaPlayer.error": {
+    "defaultMessage": "⟦Ţĥíš ɱéðíà çàñ'ţ ƀé þłàýéð.⟧"
+  },
+  "@astryx.mediaPlayer.retry": {
+    "defaultMessage": "⟦Ţřý àĝàíñ⟧"
+  },
+  "@astryx.mediaPlayer.announceMuted": {
+    "defaultMessage": "⟦Ṁúţéð⟧"
+  },
+  "@astryx.mediaPlayer.announceUnmuted": {
+    "defaultMessage": "⟦Úñɱúţéð⟧"
+  },
+  "@astryx.mediaPlayer.announceCaptionsOn": {
+    "defaultMessage": "⟦Çàþţíóñš óñ⟧"
+  },
+  "@astryx.mediaPlayer.announceCaptionsOff": {
+    "defaultMessage": "⟦Çàþţíóñš óƒƒ⟧"
+  },
+  "@astryx.mediaPlayer.announceVolume": {
+    "defaultMessage": "⟦Ṽółúɱé {percent}⟧"
+  },
+  "@astryx.mediaPlayer.announceSpeed": {
+    "defaultMessage": "⟦Šþééð {rate}×⟧"
+  },
+  "@astryx.navigationStack.back": {
+    "defaultMessage": "⟦Ɓàçķ⟧"
+  },
+  "@astryx.searchField.cancel": {
+    "defaultMessage": "⟦Çàñçéł⟧"
   }
 }

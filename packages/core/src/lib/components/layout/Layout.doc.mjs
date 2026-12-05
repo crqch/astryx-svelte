@@ -18,13 +18,16 @@ export default {
 				visualProps: ['height']
 			},
 			{
-				className: 'astryx-layout-content'
+				className: 'astryx-layout-content',
+				visualProps: ['container']
 			},
 			{
-				className: 'astryx-layout-footer'
+				className: 'astryx-layout-footer',
+				visualProps: ['container']
 			},
 			{
-				className: 'astryx-layout-header'
+				className: 'astryx-layout-header',
+				visualProps: ['container']
 			},
 			{
 				className: 'astryx-layout-panel'
@@ -141,7 +144,7 @@ export default {
 		},
 		{
 			name: 'padding',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description:
 				"Padding at the layout's outer edges using the spacing scale. Applies to this Layout's own header, footer, panels, and content. A nested Layout does not inherit it: without `padding`, its regions use the enclosing Card, Section, or Dialog padding, or the default inset (spacing 4). That keeps a page Layout inside AppShell inset even though AppShell's own regions are full bleed."
 		},

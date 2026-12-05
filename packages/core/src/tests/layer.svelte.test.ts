@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import {
 	getPositionTryFallbacks,
-	type LayerAlignment,
 	type LayerPlacement
 } from '$lib/components/layer/use-layer.svelte.js';
 import ContextHarness from './fixtures/layer-context-harness.svelte';
@@ -55,8 +54,6 @@ import RelocatingHarness from './fixtures/layer-relocating-harness.svelte';
  * the pattern the hook suites already use for a hook that returns callables.
  */
 
-const FLIPS = 'flip-block, flip-inline, flip-block flip-inline';
-
 function styleOf(el: Element | null): string {
 	return el?.getAttribute('style') ?? '';
 }
@@ -100,89 +97,59 @@ async function openAndGetStyle(props: Record<string, unknown> = {}): Promise<str
 	return styleOf(await openContext(props));
 }
 
-describe('getPositionTryFallbacks (issue #3671)', () => {
-	it('appends inline span fallbacks for centered above/below layers so inline overflow can resolve (flip-inline is a no-op on center)', () => {
-		expect(getPositionTryFallbacks('above', 'center')).toBe(
-			`${FLIPS}, top span-left, top span-right, bottom span-left, bottom span-right`
-		);
-		expect(getPositionTryFallbacks('below', 'center')).toBe(
-			`${FLIPS}, bottom span-left, bottom span-right, top span-left, top span-right`
-		);
-	});
-
-	it('appends block span fallbacks for centered start/end layers so block overflow can resolve (flip-block is a no-op on center)', () => {
-		expect(getPositionTryFallbacks('start', 'center')).toBe(
-			`${FLIPS}, left span-top, left span-bottom, right span-top, right span-bottom`
-		);
-		expect(getPositionTryFallbacks('end', 'center')).toBe(
-			`${FLIPS}, right span-top, right span-bottom, left span-top, left span-bottom`
-		);
-	});
-
-	it('keeps flip-only fallbacks for non-centered alignments (flips already resolve overflow there)', () => {
-		const nonCentered: [LayerPlacement, LayerAlignment][] = [
-			['above', 'start'],
-			['above', 'end'],
-			['below', 'start'],
-			['below', 'end'],
-			['start', 'start'],
-			['start', 'end'],
-			['end', 'start'],
-			['end', 'end']
-		];
-		for (const [placement, alignment] of nonCentered) {
-			expect(getPositionTryFallbacks(placement, alignment)).toBe(FLIPS);
+describe('getPositionTryFallbacks (issue #3671, spec:AST-059 FR4)', () => {
+	it('gives every layer the flips, then the named slide on the same side and on the opposite side', () => {
+		for (const placement of ['above', 'below', 'start', 'end'] as const) {
+			expect(getPositionTryFallbacks(placement)).toBe(
+				`flip-block, flip-inline, flip-block flip-inline, --astryx-layer-slide-${placement}-same, --astryx-layer-slide-${placement}-opposite`
+			);
 		}
 	});
 
-	it('defaults to above/center when called without arguments (matches the Layer defaults)', () => {
-		expect(getPositionTryFallbacks()).toBe(getPositionTryFallbacks('above', 'center'));
-		expect(getPositionTryFallbacks(undefined, undefined)).toBe(
-			`${FLIPS}, top span-left, top span-right, bottom span-left, bottom span-right`
+	it('installs the slide rules once in the document head without position-area', async () => {
+		const screen = await render(ContextHarness, {
+			props: { placement: 'below', alignment: 'start' }
+		});
+		expect(screen.container.querySelector('style')).toBeNull();
+		const css = document.getElementById('astryx-layer-slide-rules')?.textContent ?? '';
+		expect(css).not.toContain('position-area');
+		expect(css).toMatch(
+			/@position-try --astryx-layer-slide-below-same\{inset-block-start:calc\(anchor\(outside\) - [^;]*\);[^}]*align-self:self-start;/
 		);
+		expect(css).toMatch(
+			/@position-try --astryx-layer-slide-below-opposite\{inset-block-end:calc\(anchor\(outside\) \+ [^;]*\);[^}]*align-self:self-end;/
+		);
+		expect(css).toContain('inset-inline-start:0;inset-inline-end:0;justify-self:anchor-center;');
 	});
 
-	it('produces well-formed, duplicate-free lists with flips first and axis-correct spans for every placement/alignment combo', () => {
+	it('defaults to above when called without arguments (matches the Layer defaults)', () => {
+		expect(getPositionTryFallbacks()).toBe(getPositionTryFallbacks('above'));
+		expect(getPositionTryFallbacks(undefined)).toBe(getPositionTryFallbacks('above'));
+	});
+
+	it('produces well-formed, duplicate-free lists of five options with flips first for every placement', () => {
 		const placements: LayerPlacement[] = ['above', 'below', 'start', 'end'];
-		const alignments: LayerAlignment[] = ['start', 'center', 'end'];
-		const spanPattern: Record<LayerPlacement, RegExp> = {
-			above: /^(top|bottom) span-(left|right)$/,
-			below: /^(top|bottom) span-(left|right)$/,
-			start: /^(left|right) span-(top|bottom)$/,
-			end: /^(left|right) span-(top|bottom)$/
-		};
-
 		for (const placement of placements) {
-			for (const alignment of alignments) {
-				const list = getPositionTryFallbacks(placement, alignment);
-				const items = list.split(', ');
-
-				expect(items.slice(0, 3)).toEqual(['flip-block', 'flip-inline', 'flip-block flip-inline']);
-				expect(new Set(items).size).toBe(items.length);
-				for (const item of items.slice(3)) {
-					expect(item).toMatch(spanPattern[placement]);
-				}
-				expect(items.length).toBe(alignment === 'center' ? 7 : 3);
-			}
+			const items = getPositionTryFallbacks(placement).split(', ');
+			expect(items.slice(0, 3)).toEqual(['flip-block', 'flip-inline', 'flip-block flip-inline']);
+			expect(new Set(items).size).toBe(items.length);
+			expect(items.slice(3)).toEqual([
+				`--astryx-layer-slide-${placement}-same`,
+				`--astryx-layer-slide-${placement}-opposite`
+			]);
+			expect(items.length).toBe(5);
 		}
 	});
 
-	it('updates the fallback list when placement/alignment props change on re-render', async () => {
+	it('updates the fallback list when placement props change on re-render', async () => {
 		const screen = await render(ContextHarness, {
 			props: { placement: 'above', alignment: 'center' }
 		});
 		const layerEl = popoverIn(screen.container);
-		expect(fallbacksOf(layerEl)).toContain(areaTokens('top span-left').join(' '));
-
-		await screen.rerender({ placement: 'above', alignment: 'start' });
-		expect(fallbacksOf(layerEl)).toEqual(fallbackEntries(FLIPS));
+		expect(fallbacksOf(layerEl)).toContain('--astryx-layer-slide-above-same');
 
 		await screen.rerender({ placement: 'start', alignment: 'center' });
-		expect(fallbacksOf(layerEl)).toEqual(
-			fallbackEntries(
-				`${FLIPS}, left span-top, left span-bottom, right span-top, right span-bottom`
-			)
-		);
+		expect(fallbacksOf(layerEl)).toEqual(fallbackEntries(getPositionTryFallbacks('start')));
 	});
 
 	it('does not apply anchor fallbacks in fixed mode (manual coordinates)', async () => {
@@ -193,14 +160,10 @@ describe('getPositionTryFallbacks (issue #3671)', () => {
 		expect(layerEl.style.top).toBe('20px');
 	});
 
-	it('applies span fallbacks to the rendered popover for the default (above/center) layer', async () => {
+	it('applies slide fallbacks to the rendered popover for the default (above/center) layer', async () => {
 		const screen = await render(ContextHarness);
 		const layerEl = popoverIn(screen.container);
-		expect(fallbacksOf(layerEl)).toEqual(
-			fallbackEntries(
-				`${FLIPS}, top span-left, top span-right, bottom span-left, bottom span-right`
-			)
-		);
+		expect(fallbacksOf(layerEl)).toEqual(fallbackEntries(getPositionTryFallbacks('above')));
 	});
 });
 
@@ -312,38 +275,38 @@ describe('useLayer context positioning', () => {
 	// axis against the popover's own inherited direction, and RTL mirrors with
 	// no JS. These assert the emitted string; the actual RTL geometry was
 	// verified against the full 12-cell matrix in a real browser.
-	describe('self-* position-area mapping', () => {
+	describe('anchor geometry class mapping', () => {
 		it.each([
-			// [placement, alignment, expected position-area]
-			['above', 'start', 'self-block-start span-self-inline-end'],
-			['above', 'center', 'self-block-start'],
-			['above', 'end', 'self-block-start span-self-inline-start'],
-			['below', 'start', 'self-block-end span-self-inline-end'],
-			['below', 'center', 'self-block-end'],
-			['below', 'end', 'self-block-end span-self-inline-start'],
-			['start', 'start', 'self-inline-start span-self-block-end'],
-			['start', 'center', 'self-inline-start'],
-			['start', 'end', 'self-inline-start span-self-block-start'],
-			['end', 'start', 'self-inline-end span-self-block-end'],
-			['end', 'center', 'self-inline-end'],
-			['end', 'end', 'self-inline-end span-self-block-start']
+			['above', 'start', 'sideAbove', 'alignInlineStart', 'self-end', 'self-start'],
+			['above', 'center', 'sideAbove', 'centerInline', 'self-end', 'anchor-center'],
+			['above', 'end', 'sideAbove', 'alignInlineEnd', 'self-end', 'self-end'],
+			['below', 'start', 'sideBelow', 'alignInlineStart', 'self-start', 'self-start'],
+			['below', 'center', 'sideBelow', 'centerInline', 'self-start', 'anchor-center'],
+			['below', 'end', 'sideBelow', 'alignInlineEnd', 'self-start', 'self-end'],
+			['start', 'start', 'sideStart', 'alignBlockStart', 'self-start', 'self-end'],
+			['start', 'center', 'sideStart', 'centerBlock', 'anchor-center', 'self-end'],
+			['start', 'end', 'sideStart', 'alignBlockEnd', 'self-end', 'self-end'],
+			['end', 'start', 'sideEnd', 'alignBlockStart', 'self-start', 'self-start'],
+			['end', 'center', 'sideEnd', 'centerBlock', 'anchor-center', 'self-start'],
+			['end', 'end', 'sideEnd', 'alignBlockEnd', 'self-end', 'self-start']
 		] as const)(
-			'placement=%s alignment=%s emits position-area %s',
-			async (placement, alignment, expectedArea) => {
+			'placement=%s alignment=%s emits %s + %s',
+			async (placement, alignment, sideClass, alignClass, alignSelf, justifySelf) => {
 				const layerEl = await openContext({ placement, alignment });
-				expect(areaTokens(layerEl.style.getPropertyValue('position-area'))).toEqual(
-					areaTokens(expectedArea)
-				);
-				expect(styleOf(layerEl)).not.toContain('justify-self');
+				expect(layerEl.className).toContain(`layer__styles.${sideClass}`);
+				expect(layerEl.className).toContain(`layer__styles.${alignClass}`);
+				expect(layerEl.style.alignSelf).toBe(alignSelf);
+				expect(layerEl.style.justifySelf).toBe(justifySelf);
 			}
 		);
 
-		it('emits the same string regardless of trigger direction', async () => {
+		it('emits the same alignment and classes regardless of trigger direction', async () => {
 			const first = await render(ContextHarness, {
 				props: { placement: 'below', alignment: 'start' }
 			});
 			await first.getByRole('button', { name: 'trigger', exact: true }).click();
-			const ltr = popoverIn(first.container).style.getPropertyValue('position-area');
+			const ltrLayer = popoverIn(first.container);
+			const ltrAlign = `${ltrLayer.style.alignSelf}:${ltrLayer.style.justifySelf}`;
 			await first.unmount();
 
 			const second = await render(ContextHarness, {
@@ -355,17 +318,17 @@ describe('useLayer context positioning', () => {
 				}
 			});
 			await second.getByRole('button', { name: 'trigger', exact: true }).click();
-			const rtl = popoverIn(second.container).style.getPropertyValue('position-area');
+			const rtlLayer = popoverIn(second.container);
+			const rtlAlign = `${rtlLayer.style.alignSelf}:${rtlLayer.style.justifySelf}`;
 
-			// The unique position-anchor id differs per render; the placement
-			// mapping must not.
-			expect(rtl).toBeTruthy();
-			expect(rtl).toBe(ltr);
+			expect(rtlAlign).toBe(ltrAlign);
+			expect(rtlLayer.className).toContain('layer__styles.sideBelow');
+			expect(rtlLayer.className).toContain('layer__styles.alignInlineStart');
 		});
 
 		it('keeps position-try fallbacks intact', async () => {
 			const layerEl = await openContext({ placement: 'below', alignment: 'start' });
-			expect(fallbacksOf(layerEl)).toEqual(fallbackEntries(FLIPS));
+			expect(fallbacksOf(layerEl)).toEqual(fallbackEntries(getPositionTryFallbacks('below')));
 		});
 	});
 

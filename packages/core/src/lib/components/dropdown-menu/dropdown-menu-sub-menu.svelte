@@ -113,6 +113,7 @@
 	import { hideRegionedFlyoutsIn } from './hide-open-flyouts.js';
 	import { moveRegionsTab } from './menu-region-stops.js';
 	import { portalTo } from './portal.stylex.js';
+	import { visibleText } from './visible-text.js';
 	import {
 		MENU_BOUNDARY_SELECTOR,
 		MENU_ITEM_ROLES,
@@ -208,6 +209,7 @@
 	const layerId = `${uid}-layer`;
 	const contentId = `${uid}-content`;
 	const triggerId = `${uid}-trigger`;
+	const labelId = `${uid}-label`;
 	const frameId = `${uid}-frame`;
 	// The id this level pushes onto the root's drill-in stack.
 	const viewId = `${uid}-view`;
@@ -237,6 +239,14 @@
 	const isOpen = $derived(isDrillIn ? isOnStack : isFlyoutOpen);
 
 	const stringLabel = $derived(typeof label === 'string' ? label : undefined);
+	// A node label renders in its own element, so a drilled-in view is named by
+	// the label alone, not by the whole row with its description. Its text,
+	// read when this level opens, names a nested view's Back row.
+	const hasNodeLabel = $derived(stringLabel == null && label != null);
+	const viewLabelledBy = $derived(
+		stringLabel != null ? undefined : hasNodeLabel ? labelId : triggerId
+	);
+	let nodeLabelText = $state<string | undefined>();
 	const parentLabel = $derived(menuCtx()?.menuLabel);
 	const backLabel = $derived(
 		parentLabel != null
@@ -317,6 +327,10 @@
 			return;
 		}
 		if (activeDrillIn != null) {
+			if (hasNodeLabel) {
+				const labelElement = triggerEl?.ownerDocument.getElementById(labelId);
+				nodeLabelText = labelElement != null ? visibleText(labelElement) : undefined;
+			}
 			pendingViewFocus = options?.focusFirst ? 'first' : 'container';
 			activeDrillIn.push(viewId);
 			onOpenChange?.(true);
@@ -591,7 +605,7 @@
 			menuCtx()?.closeMenu();
 		},
 		drillIn,
-		menuLabel: stringLabel
+		menuLabel: stringLabel ?? nodeLabelText
 	}));
 	// A nested level's pending hover intent dies with this level as well as the
 	// root: a hover-open that fired after this level closed would leave a flyout
@@ -632,6 +646,12 @@
 	const viewPortalTarget = $derived(surfaceHost ?? drillInHost);
 	const viewPortal = $derived(portalTo(() => viewPortalTarget));
 </script>
+
+{#snippet nodeLabel()}
+	{#if typeof label !== 'string'}
+		<span id={labelId}>{@render label()}</span>
+	{/if}
+{/snippet}
 
 {#snippet iconSlot()}
 	{#if typeof icon === 'string'}
@@ -680,7 +700,7 @@
 		role="menu"
 		tabindex={0}
 		aria-label={surface === 'view' ? stringLabel : undefined}
-		aria-labelledby={surface === 'view' ? (stringLabel == null ? triggerId : undefined) : triggerId}
+		aria-labelledby={surface === 'view' ? viewLabelledBy : triggerId}
 		onkeydown={handleContentKeyDown}
 		onfocus={handleMenuFocus}
 		onblur={handleMenuBlur}
@@ -738,7 +758,7 @@
 		role="menu"
 		tabindex={-1}
 		aria-label={stringLabel}
-		aria-labelledby={stringLabel == null ? triggerId : undefined}
+		aria-labelledby={viewLabelledBy}
 		hidden={!isTopView}
 		inert={!isTopView}
 		onkeydown={handleContentKeyDown}
@@ -759,7 +779,7 @@
 		role="dialog"
 		aria-modal="true"
 		aria-label={stringLabel}
-		aria-labelledby={stringLabel == null ? triggerId : undefined}
+		aria-labelledby={viewLabelledBy}
 		data-astryx-submenu-regions="view"
 		hidden={!isTopView}
 		inert={!isTopView}
@@ -784,7 +804,7 @@
 	onmouseleave={menuHover.triggerProps.onmouseleave}
 	onpointermove={handlePointerMove}
 	startContent={icon != null ? iconSlot : undefined}
-	{label}
+	label={hasNodeLabel ? nodeLabel : label}
 	{description}
 	endContent={endAffordance}
 	onclick={handleTriggerClick}

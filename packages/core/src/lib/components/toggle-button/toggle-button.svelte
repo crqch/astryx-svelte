@@ -126,7 +126,12 @@
 	// Show label content unless it's an icon-only button with no explicit children.
 	const hasLabelContent = $derived(children != null || !isIconOnly);
 
-	const theme = $derived(themeProps('toggle-button', { isPressed: isPressed ? 'true' : 'false' }));
+	const theme = $derived(
+		themeProps('toggle-button', {
+			isPressed: isPressed ? 'true' : 'false',
+			grouped: groupValue != null ? 'grouped' : null
+		})
+	);
 	const wrapperAttrs = toggleButtonWrapperAttrs();
 	const labelLineAttrs = $derived(toggleButtonLabelAttrs(isPressed));
 	const widthReservationAttrs = toggleButtonWidthReservationAttrs();

@@ -38,8 +38,16 @@ const state = sharedState('layer/gesture-counter/state', 1, () => ({
 		gesture: number;
 	} | null,
 	isListening: false,
+	// The other documents (a frame, a pop-out window) whose presses count.
+	listenedDocuments: new WeakSet<Document>(),
 	unsubscribePress: null as (() => void) | null
 }));
+
+function ensureFields(): void {
+	if (state.listenedDocuments === undefined) {
+		state.listenedDocuments = new WeakSet();
+	}
+}
 
 function advance(): void {
 	state.gesture += 1;
@@ -81,18 +89,37 @@ function markClicked(): void {
 }
 
 function listen(): void {
+	ensureFields();
 	if (state.isListening || typeof document === 'undefined') {
 		return;
 	}
 	state.isListening = true;
+	listenIn(document);
+}
+
+function listenIn(doc: Document): void {
 	// Capture phase: the count must advance before any handler reads it.
-	const view = document.defaultView;
+	const view = doc.defaultView;
 	if (view != null) {
 		subscribeInput(view, 'pointerdown', startPress, { first: true });
 	}
-	document.addEventListener('keydown', advance, true);
+	doc.addEventListener('keydown', advance, true);
 	// Capture phase observes the click even when a consumer stops propagation.
-	document.addEventListener('click', markClicked, true);
+	doc.addEventListener('click', markClicked, true);
+}
+
+/**
+ * Counts the presses and keystrokes in `doc` too, from now on. A control in
+ * another document (a frame, a pop-out window) calls it before its first
+ * press. Calling it again, or for the page's own document, does nothing more.
+ */
+export function listenForGestures(doc: Document | null | undefined): void {
+	listen();
+	if (doc == null || doc === document || state.listenedDocuments.has(doc)) {
+		return;
+	}
+	state.listenedDocuments.add(doc);
+	listenIn(doc);
 }
 
 /**
@@ -256,4 +283,83 @@ export function claimContextMenuPress(layer: HTMLElement): void {
 	if (state.contextMenuGesture === state.gesture) {
 		claimPress(layer);
 	}
+}
+
+/**
+ * Pointer types whose *press* is a tap rather than a click.
+ *
+ * A pen belongs here but not in the arrival path: in detection range it hovers
+ * — firing `pointerenter`/`pointermove` with no contact, exactly as a mouse
+ * does, on a device where `(hover: hover)` matches — and only becomes a tap
+ * once it lands. See `handlePointerEnter` in use-touch-trigger.
+ */
+export const TOUCH_POINTER_TYPES = new Set(['touch', 'pen']);
+
+/** Waits for the tap that a touch or pen press may become. Internal. */
+export interface TapRecognizer {
+	/**
+	 * Call on every press. A touch or pen press on `trigger` waits for its tap:
+	 * the press's own `click`. A touch the browser takes for a scroll or a
+	 * pinch (`pointercancel`) is no tap, and a new press replaces one still
+	 * waiting. Returns whether the press is touch or pen.
+	 */
+	press(event: PointerEvent, trigger: Element | null, onTap: (tapEvent: Event) => void): boolean;
+	/** Stops waiting for a press still waiting for its tap. */
+	forget(): void;
+	/**
+	 * Whether a touch or pen press still waits for its tap, with no key press
+	 * or new press since. A focus at that time is the press's own focus.
+	 */
+	isTouchPressCurrent(): boolean;
+}
+
+/** One tap recognizer for a trigger, released on unmount. Internal. */
+export function useTapRecognizer(): TapRecognizer {
+	const recognizer = createTapRecognizer();
+	$effect(() => () => recognizer.forget());
+	return recognizer;
+}
+
+function createTapRecognizer(): TapRecognizer {
+	let stopWaiting: (() => void) | null = null;
+	let waitingGesture: number | null = null;
+	const forget = () => {
+		stopWaiting?.();
+		stopWaiting = null;
+	};
+	return {
+		press(event, trigger, onTap) {
+			forget();
+			if (!TOUCH_POINTER_TYPES.has(event.pointerType)) {
+				return false;
+			}
+			if (trigger == null) {
+				return true;
+			}
+			// The tap must belong to this press. A key press or a new pointer press
+			// advances the gesture, so a keyboard activation that later fires
+			// `click` on the trigger (Enter on a button) is not mistaken for it.
+			const gesture = currentGesture();
+			waitingGesture = gesture;
+			const stop = () => {
+				trigger.removeEventListener('click', handleTap);
+				trigger.removeEventListener('pointercancel', stop);
+				if (stopWaiting === stop) {
+					stopWaiting = null;
+				}
+			};
+			const handleTap = (tapEvent: Event) => {
+				stop();
+				if (currentGesture() === gesture) {
+					onTap(tapEvent);
+				}
+			};
+			trigger.addEventListener('click', handleTap);
+			trigger.addEventListener('pointercancel', stop);
+			stopWaiting = stop;
+			return true;
+		},
+		forget,
+		isTouchPressCurrent: () => stopWaiting != null && waitingGesture === currentGesture()
+	};
 }

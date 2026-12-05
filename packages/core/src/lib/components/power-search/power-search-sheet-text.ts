@@ -50,30 +50,49 @@ export interface SheetChoiceOption {
 	label: string;
 }
 
-/** The relative-date choices a value step renders, in the popover's order. */
+const RELATIVE_DATE_UNITS = [
+	{
+		unit: 'day',
+		amounts: [1, 3, 7, 14, 30],
+		ago: '@astryx.powersearch.sheet.relativeDaysAgo',
+		fromNow: '@astryx.powersearch.sheet.relativeDaysFromNow'
+	},
+	{
+		unit: 'week',
+		amounts: [1, 2, 4],
+		ago: '@astryx.powersearch.sheet.relativeWeeksAgo',
+		fromNow: '@astryx.powersearch.sheet.relativeWeeksFromNow'
+	},
+	{
+		unit: 'month',
+		amounts: [1, 3, 6, 12],
+		ago: '@astryx.powersearch.sheet.relativeMonthsAgo',
+		fromNow: '@astryx.powersearch.sheet.relativeMonthsFromNow'
+	}
+] as const;
+
+/**
+ * The relative-date choices an operator offers, in display order. Shared by
+ * the popover's Selector and the sheet presentation's rows so both list the
+ * same values. The labels are the catalog's ICU plural messages.
+ */
 export function buildSheetRelativeDateOptions(
-	operatorValue: DateRelativeOperatorValue
+	operatorValue: DateRelativeOperatorValue,
+	t: TranslatorFn
 ): SheetChoiceOption[] {
 	const result: SheetChoiceOption[] = [];
-	const units = [
-		{ unit: 'day', plural: 'days' },
-		{ unit: 'week', plural: 'weeks' },
-		{ unit: 'month', plural: 'months' }
-	];
-	for (const { unit, plural } of units) {
-		const amounts =
-			unit === 'day' ? [1, 3, 7, 14, 30] : unit === 'week' ? [1, 2, 4] : [1, 3, 6, 12];
+	for (const { unit, amounts, ago, fromNow } of RELATIVE_DATE_UNITS) {
 		for (const amount of amounts) {
 			if (operatorValue.isPastAllowed !== false) {
 				result.push({
 					value: `${amount}${unit[0]}_ago`,
-					label: `${amount} ${amount === 1 ? unit : plural} ago`
+					label: t(ago, { count: amount })
 				});
 			}
 			if (operatorValue.isFutureAllowed !== false) {
 				result.push({
 					value: `${amount}${unit[0]}_from_now`,
-					label: `${amount} ${amount === 1 ? unit : plural} from now`
+					label: t(fromNow, { count: amount })
 				});
 			}
 		}

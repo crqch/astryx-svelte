@@ -355,7 +355,9 @@ describe('TextInput', () => {
 			const screen = await render(TextInput, {
 				props: { label: 'Email', value: '', onChange: noop, status: { type: 'error' } }
 			});
-			expect(screen.getByText(/invalid/i).query()).toBeNull();
+			// No message box renders; only the hidden fallback text describes the
+			// error.
+			expect(screen.container.querySelector('.astryx-field-status')).toBeNull();
 		});
 
 		it('sets aria-invalid when status type is error', async () => {

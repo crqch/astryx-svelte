@@ -144,7 +144,7 @@ describe('useIcon', () => {
 		vi.stubGlobal('MutationObserver', ObserverSpy);
 		const theme = defineTheme({ name: 'use-icon-observed', icons: { check: glyphs.outer } });
 
-		const screen = await render(ThemeProbe, { props: { theme, count: 4 } });
+		const screen = await render(ThemeProbe, { props: { theme, mode: 'light', count: 4 } });
 		await expect.element(screen.getByTestId('icon-3')).toHaveTextContent('outer-check');
 
 		// The root-attribute arm must stay dormant on the context path: `useIcon`

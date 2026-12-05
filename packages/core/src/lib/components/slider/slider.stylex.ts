@@ -38,6 +38,13 @@ export const THUMB_SIZE = 20;
 /** Half a thumb: the inset of the thumb's travel at each end of the track. */
 const THUMB_INSET_PX = THUMB_SIZE / 2;
 
+// How far below the control's middle a horizontal mark label starts: 4px
+// under the thumb's lower edge.
+const MARK_LABEL_OFFSET = THUMB_SIZE / 2 + 4;
+
+// The horizontal track's block size under a touch pointer (WCAG 2.5.8 AA).
+const TOUCH_TRACK_MIN_BLOCK = 24;
+
 /** The private property a thumb and the fill parts publish inline. */
 export const THUMB_PROGRESS = '--_slider-progress';
 /** The filled range's ends as progress, written inline on the fill parts. */
@@ -111,7 +118,7 @@ const styles = stylex.create({
 		// tappable area grows. Desktop (fine pointer) is unchanged.
 		minBlockSize: {
 			default: null,
-			'@media (pointer: coarse)': '24px'
+			'@media (pointer: coarse)': `${TOUCH_TRACK_MIN_BLOCK}px`
 		},
 		width: '100%',
 		cursor: {
@@ -319,6 +326,7 @@ const styles = stylex.create({
 	textValue: {
 		fontFamily: typographyVars['--font-family-body'],
 		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading'],
 		color: colorVars['--color-text-primary'],
 		whiteSpace: 'nowrap',
 		flexShrink: 0
@@ -364,6 +372,7 @@ const styles = stylex.create({
 		position: 'absolute',
 		fontFamily: typographyVars['--font-family-body'],
 		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading'],
 		color: colorVars['--color-text-secondary'],
 		whiteSpace: 'nowrap'
 	},
@@ -372,17 +381,27 @@ const styles = stylex.create({
 			default: 'translateX(-50%)',
 			':is([dir="rtl"] *)': 'translateX(50%)'
 		},
-		top: THUMB_SIZE / 2 + 4
+		top: MARK_LABEL_OFFSET
 	},
 	markLabelVertical: {
 		transform: 'translateY(50%)',
 		insetInlineStart: THUMB_SIZE / 2 + 4
+	},
+	// A horizontal mark label hangs below the middle of the control, whose
+	// size never depends on its content. The row keeps room for the part of
+	// the label's line below the control, so the content after the slider
+	// starts below the labels.
+	sliderRowMarkLabels: {
+		paddingBlockEnd: {
+			default: `calc(${MARK_LABEL_OFFSET - THUMB_SIZE / 2}px + ${typeScaleVars['--text-supporting-size']} * ${typeScaleVars['--text-supporting-leading']})`,
+			'@media (pointer: coarse)': `calc(${MARK_LABEL_OFFSET - TOUCH_TRACK_MIN_BLOCK / 2}px + ${typeScaleVars['--text-supporting-size']} * ${typeScaleVars['--text-supporting-leading']})`
+		}
 	}
 });
 
 /** The flex row holding the track container and the optional text readout. */
-export function sliderRowAttrs(): SvelteStyleAttrs {
-	return sx(styles.sliderRow);
+export function sliderRowAttrs(hasHorizontalMarkLabels: boolean = false): SvelteStyleAttrs {
+	return sx(styles.sliderRow, hasHorizontalMarkLabels && styles.sliderRowMarkLabels);
 }
 
 /** The positioned, pointer-handling box the track, marks and thumbs sit in. */

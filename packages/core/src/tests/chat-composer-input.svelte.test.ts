@@ -11,6 +11,7 @@ import type {
 import { createStaticSource } from '$lib/components/typeahead/create-static-source.js';
 import type { SearchableItem } from '$lib/components/typeahead/types.js';
 import ChatComposerInputProbe from './fixtures/chat-composer-input-probe.svelte';
+import ChatComposerInputI18n from './fixtures/chat-composer-input-i18n.svelte';
 import ChatComposerProbe from './fixtures/chat-composer-probe.svelte';
 
 /**
@@ -104,6 +105,22 @@ function createCommandTrigger(overrides?: Partial<ChatComposerTrigger>): ChatCom
  */
 function fireInput(el: HTMLElement): void {
 	el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function setCursorAfterText(el: HTMLElement, text: string): Text {
+	el.focus();
+	el.textContent = '';
+	const textNode = document.createTextNode(text);
+	el.appendChild(textNode);
+	const sel = window.getSelection();
+	if (sel) {
+		const range = document.createRange();
+		range.setStart(textNode, text.length);
+		range.collapse(true);
+		sel.removeAllRanges();
+		sel.addRange(range);
+	}
+	return textNode;
 }
 
 function fireKeyDown(el: HTMLElement, init: KeyboardEventInit): void {
@@ -633,6 +650,25 @@ describe('ChatComposerInput', () => {
 			// editable surface, so that is what is asserted.
 			expect(editableOf(screen.container)).toBeInTheDocument();
 		});
+
+		it('shows the empty message from the provider catalog when the trigger sets none', async () => {
+			const screen = await render(ChatComposerInputI18n, {
+				props: {
+					locale: 'fr',
+					overrides: {
+						fr: { '@astryx.chatTriggerMenu.noResults': 'Aucun résultat' }
+					},
+					triggers: [createMentionTrigger()]
+				}
+			});
+
+			const textbox = editableOf(screen.container);
+			setCursorAfterText(textbox, '@zzzzz');
+			fireInput(textbox);
+
+			await expect.element(screen.getByText('Aucun résultat', { exact: true })).toBeInTheDocument();
+			expect(screen.container.textContent).not.toContain('No results');
+		});
 	});
 
 	describe('accessibility', () => {
@@ -813,18 +849,6 @@ describe('ChatComposerInput', () => {
 			const textbox = screen.container.querySelector('[role="combobox"]') as HTMLElement;
 			textbox.focus();
 			return { screen, textbox, onChange };
-		}
-
-		function setCursorAfterText(textbox: HTMLElement, text: string): Text {
-			const textNode = document.createTextNode(text);
-			textbox.appendChild(textNode);
-			const sel = window.getSelection()!;
-			const range = document.createRange();
-			range.setStart(textNode, text.length);
-			range.collapse(true);
-			sel.removeAllRanges();
-			sel.addRange(range);
-			return textNode;
 		}
 
 		afterEach(() => {

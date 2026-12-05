@@ -66,6 +66,9 @@ export function devError(component: string, message: string, ...args: unknown[])
 	console.error(formatDevMessage(component, message), ...args);
 }
 
+/** Warns once for each key. Internal. */
+export type DevWarnings = (component: string, message: string, key?: string) => void;
+
 /**
  * A set of development warnings that each fire once, for a long-lived object
  * such as a reorder session that outlives a render.
@@ -73,7 +76,7 @@ export function devError(component: string, message: string, ...args: unknown[])
  * Ported from Astryx's `createDevWarnings`. The key defaults to the message,
  * so two different messages from one instance both reach the console.
  */
-export function createDevWarnings(): (component: string, message: string, key?: string) => void {
+export function createDevWarnings(): DevWarnings {
 	const warned = new Set<string>();
 	return (component: string, message: string, key: string = message): void => {
 		if (!isDev || warned.has(key)) {
@@ -82,6 +85,19 @@ export function createDevWarnings(): (component: string, message: string, key?: 
 		warned.add(key);
 		console.warn(formatDevMessage(component, message));
 	};
+}
+
+/**
+ * Make the error that a component throws in development when a required prop
+ * is missing or has the wrong shape. The message names the component, the prop
+ * and the fix, so the builder does not get a TypeError from deep inside.
+ *
+ * Call it only inside an inline `process.env.NODE_ENV !== 'production'` check.
+ * A production bundle then drops the check, the message and this helper, and
+ * the component behaves as it did before.
+ */
+export function devPropError(component: string, prop: string, message: string): Error {
+	return new Error(formatDevMessage(component, `\`${prop}\` ${message}`));
 }
 
 const warnedKeys = new Set<string>();

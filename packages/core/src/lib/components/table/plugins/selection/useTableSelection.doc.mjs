@@ -60,14 +60,14 @@ export default {
 			name: 'getIsItemSelectable',
 			type: '(item: T) => boolean',
 			description:
-				'Returns whether a row should show a checkbox. Non-selectable rows render nothing in the selection cell.',
+				'Returns false for a row that can never be selected (no checkbox, an empty selection cell), unlike getIsItemEnabled, which shows a disabled checkbox. Use it for rows such as a read-only system row. This hook does not change select-all: your onSelectAll and getIsAllSelected must skip these rows. useTableSelectionState does this for you.',
 			default: '() => true'
 		},
 		{
 			name: 'getIsItemEnabled',
 			type: '(item: T) => boolean',
 			description:
-				'Returns whether a row checkbox is interactive. Disabled rows show a disabled checkbox.',
+				'Returns false for a selectable row whose checkbox shows but is disabled and keeps its checked state, unlike getIsItemSelectable, which removes the checkbox. Use it for rows that are selectable in other conditions, such as a locked or busy row. This hook does not change select-all: your onSelectAll must not add or remove these rows. useTableSelectionState does this for you.',
 			default: '() => true'
 		},
 		{

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import type { OverflowInlineBounds } from '../../hooks/use-overflow.svelte.js';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import type { SpacingStep } from '../../internal/types.js';
 import { spacingVars } from '../../styles/tokens.stylex.js';
@@ -37,13 +38,33 @@ const styles = stylex.create({
 	}
 });
 
+// A single-row list's own inline sizes. Its minimum is its fully folded
+// width, so its indicator stays whole; the minimum is never wider than the
+// unfolded items. In a flex row, where its width would follow its folded
+// content, its width is its unfolded items at most the row's width: the row
+// shrinks it toward its minimum, it folds to the width it gets, and it grows
+// back when room returns, folding before any sibling shrinks. Elsewhere its
+// width stays automatic (the full line in a block parent). A caller's width,
+// max-width, or flex basis replaces these.
+const inlineSizes = stylex.create({
+	floor: (minWidth: number) => ({ minWidth: `${minWidth}px` }),
+	preferred: (width: number) => ({
+		width: `${width}px`,
+		maxWidth: '100%',
+		// The list gives up its width before its siblings give up any: its
+		// shrink factor dwarfs theirs, so a sibling shrinks by less than a
+		// layout unit until the list reaches its minimum.
+		flexShrink: 1_000_000
+	})
+});
+
 /**
  * The bounded height of a multi-row list: `maxRows` rows of the measured row
  * height, plus the gaps between them.
  */
 const multiRowHeight = stylex.create({
-	height: (maxRows: number, rowHeight: number, gapPx: number) => ({
-		maxHeight: `calc(${rowHeight}px * ${maxRows} + ${gapPx}px * ${maxRows - 1})`
+	height: (maxRows: number, rowHeight: number, gap: string) => ({
+		maxHeight: `calc(${rowHeight}px * ${maxRows} + ${gap} * ${maxRows - 1})`
 	})
 });
 
@@ -61,22 +82,19 @@ const gapStyles = stylex.create({
 	10: { gap: spacingVars['--spacing-10'] }
 });
 
-/**
- * Maps spacing token steps to pixel values for `useOverflow`'s width math.
- * Copied verbatim from upstream so the fit algorithm reserves the same space.
- */
-export const spacingToPx: Record<SpacingStep, number> = {
-	0: 0,
-	0.5: 2,
-	1: 4,
-	1.5: 6,
-	2: 8,
-	3: 12,
-	4: 16,
-	5: 20,
-	6: 24,
-	8: 32,
-	10: 40
+/** The spacing token for each gap step, as a CSS value. */
+export const gapTokens: Record<SpacingStep, string> = {
+	0: spacingVars['--spacing-0'],
+	0.5: spacingVars['--spacing-0-5'],
+	1: spacingVars['--spacing-1'],
+	1.5: spacingVars['--spacing-1-5'],
+	2: spacingVars['--spacing-2'],
+	3: spacingVars['--spacing-3'],
+	4: spacingVars['--spacing-4'],
+	5: spacingVars['--spacing-5'],
+	6: spacingVars['--spacing-6'],
+	8: spacingVars['--spacing-8'],
+	10: spacingVars['--spacing-10']
 };
 
 export interface OverflowListContainerOptions {
@@ -89,6 +107,8 @@ export interface OverflowListContainerOptions {
 	maxRows?: number;
 	/** The measured row height in pixels; 0 until the first measurement lands. */
 	rowHeight: number;
+	/** Measured single-row inline bounds from `useOverflowInternal`. */
+	inlineBounds: OverflowInlineBounds;
 	xstyle?: StyleArg;
 }
 
@@ -99,6 +119,7 @@ export function overflowListContainerAttrs({
 	isMultiRow,
 	maxRows,
 	rowHeight,
+	inlineBounds,
 	xstyle
 }: OverflowListContainerOptions): SvelteStyleAttrs {
 	return sx(
@@ -107,7 +128,16 @@ export function overflowListContainerAttrs({
 		isMultiRow &&
 			rowHeight > 0 &&
 			maxRows != null &&
-			multiRowHeight.height(maxRows, rowHeight, spacingToPx[gap]),
+			multiRowHeight.height(maxRows, rowHeight, gapTokens[gap]),
+		!isMultiRow &&
+			inlineBounds.rendered > 0 &&
+			inlineSizes.floor(
+				Math.min(inlineBounds.collapsed, inlineBounds.rendered) + inlineBounds.chrome
+			),
+		!isMultiRow &&
+			inlineBounds.inFlexRow &&
+			inlineBounds.rendered > 0 &&
+			inlineSizes.preferred(inlineBounds.rendered + inlineBounds.chrome),
 		fillParent && styles.fillParent,
 		xstyle
 	);

@@ -291,20 +291,15 @@ describe('useTheme root-attribute observer lifecycle', () => {
 		const first = await render(Probe, { props: {} });
 		const second = await render(Probe, { props: {} });
 
-		// Two, not one — and upstream flipped these same numbers from 1 to 2 at
-		// v0.3.0 for the same reason. A no-context `useTheme()` now follows both
-		// root attributes, and upstream gives each its own refcounted observer
-		// rather than one observer with both names in `attributeFilter`: they are
-		// separate stores because `useThemeName` subscribes to the name one alone.
-		// The *sharing* this case is named for is what stays fixed at two — a
-		// second consumer joins both listener sets and creates nothing.
-		expect(ObserverSpy).toHaveBeenCalledTimes(2);
-		expect(observe).toHaveBeenCalledTimes(2);
+		// Three observers: <html data-theme>, <html data-astryx-theme>, and the
+		// root's scheme for 'system' (which observes both documentElement and head).
+		expect(ObserverSpy).toHaveBeenCalledTimes(3);
+		expect(observe).toHaveBeenCalledTimes(4);
 
 		await first.unmount();
 		expect(disconnect).not.toHaveBeenCalled();
 
 		await second.unmount();
-		expect(disconnect).toHaveBeenCalledTimes(2);
+		expect(disconnect).toHaveBeenCalledTimes(3);
 	});
 });

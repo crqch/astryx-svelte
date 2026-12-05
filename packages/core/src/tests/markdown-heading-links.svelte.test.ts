@@ -1,5 +1,6 @@
 /** PORTS: Markdown/plugins/headingLinks.test.tsx */
 
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
@@ -393,6 +394,7 @@ describe('createMarkdownHeadingLinks', () => {
 		fireClick(button);
 		await Promise.resolve();
 		await Promise.resolve();
+		await tick();
 
 		expect(window.location.href).toBe(locationBefore);
 		expect({ x: window.scrollX, y: window.scrollY }).toEqual(scrollBefore);
@@ -412,7 +414,8 @@ describe('createMarkdownHeadingLinks', () => {
 		expect(button).toHaveTextContent('#');
 	});
 
-	it('fails softly without navigation when clipboard writing rejects', async () => {
+	it('shows a failed copy and announces it assertively when clipboard writing rejects', async () => {
+		useFakeTimeouts();
 		writeText.mockRejectedValueOnce(new Error('clipboard denied'));
 		const screen = await render(Markdown, {
 			props: { plugins: [headingLinks], children: '# Overview' }
@@ -421,19 +424,55 @@ describe('createMarkdownHeadingLinks', () => {
 			name: 'Copy link to Overview',
 			exact: true
 		});
+		const button = permalink.element();
 		const locationBefore = window.location.href;
 
-		fireClick(permalink.element());
+		const announcements: string[] = [];
+		const announcementObserver = new MutationObserver((records) => {
+			for (const { target, addedNodes } of records) {
+				const text = addedNodes.length ? target.textContent?.trim() : '';
+				if (text && (target as Element).matches?.('[data-astryx-live-region]')) {
+					announcements.push(
+						`${(target as Element).getAttribute('data-astryx-live-region')}: ${text}`
+					);
+				}
+			}
+		});
+		announcementObserver.observe(document.body, {
+			subtree: true,
+			childList: true
+		});
+
+		fireClick(button);
 		await Promise.resolve();
 		await Promise.resolve();
+		await tick();
 
 		expect(window.location.href).toBe(locationBefore);
-		await expect.element(permalink).toHaveAccessibleName('Copy link to Overview');
-		await expect.element(permalink).toHaveTextContent('#');
-		expect(politeRegion()).toBeNull();
+		expect(button).toHaveAccessibleName('Failed to copy value to clipboard.');
+		expect(button).not.toHaveTextContent('#');
+		expect(button.querySelector('svg')).not.toBeNull();
+
+		vi.advanceTimersByTime(20);
+		await Promise.resolve();
+		await expect
+			.element(document.querySelector('[data-astryx-live-region="assertive"]') as HTMLElement)
+			.toHaveTextContent('Failed to copy value to clipboard.');
+
+		vi.advanceTimersByTime(1480);
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(button).toHaveAccessibleName('Copy link to Overview');
+		expect(button).toHaveTextContent('#');
+
+		vi.advanceTimersByTime(50);
+		await Promise.resolve();
+		announcementObserver.disconnect();
+		expect(announcements).toEqual(['assertive: Failed to copy value to clipboard.']);
 	});
 
-	it('fails softly when the Clipboard API is unavailable', async () => {
+	it('shows a failed copy when the Clipboard API is unavailable', async () => {
+		useFakeTimeouts();
 		Object.defineProperty(navigator, 'clipboard', {
 			configurable: true,
 			value: undefined
@@ -445,15 +484,30 @@ describe('createMarkdownHeadingLinks', () => {
 			name: 'Copy link to Overview',
 			exact: true
 		});
+		const button = permalink.element();
 		const locationBefore = window.location.href;
 
-		fireClick(permalink.element());
+		fireClick(button);
 		await Promise.resolve();
 		await Promise.resolve();
+		await tick();
 
 		expect(window.location.href).toBe(locationBefore);
-		await expect.element(permalink).toHaveAccessibleName('Copy link to Overview');
-		await expect.element(permalink).toHaveTextContent('#');
+		expect(button).toHaveAccessibleName('Failed to copy value to clipboard.');
+		expect(button).not.toHaveTextContent('#');
+		expect(button.querySelector('svg')).not.toBeNull();
+
+		vi.advanceTimersByTime(20);
+		await Promise.resolve();
+		await expect
+			.element(document.querySelector('[data-astryx-live-region="assertive"]') as HTMLElement)
+			.toHaveTextContent('Failed to copy value to clipboard.');
+
+		vi.advanceTimersByTime(1480);
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(button).toHaveAccessibleName('Copy link to Overview');
+		expect(button).toHaveTextContent('#');
 	});
 
 	it('ignores modified and non-primary pointer activation', async () => {
@@ -521,10 +575,12 @@ describe('createMarkdownHeadingLinks', () => {
 		fireClick(button);
 		await Promise.resolve();
 		await Promise.resolve();
+		await tick();
 		vi.advanceTimersByTime(1000);
 		fireClick(button);
 		await Promise.resolve();
 		await Promise.resolve();
+		await tick();
 		expect(clearTimer).toHaveBeenCalled();
 
 		vi.advanceTimersByTime(600);
@@ -583,6 +639,7 @@ describe('createMarkdownHeadingLinks', () => {
 		fireClick(button);
 		await Promise.resolve();
 		await Promise.resolve();
+		await tick();
 		expect(button).toHaveAccessibleName('Lien copié');
 	});
 

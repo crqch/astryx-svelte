@@ -40,7 +40,9 @@ export default {
 				className: 'astryx-table-footer'
 			},
 			{
-				className: 'astryx-table-row'
+				className: 'astryx-table-row',
+				states: ['selected', 'striped'],
+				visualProps: ['parity']
 			},
 			{
 				className: 'astryx-table-cell',
@@ -49,6 +51,21 @@ export default {
 			{
 				className: 'astryx-table-header-cell',
 				visualProps: ['density']
+			}
+		],
+		vars: [
+			{
+				name: '--table-row-overlay',
+				description:
+					"The row's current fill (its stripe, hover or selection wash), which a pinned column's cells replay over their opaque base. A theme's background on `table-row` sets it too, so a themed stripe or hover reaches pinned columns.",
+				default: 'unset (a pinned cell shows its base)',
+				private: true
+			}
+		],
+		derived: [
+			{
+				property: 'backgroundColor',
+				vars: ['--table-row-overlay']
 			}
 		]
 	},
@@ -80,6 +97,21 @@ export default {
 				guidance: true,
 				description:
 					'Use the data-driven API from React Server Components: proportional(), pixel(), and column definitions without function props are server-safe. Columns using renderCell (or any function prop) need the table wrapped in a "use client" component, since functions cannot cross the server-client boundary.'
+			},
+			{
+				guidance: true,
+				description:
+					"To open a row (go to a detail page, open a side panel), put a Link or a Button in the row's main cell with renderCell. Table has no row-click prop. A click handler on the <tr> cannot be reached with the keyboard or a screen reader, so do not use it as the only way to open a row. A renderCell column makes a windowed Table (virtualization) render every row."
+			},
+			{
+				guidance: true,
+				description:
+					'When filters or a search can leave no rows, set emptyState to say so and offer a way out, for example an EmptyState with a "Clear filters" Button.'
+			},
+			{
+				guidance: true,
+				description:
+					'Keep long tokens such as code identifiers whole. When you pass `columns`, a data-driven table sizes them from their definitions, not their content, so a token that does not fit its column breaks inside the token. Give that column proportional(1, {minWidth}) or pixel() wide enough for the token, or compose the table in children mode, whose columns follow their content.'
 			},
 			{
 				guidance: false,
@@ -237,7 +269,7 @@ export default {
 			name: 'columns',
 			type: 'TableColumn<T>[]',
 			description:
-				'Column definitions: each column has {key, header, width?, align?, renderCell?}. The `header` field sets the column heading text. If omitted, columns are auto-generated from data object keys. The `width` field is typed as `ColumnWidth` (not a number); use `proportional(n)` or `pixel(n)` helpers imported from `@astryx-sv/core`. Omitting `width` keeps an equal flexible share with a compact 60px readability floor. To give one column a different floor, set `width: proportional(1, {minWidth: 80})`; its `minWidth` replaces the 60px floor for that column. Example: `width: pixel(120)` for 120px fixed, `width: proportional(1)` for a flexible column with a 120px default minimum.'
+				"Column definitions: each column has {key, header, width?, align?, renderCell?}, and Table has no onRowClick prop: to open a row, put a Link or Button in its main cell's renderCell. The `header` field sets the column heading text. If omitted, columns are auto-generated from data object keys. The `width` field is typed as `ColumnWidth` (not a number); use `proportional(n)` or `pixel(n)` helpers imported from `@astryx-sv/core`. Omitting `width` keeps an equal flexible share with a compact 60px readability floor. To give one column a different floor, set `width: proportional(1, {minWidth: 80})`; its `minWidth` replaces the 60px floor for that column. Example: `width: pixel(120)` for 120px fixed, `width: proportional(1)` for a flexible column with a 120px default minimum."
 		},
 		{
 			name: 'idKey',
@@ -260,7 +292,8 @@ export default {
 		{
 			name: 'isStriped',
 			type: 'boolean',
-			description: 'Applies a background wash to even-numbered rows.',
+			description:
+				"Stripes alternate rows (every other row, zebra striping): a background wash on the even-numbered body and footer rows. A theme restyles either stripe of a data-driven table through the `table-row` target's `parity` (odd or even); every row a striped table may stripe (body and footer rows, not the header row) carries the `striped` state. A pinned column (`useTableStickyColumns`) follows the row's stripe.",
 			default: 'false'
 		},
 		{
@@ -280,7 +313,7 @@ export default {
 			name: 'textOverflow',
 			type: "'wrap' | 'truncate'",
 			description:
-				"How body cell text behaves when it exceeds the column width. 'wrap' lets text wrap and the row grow taller; 'truncate' clips with an ellipsis (default-rendered cells show a tooltip on hover when truncated). Header cells always truncate.",
+				"How cell text behaves when it exceeds the column width. 'wrap' lets text wrap and the row grow taller; 'truncate' clips with an ellipsis (default-rendered cells show a tooltip on hover when truncated). Header cells follow the same mode: under 'wrap' a long heading wraps in a data-driven table, and in children mode its column grows to keep it on one line. When you pass `columns`, a data-driven table sizes them from their definitions, not their content, so under 'wrap' a token longer than its column, such as a code identifier or a URL, breaks inside the token where the line ends. To keep such tokens whole, give that column a floor that fits them, or compose the table in children mode, whose columns follow their content.",
 			default: "'wrap'"
 		},
 		{
@@ -293,7 +326,7 @@ export default {
 			name: 'plugins',
 			type: 'Record<string, TablePlugin<T>>',
 			description:
-				'Named plugins that extend table behavior via the transform pipeline. Converted to an ordered array internally.'
+				"Named plugins: the objects that the useTable* hooks return, or your own TablePlugin<T> (import the type from @astryx-sv/core), an object of optional transform functions. When the table renders, Table calls transformColumns, transformTable, transformHeaderCell for each header cell, transformHeaderRow, transformScrollWrapper, and then transformTableContext in reverse plugin order, so the first plugin wraps outermost. With column virtualization, transformHeaderCell and transformHeaderRow run after transformScrollWrapper and transformTableContext, because the header renders inside the column window. Then, as each body row renders, Table calls transformBodyRow for that row and then transformBodyCell for each of its cells. Their arguments and results: transformColumns(columns) adds, removes, or reorders columns; transformTable(props) changes the <table> props; transformHeaderCell(props, column, columnIndex, columns) changes a <th>, with slots before, content, after, overlay, and below; transformHeaderRow(props) changes the header <tr>; transformBodyCell(props, column, item, columnIndex, columns, context) changes a <td>; transformBodyRow(props, item, index, context) changes a body <tr>, and can add afterRow content below the row; transformScrollWrapper(props, context) changes the scroll region and can add beforeTable or afterTable content; transformTableContext(children) wraps the table in providers. The element transforms (table, header row, header cell, body row, body cell, scroll wrapper) receive {htmlProps, xstyle, ...} and must return the same shape, with the earlier values kept. Header and body cell transforms can also append contextMenuActions for a right-click menu. A plugin that has transformBodyRow or transformBodyCell and keeps one row per data item must set rowModel: 'flat'; without it, row virtualization uses full rendering and Table ignores plugin loading state (renderState). Keep each plugin object stable (create it in useMemo): a new object on each render renders all rows again. Plugins with the first-party names columnSettings, sort, tree, selection, and pagination run in that order; other names run after them, in record order."
 		},
 		{
 			name: 'rowIndexStart',
@@ -307,6 +340,13 @@ export default {
 			type: 'number',
 			description:
 				'Total number of body rows across all pages/windows, used for aria-rowcount so assistive tech can announce "row X of Y" against the full dataset. When omitted but rowIndexStart is set (windowed view with an unknown total), aria-rowcount is set to -1 per the ARIA unknown-count convention. Data-driven mode only.'
+		},
+		{
+			name: 'emptyState',
+			type: 'Snippet | false',
+			description:
+				'Content that shows when data is an empty array, for example an EmptyState that says no rows match the filters. It renders in one row across all columns. Omit it for a compact "No data" EmptyState. Pass false for an empty body. Table does not know why data is empty: choose the content from your own state, for example "No results" when filters are active and "No users yet" when they are not.',
+			default: '<EmptyState title="No data" isCompact />'
 		},
 		{
 			name: 'children',

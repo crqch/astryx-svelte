@@ -197,13 +197,24 @@
 	const fullAbsoluteText = $derived(
 		isValidDate ? formatInstant(date, 'full', locale(), { calendar: calendar() }) : ''
 	);
-	const ariaLabelText = $derived(
+	const fullAbsoluteSpokenText = $derived(
 		isValidDate
 			? formatInstant(date, 'full', locale(), {
 					timeZoneNameStyle: 'long',
 					calendar: calendar()
 				})
 			: ''
+	);
+	// A relative name starts with the words the timestamp shows, then the full
+	// date. A control named from its content then keeps its visible words in its
+	// name, so voice control can find it (WCAG 2.5.3).
+	const ariaLabelText = $derived(
+		fullAbsoluteSpokenText === ''
+			? ''
+			: t('@astryx.timestamp.relativeLabel', {
+					relative: displayText,
+					date: fullAbsoluteSpokenText
+				})
 	);
 
 	// An empty array is not a second way to spell "off" — `hasTooltip` stays the
@@ -236,14 +247,58 @@
 			: formatTooltipLines(date, entries, locale(), calendar())
 	);
 
+	/** Controls whose accessible name comes from their content. */
+	const NAMED_FROM_CONTENT =
+		'button,summary,a[href],[role=button],[role=link],[role=tab],[role^=menuitem],[role=option],[role=radio],[role=checkbox],[role=switch],[role=treeitem]';
+
+	function focusIsNamedBy(time: HTMLElement, focused: Element | null): boolean {
+		return (
+			focused === time ||
+			(focused != null &&
+				focused.contains(time) &&
+				focused.matches(NAMED_FROM_CONTENT) &&
+				!focused.matches('[aria-label],[aria-labelledby]')) ||
+			(focused != null && time.closest('label')?.control === focused)
+		);
+	}
+
+	let timeEl = $state<HTMLTimeElement | null>(null);
+	const isLiveRelative = $derived(isLive && isValidDate && isRelativeFormat(effectiveFormat));
+	let holdsRefresh = false;
+
 	$effect(() => {
-		if (!isLive || !isValidDate || !isRelativeFormat(effectiveFormat)) return;
+		const doc = timeEl?.ownerDocument;
+		if (!isLiveRelative || doc == null) {
+			return;
+		}
+		const syncHold = (): void => {
+			const time = timeEl;
+			const holds = time != null && focusIsNamedBy(time, doc.activeElement);
+			if (holdsRefresh && !holds) {
+				now = new Date();
+			}
+			holdsRefresh = holds;
+		};
+		syncHold();
+		doc.addEventListener('focusin', syncHold);
+		doc.addEventListener('focusout', syncHold);
+		return () => {
+			doc.removeEventListener('focusin', syncHold);
+			doc.removeEventListener('focusout', syncHold);
+			holdsRefresh = false;
+		};
+	});
+
+	$effect(() => {
+		if (!isLiveRelative) return;
 
 		// Reading `diffSeconds` re-runs this on every tick, which is the point:
 		// the cadence coarsens as the value ages, matching upstream's dependency
 		// on the same value.
 		const timer = setInterval(() => {
-			now = new Date();
+			if (!holdsRefresh) {
+				now = new Date();
+			}
 		}, getLiveInterval(diffSeconds));
 
 		return () => clearInterval(timer);
@@ -284,6 +339,7 @@
 		-->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<time
+			bind:this={timeEl}
 			datetime={date.toISOString()}
 			aria-label={isRelativeFormat(effectiveFormat) ? ariaLabelText : undefined}
 			data-testid={testId}

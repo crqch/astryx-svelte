@@ -39,6 +39,7 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import LayoutContainerScope from '../layout/layout-container-scope.svelte';
 	import { cardAttrs } from './card.stylex.js';
 
 	/**
@@ -72,5 +73,5 @@
 	class={cx(theme.class, attrs.class, className)}
 	style={mergeStyle(attrs.style, styleProp as string | undefined)}
 >
-	{@render children?.()}
+	<LayoutContainerScope container="card">{@render children?.()}</LayoutContainerScope>
 </div>

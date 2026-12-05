@@ -2,6 +2,11 @@ import type { DefinedTheme, TokenValue } from './define-theme.js';
 import { formatColor, parseColor } from '../utils/color.js';
 import { dataTokenDefaults } from './domain-tokens/data-tokens.js';
 import {
+	findMatchingParen,
+	resolveTokenReferences,
+	splitTopLevelComma
+} from './token-references.js';
+import {
 	borderDefaults,
 	colorDefaults,
 	durationDefaults,
@@ -28,23 +33,6 @@ import {
  * this package ships `.stylex.js` uncompiled, so importing that module under
  * plain Node throws, and `define-theme.ts` is on the theme build's plain-Node
  * import path. See the note at that file's head.
- *
- * Upstream folds its whole `domainTokens/` group into this map. The data-viz
- * half is folded here too, so `useTheme().token('--color-data-…')` resolves the
- * same way it does upstream — the values themselves are unchanged and remain
- * declared once in `domain-tokens/data-tokens.ts`. The syntax half stays out:
- * its tokens reach a document from a `SyntaxTheme` preset's `@scope` block, and
- * upstream's default stylesheet (`astryx.css`) carries no `--color-syntax-*`
- * defaults block either. That half is recorded against the group in
- * `port/ledger/009-batch-8.md` and remains a separate decision.
- *
- * It **used to omit `borderDefaults`** — which it ships and publishes a
- * `BorderVarName` type for — and this port recorded that as an upstream bug
- * rather than correcting it, since including the group would have put a
- * `--border-width` key in `tokenVars` and in every `useTheme().tokens` that
- * upstream's did not have. Upstream 0.4.2 folded it in (#5026), so the group is
- * here now and the debt retires with it. `focusDefaults` was simply missing on
- * this side, and lands in the same pass.
  */
 export const tokenDefaults: Record<string, string> = {
 	...colorDefaults,
@@ -108,16 +96,6 @@ export interface ResolveThemeTokenOptions extends ResolveThemeTokensOptions {
  * Useful for non-StyleX styling-library configs (Panda, Chakra, Emotion, CSS
  * Modules) where the value should stay connected to the active theme through
  * the cascade.
- *
- * @example
- * ```ts
- * const theme = {
- *   colors: {
- *     text: tokenVar('--color-text-primary'),
- *     surface: tokenVar('--color-background-surface')
- *   }
- * };
- * ```
  */
 export function tokenVar(name: string): string {
 	return `var(${name})`;
@@ -127,52 +105,6 @@ export function tokenVar(name: string): string {
 export const tokenVars: Record<string, string> = Object.fromEntries(
 	Object.keys(tokenDefaults).map((name) => [name, tokenVar(name)])
 );
-
-/**
- * Splits a CSS function body on its first top-level comma, stepping over nested
- * functions (`rgba()`, `color-mix()`, `var()`) and quoted strings.
- */
-function splitTopLevelComma(input: string): [string, string] | null {
-	let depth = 0;
-	let quote: '"' | "'" | null = null;
-	let isEscaped = false;
-
-	for (let i = 0; i < input.length; i++) {
-		const char = input[i];
-
-		if (quote !== null) {
-			if (isEscaped) {
-				isEscaped = false;
-			} else if (char === '\\') {
-				isEscaped = true;
-			} else if (char === quote) {
-				quote = null;
-			}
-			continue;
-		}
-
-		if (char === '"' || char === "'") {
-			quote = char;
-			continue;
-		}
-
-		if (char === '(') {
-			depth++;
-			continue;
-		}
-
-		if (char === ')') {
-			depth = Math.max(0, depth - 1);
-			continue;
-		}
-
-		if (char === ',' && depth === 0) {
-			return [input.slice(0, i).trim(), input.slice(i + 1).trim()];
-		}
-	}
-
-	return null;
-}
 
 /** Parses `light-dark(light, dark)` into its two arguments. */
 function parseLightDark(value: string): [light: string, dark: string] | null {
@@ -208,23 +140,6 @@ function resolveTokenValueForMode(value: TokenValue, mode: ResolvedThemeMode): s
 // =============================================================================
 // Reference resolution — turn token expressions into concrete raw values
 // =============================================================================
-
-/** Index of the `)` matching the `(` at `openIndex`, or -1 when unbalanced. */
-function findMatchingParen(input: string, openIndex: number): number {
-	let depth = 0;
-	for (let i = openIndex; i < input.length; i++) {
-		const char = input[i];
-		if (char === '(') {
-			depth++;
-		} else if (char === ')') {
-			depth--;
-			if (depth === 0) {
-				return i;
-			}
-		}
-	}
-	return -1;
-}
 
 /** Splits a `color-mix` component into its colour and optional percentage. */
 function parseMixComponent(part: string): { color: string; percentage: number | null } {
@@ -308,7 +223,7 @@ function evaluateColorMix(body: string): string | null {
 }
 
 /** Evaluates every supported colour function in an expression, innermost first. */
-function evaluateColorFunctions(expr: string): string {
+export function evaluateColorFunctions(expr: string): string {
 	const idx = expr.indexOf('color-mix(');
 	if (idx === -1) {
 		return expr;
@@ -324,101 +239,25 @@ function evaluateColorFunctions(expr: string): string {
 	return expr.slice(0, idx) + replacement + evaluateColorFunctions(expr.slice(closeIndex + 1));
 }
 
-/**
- * Substitutes `var(--name[, fallback])` references with their resolved values.
- * `seen` tracks the reference chain, so a cycle resolves to the literal
- * reference instead of recursing forever.
- */
-function substituteVars(
-	expr: string,
-	raw: Record<string, string>,
-	cache: Record<string, string>,
-	seen: Set<string>
-): string {
-	const start = expr.indexOf('var(');
-	if (start === -1) {
-		return expr;
+/** Every Astryx token's default value in a color mode, references and color functions resolved. */
+export function resolveDefaultTokens(mode: ResolvedThemeMode): Record<string, string> {
+	const resolved: Record<string, string> = {};
+	for (const [key, value] of Object.entries(tokenDefaults)) {
+		resolved[key] = resolveTokenValueForMode(value, mode);
 	}
-	const openIndex = start + 'var'.length;
-	const closeIndex = findMatchingParen(expr, openIndex);
-	if (closeIndex === -1) {
-		return expr;
-	}
-
-	const inner = expr.slice(openIndex + 1, closeIndex);
-	const commaSplit = splitTopLevelComma(inner);
-	const name = (commaSplit ? commaSplit[0] : inner).trim();
-	const fallback = commaSplit ? commaSplit[1] : null;
-
-	let replacement: string;
-	if (seen.has(name)) {
-		replacement = expr.slice(start, closeIndex + 1);
-	} else if (name in raw) {
-		seen.add(name);
-		replacement = resolveReference(name, raw, cache, seen);
-		seen.delete(name);
-	} else if (fallback !== null) {
-		replacement = substituteVars(fallback.trim(), raw, cache, seen);
-	} else {
-		replacement = expr.slice(start, closeIndex + 1);
-	}
-
-	const rest = substituteVars(expr.slice(closeIndex + 1), raw, cache, seen);
-	return expr.slice(0, start) + replacement + rest;
-}
-
-/** Fully resolves one expression: substitute references, then evaluate colours. */
-function resolveExpression(
-	expr: string,
-	raw: Record<string, string>,
-	cache: Record<string, string>,
-	seen: Set<string>
-): string {
-	if (!expr.includes('var(') && !expr.includes('color-mix(')) {
-		return expr;
-	}
-	return evaluateColorFunctions(substituteVars(expr, raw, cache, seen));
-}
-
-/** Resolves one token by name, memoising into `cache`. */
-function resolveReference(
-	name: string,
-	raw: Record<string, string>,
-	cache: Record<string, string>,
-	seen: Set<string>
-): string {
-	if (name in cache) {
-		return cache[name];
-	}
-	const value = raw[name];
-	if (value === undefined) {
-		return '';
-	}
-	const resolved = resolveExpression(value, raw, cache, seen);
-	cache[name] = resolved;
-	return resolved;
-}
-
-/** Resolves every reference and colour function in a raw token map. */
-function resolveReferences(raw: Record<string, string>): Record<string, string> {
-	const cache: Record<string, string> = {};
-	for (const name of Object.keys(raw)) {
-		// A scratch set for cycle detection inside a pure function — nothing
-		// renders from it, so it stays a plain Set.
-		resolveReference(name, raw, cache, new Set<string>());
-	}
-	return cache;
+	return resolveTokenReferences(resolved, evaluateColorFunctions);
 }
 
 /**
  * Resolves all Astryx token values for a theme and effective colour mode.
  *
- * Starts from `tokenDefaults`, applies the theme's resolved tokens, then
- * reapplies its raw input so explicit `[light, dark]` tuples keep their own
- * sides. A final pass resolves `var()` references between tokens and evaluates
- * the colour functions the theme generator emits, so a derived token like
- * `--color-text-accent` comes back as a concrete value rather than
- * `var(--color-accent)`.
+ * Starts from `tokenDefaults`, applies the theme's local and resolved tokens,
+ * then reapplies its raw input so explicit `[light, dark]` tuples keep their
+ * own sides. A final pass resolves `var()` references between tokens and
+ * evaluates the colour functions the theme generator emits, so a derived token
+ * like `--color-text-accent` comes back as a concrete value rather than
+ * `var(--color-accent)`. Theme-local tokens resolve references to them and are
+ * omitted from the returned map.
  *
  * Pass `theme` as null to resolve the defaults alone.
  */
@@ -427,17 +266,26 @@ export function resolveThemeTokens(
 	options: ResolveThemeTokensOptions
 ): Record<string, string> {
 	const { mode } = options;
-	const resolved: Record<string, string> = {};
 
+	if (theme == null) {
+		return resolveDefaultTokens(mode);
+	}
+
+	const resolved: Record<string, string> = {};
 	for (const [key, value] of Object.entries(tokenDefaults)) {
 		resolved[key] = resolveTokenValueForMode(value, mode);
 	}
 
-	if (theme == null) {
-		return resolveReferences(resolved);
+	// A theme's local tokens resolve its references to them, then leave the
+	// result: they are theme-local names, not Astryx tokens.
+	const localKeys = new Set(Object.keys(theme.localTokens ?? {}));
+	for (const [key, value] of Object.entries(theme.localTokens ?? {})) {
+		if (value !== undefined) {
+			resolved[key] = resolveTokenValueForMode(value, mode);
+		}
 	}
 
-	for (const [key, value] of Object.entries(theme.resolvedTokens)) {
+	for (const [key, value] of Object.entries(theme.resolvedTokens ?? {})) {
 		resolved[key] = resolveTokenValueForMode(value, mode);
 	}
 
@@ -449,7 +297,11 @@ export function resolveThemeTokens(
 		}
 	}
 
-	return resolveReferences(resolved);
+	const concrete = resolveTokenReferences(resolved, evaluateColorFunctions);
+	if (localKeys.size === 0) {
+		return concrete;
+	}
+	return Object.fromEntries(Object.entries(concrete).filter(([key]) => !localKeys.has(key)));
 }
 
 /** Resolves one Astryx token value for a theme and effective colour mode. */

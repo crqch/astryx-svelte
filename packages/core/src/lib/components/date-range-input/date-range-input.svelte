@@ -226,6 +226,7 @@
 	import { useSize } from '../../internal/contexts.svelte.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { createOptimistic } from '../../internal/optimistic.svelte.js';
 	import {
 		calendarMonthOf,
@@ -319,6 +320,18 @@
 		style: styleProp,
 		...rest
 	}: DateRangeInputProps = $props();
+
+	if (
+		process.env.NODE_ENV !== 'production' &&
+		value != null &&
+		(typeof value.start !== 'string' || typeof value.end !== 'string')
+	) {
+		throw devPropError(
+			'DateRangeInput',
+			'value',
+			"must be null or {start, end} with ISO date strings, for example value={{start: '2026-01-01', end: '2026-01-31'}}. Pass strings, not Date objects."
+		);
+	}
 
 	// Announce the effective required state (form default included) while the
 	// native `required` stays bound to the explicit `isRequired`, so a layout

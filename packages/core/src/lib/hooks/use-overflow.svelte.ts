@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { observeResize, unobserveResize } from '../internal/shared-resize-observer.js';
 import { devWarn } from '../utils/dev-warning.js';
+import { layoutSize, screenScale, type ScreenScaleTolerance } from '../utils/hit-area.js';
 import { computeOverflow } from './compute-overflow.js';
 
 /**
@@ -92,6 +93,85 @@ export interface UseOverflowReturn {
 }
 
 /**
+ * A single-row list's inline bounds, from the measure copy.
+ */
+export interface OverflowInlineBounds {
+	collapsed: number;
+	rendered: number;
+	/** The list's own inline padding and border. */
+	chrome: number;
+	/**
+	 * Whether the list's parent lays it out in a flex row, where its width
+	 * would otherwise follow its shown (folded) content.
+	 */
+	inFlexRow: boolean;
+}
+
+const NO_INLINE_BOUNDS: OverflowInlineBounds = {
+	collapsed: 0,
+	rendered: 0,
+	chrome: 0,
+	inFlexRow: false
+};
+
+function isFlexRow(parent: Element | null): boolean {
+	if (parent == null) {
+		return false;
+	}
+	const style = getComputedStyle(parent);
+	return (
+		(style.display === 'flex' || style.display === 'inline-flex') &&
+		style.flexDirection.startsWith('row')
+	);
+}
+
+function exactWidth(element: HTMLElement, scale: number): number {
+	if (scale !== 1) {
+		const layout = layoutSize(element)?.width ?? 0;
+		if (layout > 0) {
+			return layout + 0.5 * 10 ** (Math.floor(Math.log10(layout)) - 5);
+		}
+	}
+	const width = element.getBoundingClientRect().width;
+	return width > 0 ? width / scale : element.offsetWidth;
+}
+
+const INLINE_SCALE_TOLERANCE: ScreenScaleTolerance = { pixels: 0, ratio: 6e-6 };
+
+function inlineBoundsOf(
+	widths: ReadonlyArray<number>,
+	indicatorWidth: number,
+	gap: number,
+	minVisibleItems: number,
+	collapseFrom: 'start' | 'end',
+	maxVisibleItems: number | undefined,
+	chrome: number,
+	inFlexRow: boolean
+): OverflowInlineBounds {
+	const span = (set: ReadonlyArray<number>) =>
+		set.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, set.length - 1);
+	const kept = Math.min(minVisibleItems, widths.length);
+	const keptWidths =
+		collapseFrom === 'end' ? widths.slice(0, kept) : widths.slice(widths.length - kept);
+	const folds = kept < widths.length;
+	const collapsed = folds
+		? span(keptWidths) + (keptWidths.length > 0 ? gap : 0) + indicatorWidth
+		: span(widths);
+	const allowed = Math.max(kept, Math.min(maxVisibleItems ?? widths.length, widths.length));
+	const allowedWidths =
+		collapseFrom === 'end' ? widths.slice(0, allowed) : widths.slice(widths.length - allowed);
+	const capped = allowed < widths.length && indicatorWidth > 0;
+	const rendered =
+		span(allowedWidths) + (capped ? (allowedWidths.length > 0 ? gap : 0) + indicatorWidth : 0);
+	return {
+		collapsed: Math.ceil(collapsed),
+		rendered,
+		chrome,
+		inFlexRow
+	};
+}
+
+/**
  * Manages horizontal overflow of a list of items.
  *
  * @example
@@ -110,15 +190,51 @@ export function useOverflow(
 	itemCount: () => number,
 	options: () => UseOverflowOptions = () => ({})
 ): UseOverflowReturn {
+	const internal = useOverflowInternal(itemCount, options, () => ({ tracksRows: true }));
+	return {
+		attachContainer: internal.attachContainer,
+		attachMeasure: internal.attachMeasure,
+		get visibleCount() {
+			return internal.visibleCount;
+		},
+		get hasOverflow() {
+			return internal.hasOverflow;
+		},
+		get rows() {
+			return internal.rows;
+		},
+		get rowHeight() {
+			return internal.rowHeight;
+		}
+	};
+}
+
+export interface UseOverflowInternalConfig {
+	tracksRows: boolean;
+	tracksInlineBounds?: boolean;
+	onMeasure?: () => void;
+	gapToken?: string;
+}
+
+export interface UseOverflowInternalReturn extends UseOverflowReturn {
+	readonly inlineBounds: OverflowInlineBounds;
+	readonly remeasure: () => void;
+}
+
+export function useOverflowInternal(
+	itemCount: () => number,
+	options: () => UseOverflowOptions,
+	config: () => UseOverflowInternalConfig
+): UseOverflowInternalReturn {
 	let visibleCount = $state(itemCount());
 	let rows = $state(1);
 	let rowHeight = $state(0);
+	let inlineBounds = $state<OverflowInlineBounds>(NO_INLINE_BOUNDS);
 
-	// Upstream's three refs. None of them is rendered, so none is reactive —
-	// they hold identity, exactly as `useRef` does.
 	let containerEl: HTMLElement | null = null;
 	let measureEl: HTMLElement | null = null;
 	let observedEl: HTMLElement | null = null;
+	let observedParentEl: HTMLElement | null = null;
 
 	function calculate(): void {
 		const container = containerEl;
@@ -136,6 +252,7 @@ export function useOverflow(
 			collapseFrom = 'end',
 			behavior = 'observeSelf'
 		} = options();
+		const { tracksRows, tracksInlineBounds = false, onMeasure, gapToken } = config();
 		const observeParent = behavior === 'observeParent';
 
 		let availableWidth: number;
@@ -151,21 +268,69 @@ export function useOverflow(
 			availableWidth = container.offsetWidth;
 		}
 
+		const gapPx =
+			gapToken != null ? Number.parseFloat(getComputedStyle(measure).columnGap) || 0 : gap;
+
 		const allChildren = Array.from(measure.children) as HTMLElement[];
 
-		// The measurement container holds itemCount items, plus optionally
-		// an overflow indicator as the last child.
 		const hasIndicator = allChildren.length > count;
 		const children = hasIndicator ? allChildren.slice(0, count) : allChildren;
 		const indicatorWidth = hasIndicator ? allChildren[allChildren.length - 1].offsetWidth : 0;
 
 		if (children.length === 0) {
 			visibleCount = 0;
-			rows = 0;
+			if (tracksRows) {
+				rows = 0;
+			}
+			if (tracksInlineBounds) {
+				inlineBounds = NO_INLINE_BOUNDS;
+			}
+			onMeasure?.();
 			return;
 		}
 
-		const widths = children.map((child) => child.offsetWidth);
+		let widths = children.map((child) => child.offsetWidth);
+		let fitIndicatorWidth = indicatorWidth;
+		let chrome = 0;
+		if (tracksInlineBounds) {
+			const style = getComputedStyle(container);
+			const px = (value: string) => parseFloat(value) || 0;
+			chrome =
+				px(style.paddingLeft) +
+				px(style.paddingRight) +
+				px(style.borderLeftWidth) +
+				px(style.borderRightWidth);
+		}
+		const scale = tracksInlineBounds
+			? screenScale(container, container.getBoundingClientRect(), INLINE_SCALE_TOLERANCE).x
+			: 1;
+		const exact = (element: HTMLElement) => exactWidth(element, scale);
+		if (tracksInlineBounds && !observeParent) {
+			widths = children.map(exact);
+			fitIndicatorWidth = hasIndicator ? exact(allChildren[allChildren.length - 1]) : 0;
+			availableWidth = exact(container) - chrome + 0.05;
+		}
+		if (tracksInlineBounds) {
+			const bounds = inlineBoundsOf(
+				children.map(exact),
+				hasIndicator ? exact(allChildren[allChildren.length - 1]) : 0,
+				gapPx,
+				minVisibleItems,
+				collapseFrom,
+				maxVisibleItems,
+				chrome,
+				!observeParent && isFlexRow(container.parentElement)
+			);
+			if (
+				inlineBounds.collapsed !== bounds.collapsed ||
+				inlineBounds.rendered !== bounds.rendered ||
+				inlineBounds.chrome !== bounds.chrome ||
+				inlineBounds.inFlexRow !== bounds.inFlexRow
+			) {
+				inlineBounds = bounds;
+			}
+		}
+
 		const measuredRowHeight = children.reduce(
 			(max, child) => Math.max(max, child.offsetHeight || 0),
 			0
@@ -173,9 +338,9 @@ export function useOverflow(
 
 		const result = computeOverflow({
 			widths,
-			gap,
+			gap: gapPx,
 			availableWidth,
-			indicatorWidth,
+			indicatorWidth: fitIndicatorWidth,
 			minVisibleItems,
 			maxVisibleItems,
 			maxRows,
@@ -183,38 +348,45 @@ export function useOverflow(
 		});
 
 		visibleCount = result.visibleCount;
-		rows = result.rows;
-		rowHeight = measuredRowHeight;
+		if (tracksRows) {
+			rows = result.rows;
+			rowHeight = measuredRowHeight;
+		}
+		onMeasure?.();
 	}
-
-	// Both attachments run their body untracked. An attachment is an effect, and
-	// they call `calculate`, which reads `itemCount()` and `options()` — without
-	// this they would re-subscribe every time either changed. Upstream's ref
-	// callbacks have no reactive subscription at all, and neither should these:
-	// re-measuring on a change is the `$effect` below's job.
 
 	const attachContainer: Attachment<HTMLElement> = (element) =>
 		untrack(() => {
 			containerEl = element;
 
-			// Clean up previous observation. Upstream tracks the observed element
-			// separately because under `observeParent` it is not the one it was handed.
 			if (observedEl) {
 				unobserveResize(observedEl);
 				observedEl = null;
 			}
+			if (observedParentEl) {
+				unobserveResize(observedParentEl);
+				observedParentEl = null;
+			}
 
 			const observeParent = options().behavior === 'observeParent';
+			const { tracksInlineBounds = false } = config();
 			const target = observeParent && element.parentElement ? element.parentElement : element;
-			// observeResize fires once on registration, which is what performs the
-			// first measurement.
 			observeResize(target, calculate);
 			observedEl = target;
+
+			if (!observeParent && tracksInlineBounds && element.parentElement != null) {
+				observeResize(element.parentElement, calculate);
+				observedParentEl = element.parentElement;
+			}
 
 			return () => {
 				if (observedEl) {
 					unobserveResize(observedEl);
 					observedEl = null;
+				}
+				if (observedParentEl) {
+					unobserveResize(observedParentEl);
+					observedParentEl = null;
 				}
 				containerEl = null;
 			};
@@ -230,45 +402,37 @@ export function useOverflow(
 			};
 		});
 
-	// Recalculate when itemCount or any option changes — upstream's
-	// `useIsomorphicLayoutEffect(calculate, [calculate])`, where `calculate` is
-	// re-created whenever one of those inputs does. Both are read here rather
-	// than left to `calculate`, which bails before touching them when the
-	// elements are not attached yet.
 	$effect(() => {
 		itemCount();
 		options();
+		config();
 		calculate();
 	});
 
-	// Re-point the ResizeObserver when `behavior` flips at runtime. Upstream lists
-	// `observeParent` in `containerRef`'s dependency array, so a change tears down
-	// the ref callback and re-observes the now-relevant element (the parent under
-	// `observeParent`, the container otherwise). Our `attachContainer` only re-runs
-	// when the *element* changes, so mirror that re-registration here — otherwise
-	// the observer keeps watching the old target and later resizes of the relevant
-	// one never recalculate. The guard makes the common case (no behavior change,
-	// or the target already correct) a no-op, so option changes like `gap` that
-	// also re-run this effect cost nothing.
 	$effect(() => {
 		const observeParent = options().behavior === 'observeParent';
+		const { tracksInlineBounds = false } = config();
 		const container = containerEl;
 		if (!container) return;
 		const target = observeParent && container.parentElement ? container.parentElement : container;
-		if (target === observedEl) return;
+		const wantParent =
+			!observeParent && tracksInlineBounds && container.parentElement != null
+				? container.parentElement
+				: null;
 		untrack(() => {
-			if (observedEl) unobserveResize(observedEl);
-			observeResize(target, calculate);
-			observedEl = target;
+			if (target !== observedEl) {
+				if (observedEl) unobserveResize(observedEl);
+				observeResize(target, calculate);
+				observedEl = target;
+			}
+			if (wantParent !== observedParentEl) {
+				if (observedParentEl) unobserveResize(observedParentEl);
+				if (wantParent != null) observeResize(wantParent, calculate);
+				observedParentEl = wantParent;
+			}
 		});
 	});
 
-	// Upstream's `useDevWarning('useOverflow', …)`: a ref latch inside an effect,
-	// so the hint fires at most once per hook instance and never during SSR.
-	// Expanded inline rather than calling our `useDevWarning`, because the message
-	// interpolates two options that can change after mount and the hook takes
-	// `message` as a plain string — captured at init, it would report the mount-time
-	// numbers when the condition first turns true later.
 	let hasWarnedVisibleItems = false;
 	$effect(() => {
 		const { minVisibleItems = 0, maxVisibleItems } = options();
@@ -293,10 +457,14 @@ export function useOverflow(
 			return visibleCount < itemCount();
 		},
 		get rows() {
-			return rows;
+			return config().tracksRows ? rows : 1;
 		},
 		get rowHeight() {
-			return rowHeight;
-		}
+			return config().tracksRows ? rowHeight : 0;
+		},
+		get inlineBounds() {
+			return config().tracksInlineBounds ? inlineBounds : NO_INLINE_BOUNDS;
+		},
+		remeasure: calculate
 	};
 }

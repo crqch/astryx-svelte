@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import type { BaseProps } from '../../base-props.js';
 	import type { SpacingStep } from '../../internal/types.js';
 	import type { DialogPosition } from './dialog.stylex.js';
@@ -71,6 +72,8 @@
 		 * theme default.
 		 */
 		padding?: SpacingStep;
+		/** Optional attachment on the `<dialog>` element (internal, e.g. AlertDialog motion). */
+		attachDialog?: Attachment<HTMLDialogElement>;
 		/** The content, typically a `Layout` with header/content/footer slots. */
 		children: Snippet;
 	}
@@ -78,13 +81,23 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { devWarn } from '../../utils/dev-warning.js';
+	import {
+		cancelLayerFocus,
+		focusForLastInputTemporarily,
+		isLayerFocusStranded,
+		prepareFocusRepairOnRemoval,
+		restoreLayerFocus,
+		trackLayerFocus,
+		type LayerFocusRecord
+	} from '../../utils/focus-return.js';
+	import { isHTMLElement } from '../../utils/node-type.js';
 	import { useScrollLock } from '../../hooks/use-scroll-lock.svelte.js';
 	import { holdEntranceInput } from '../layer/hold-entrance-input.js';
 	import LayerDepthProvider from '../layer/layer-depth-provider.svelte';
+	import LayoutContainerScope from '../layout/layout-container-scope.svelte';
 	import ModalAnnounceProvider from '../../hooks/modal-announce-provider.svelte';
 	import { useLayerDismissal } from '../layer/use-layer-dismissal.svelte.js';
 	import { spacingStepToToken } from '../../internal/padding.stylex.js';
@@ -126,6 +139,7 @@
 		variant = 'standard',
 		purpose = 'info',
 		padding,
+		attachDialog,
 		children,
 		xstyle,
 		class: className,
@@ -167,37 +181,44 @@
 	// actually rendered — so a dialog with no header never points at a missing id.
 	const titleId = $props.id();
 
-	// Read by `DialogHeader` to suppress autofocus in inline previews, and for the
-	// id it puts on its heading.
-	setDialogContext(() => ({ isInline, titleId }));
-
 	// Consumer-provided labels always win over the DialogHeader default.
 	const hasConsumerName = $derived(rest['aria-label'] != null || rest['aria-labelledby'] != null);
 
-	/**
-	 * Attachment on the `<dialog>`: point `aria-labelledby` at the DialogHeader
-	 * title if one rendered, in the same flush and with no second render.
-	 * Upstream's callback ref, and for its reason — the check is "did an element
-	 * carrying `titleId` actually mount", which only the DOM can answer, and
-	 * routing it back through state would cost an extra render at the dialog
-	 * level. A consumer `aria-label`/`aria-labelledby` wins: when one is present
-	 * the attribute is left to the `{...safeRest}` spread and never touched here.
-	 *
-	 * `untrack` around the DOM writes matters more here than upstream: an
-	 * attachment re-runs on every change to anything it reads, and `setAttribute`
-	 * on an element the template also owns would otherwise re-enter.
-	 */
+	function syncDefaultLabelOnNode(node: HTMLDialogElement): void {
+		if (hasConsumerName) {
+			return;
+		}
+		const hasTitle = node.querySelector(`#${CSS.escape(titleId)}`) != null;
+		if (hasTitle) {
+			node.setAttribute('aria-labelledby', titleId);
+		} else {
+			node.removeAttribute('aria-labelledby');
+		}
+	}
+
+	function syncDefaultName(isTitleMounted?: boolean): void {
+		const node = dialogEl;
+		if (node == null || hasConsumerName) {
+			return;
+		}
+		if (isTitleMounted === undefined) {
+			syncDefaultLabelOnNode(node);
+		} else if (isTitleMounted) {
+			node.setAttribute('aria-labelledby', titleId);
+		} else if (node.getAttribute('aria-labelledby') === titleId) {
+			node.removeAttribute('aria-labelledby');
+		}
+	}
+
+	// Read by `DialogHeader` to suppress autofocus in inline previews, and for the
+	// id it puts on its heading.
+	setDialogContext(() => ({ isInline, titleId, syncDefaultName }));
+
 	const syncDefaultLabel: Attachment<HTMLDialogElement> = (node) => {
 		const skip = hasConsumerName;
 		untrack(() => {
-			if (skip) {
-				return;
-			}
-			const hasTitle = node.querySelector(`#${CSS.escape(titleId)}`) != null;
-			if (hasTitle) {
-				node.setAttribute('aria-labelledby', titleId);
-			} else {
-				node.removeAttribute('aria-labelledby');
+			if (!skip) {
+				syncDefaultLabelOnNode(node);
 			}
 		});
 	};
@@ -227,6 +248,7 @@
 	// The element focused when the dialog opened — for the directional animation
 	// origin and for focus restoration on close. Not reactive, mirroring upstream's ref.
 	let triggerEl: HTMLElement | null = null;
+	let focusRecord: LayerFocusRecord | null = null;
 
 	/**
 	 * A normalized vector from the trigger toward the viewport center, scaled to
@@ -254,10 +276,22 @@
 		if (!dialog) return;
 
 		if (isOpen) {
-			triggerEl = document.activeElement as HTMLElement | null;
-			const trigger = triggerEl;
-			if (trigger && trigger !== document.body) {
-				const dir = getDialogDirection(trigger);
+			const dialogDocument = dialog.ownerDocument ?? document;
+			const doc = dialogDocument.hasFocus() ? dialogDocument : document;
+			const opener = doc.activeElement as HTMLElement | null;
+			triggerEl = opener;
+			if (focusRecord != null) {
+				cancelLayerFocus(focusRecord);
+			}
+			focusRecord = trackLayerFocus({
+				getLayer: () => dialogEl ?? null,
+				opener: isHTMLElement(opener) ? opener : null,
+				doc,
+				isFocusMovedInOnOpen: true,
+				focus: (element) => focusForLastInputTemporarily(element, { preventScroll: true })
+			});
+			if (opener && opener !== document.body) {
+				const dir = getDialogDirection(opener);
 				dialog.style.setProperty('--dialog-dir-x', `${dir.x}px`);
 				dialog.style.setProperty('--dialog-dir-y', `${dir.y}px`);
 			} else {
@@ -269,18 +303,58 @@
 				dialog.showModal();
 				// React's autoFocus fires before showModal makes the dialog visible,
 				// so upstream focuses the first [data-autofocus] itself. Same here.
-				const autofocusTarget = dialog.querySelector<HTMLElement>('[data-autofocus]');
-				if (autofocusTarget) autofocusTarget.focus();
+				const autofocusTargets = dialog.querySelectorAll<HTMLElement>('[data-autofocus]');
+				for (const target of autofocusTargets) {
+					// A request belongs to its nearest dialog. One inside a nested
+					// dialog is that dialog's, open or closed.
+					if (target.closest('dialog') !== dialog) {
+						continue;
+					}
+					const hiddenAncestor = target.closest('[hidden], [inert], [aria-hidden="true"]');
+					if (hiddenAncestor == null || !dialog.contains(hiddenAncestor)) {
+						target.focus();
+						break;
+					}
+				}
 			}
 			// Under a coarse primary pointer, nothing takes a tap during the
 			// entrance; keys and assistive technology stay live. The effect cleanup
 			// releases the hold on close or unmount.
 			return holdEntranceInput(dialog) ?? undefined;
 		} else {
+			const record = focusRecord;
+			focusRecord = null;
+			const wasStranded = record != null && isLayerFocusStranded(record);
 			if (dialog.open) dialog.close();
-			triggerEl?.focus();
+			if (record != null) {
+				restoreLayerFocus(record, { wasStranded });
+				cancelLayerFocus(record);
+			}
 			triggerEl = null;
 		}
+	});
+
+	// Repair focus if an open modal dialog is removed directly from the DOM.
+	$effect(() => {
+		if (isInline || dialogEl == null) {
+			return;
+		}
+		const dialog = dialogEl;
+		const repairOnRemoval = prepareFocusRepairOnRemoval(dialog);
+		return () => {
+			const record = focusRecord;
+			if (record == null) {
+				return;
+			}
+			repairOnRemoval(() => {
+				restoreLayerFocus(record, { warnsWhenNothingQualifies: false });
+			});
+			queueMicrotask(() => {
+				if (!dialog.isConnected) {
+					cancelLayerFocus(record);
+				}
+			});
+		};
 	});
 
 	// Lock body scroll while open (iOS Safari workaround); skipped inline.
@@ -373,7 +447,9 @@
 
 {#snippet innerContent()}
 	<div class={inner.class} style={inner.style}>
-		{@render children()}
+		<LayoutContainerScope container="dialog">
+			{@render children()}
+		</LayoutContainerScope>
 	</div>
 {/snippet}
 
@@ -400,6 +476,7 @@
 		aria-modal="true"
 		{...purpose === 'required' ? { role: 'alertdialog' } : {}}
 		{@attach syncDefaultLabel}
+		{@attach attachDialog}
 	>
 		<ModalAnnounceProvider dialogRef={() => dialogEl ?? null} {isOpen}>
 			<LayerDepthProvider>{@render innerContent()}</LayerDepthProvider>

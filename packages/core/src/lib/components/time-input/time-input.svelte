@@ -240,11 +240,15 @@
 	// development warning, and the `container*` props reach the Field box only
 	// where one renders. The getters keep the FormLayout/InputGroup decision
 	// reactive.
-	const field = useFieldInputStyling('TimeInput', rest, {
-		containerXstyle,
-		containerClassName,
-		containerStyle
-	});
+	const field = useFieldInputStyling(
+		'TimeInput',
+		() => rest,
+		() => ({
+			containerXstyle,
+			containerClassName,
+			containerStyle
+		})
+	);
 	const fieldRest = $derived(field.rest());
 	const fieldContainer = $derived(field.container());
 

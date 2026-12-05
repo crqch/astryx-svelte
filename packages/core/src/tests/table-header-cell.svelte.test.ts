@@ -32,6 +32,7 @@ import { render } from 'vitest-browser-svelte';
 import { createAttachmentKey } from 'svelte/attachments';
 import type { TableColumn } from '$lib/components/table/table-types.js';
 import { renderTable } from './render-table.js';
+import TableHeaderCellChildrenFixture from './fixtures/table-header-cell-children-fixture.svelte';
 import TableHeaderCellFixture from './fixtures/table-header-cell-fixture.svelte';
 import { arrayStyles, trailing } from './fixtures/table-header-cell-xstyle.stylex.js';
 
@@ -102,7 +103,8 @@ function cssDeclarationsOf(el: Element): string[] {
 		const body = text
 			.slice(brace + 1, text.lastIndexOf('}'))
 			.trim()
-			.replace(/;$/, '');
+			.replace(/;$/, '')
+			.replace(/,\s+/g, ',');
 		const condition = match[2].trim();
 		declarations.push(condition ? `${condition} ${body}` : body);
 	}
@@ -115,6 +117,18 @@ function headerCellDeclarations(container: HTMLElement): string[] {
 	const th = container.querySelector('thead th');
 	expect(th).not.toBeNull();
 	return cssDeclarationsOf(th as Element);
+}
+
+/** Whether StyleX emitted `max-width: 0` (CSSOM may serialize `0` as `0px`). */
+function hasZeroMaxWidth(declarations: string[]): boolean {
+	return declarations.some((d) => /^max-width:\s*0(?:px)?$/.test(d));
+}
+
+/** A children-mode Table with one header cell and one body cell. */
+async function renderChildrenMode(textOverflow?: 'wrap' | 'truncate') {
+	return render(TableHeaderCellChildrenFixture, {
+		props: { textOverflow }
+	});
 }
 
 // =============================================================================
@@ -166,21 +180,76 @@ describe('TableHeaderCell', () => {
 		const screen = await renderTable({ data: users, columns });
 		const declarations = headerCellDeclarations(screen.container);
 		expect(declarations).toContain('padding-block: var(--spacing-2)');
-		expect(declarations).toContain('padding-inline: var(--spacing-3)');
+		expect(declarations).toContain('--_table-header-inline: var(--spacing-3)');
+		expect(declarations).toContain('padding-inline: var(--_table-header-inline)');
+		expect(declarations).toContain(
+			'--_table-header-end-room: var(--_table-edge-inline-end,var(--_table-header-inline))'
+		);
 	});
 
 	it('takes the compact density padding from the table', async () => {
 		const screen = await renderTable({ data: users, columns, density: 'compact' });
 		const declarations = headerCellDeclarations(screen.container);
 		expect(declarations).toContain('padding-block: var(--spacing-1)');
-		expect(declarations).toContain('padding-inline: var(--spacing-2)');
+		expect(declarations).toContain('--_table-header-inline: var(--spacing-2)');
+		expect(declarations).toContain('padding-inline: var(--_table-header-inline)');
+		expect(declarations).toContain(
+			'--_table-header-end-room: var(--_table-edge-inline-end,var(--_table-header-inline))'
+		);
 	});
 
 	it('takes the spacious density padding from the table', async () => {
 		const screen = await renderTable({ data: users, columns, density: 'spacious' });
 		const declarations = headerCellDeclarations(screen.container);
 		expect(declarations).toContain('padding-block: var(--spacing-3)');
-		expect(declarations).toContain('padding-inline: var(--spacing-4)');
+		expect(declarations).toContain('--_table-header-inline: var(--spacing-4)');
+		expect(declarations).toContain('padding-inline: var(--_table-header-inline)');
+		expect(declarations).toContain(
+			'--_table-header-end-room: var(--_table-edge-inline-end,var(--_table-header-inline))'
+		);
+	});
+
+	it('wraps its heading under the default textOverflow, like the body cells', async () => {
+		const screen = await renderTable({ data: users, columns });
+		const declarations = headerCellDeclarations(screen.container);
+		expect(declarations).not.toContain('white-space: nowrap');
+		expect(declarations).toContain('white-space: var(--_table-header-white-space,normal)');
+		expect(declarations).toContain('overflow-wrap: break-word');
+		expect(cssDeclarationsOf(screen.container.querySelector('table') as Element)).toContain(
+			'--_table-header-white-space: normal'
+		);
+	});
+
+	it('keeps a children-mode heading on one line under wrap and truncates it under truncate', async () => {
+		// Under wrap, a children-mode table keeps each heading on one line and
+		// grows the column to fit it; a data-driven table lets the heading wrap.
+		const wrapped = await render(TableHeaderCellChildrenFixture, {
+			props: { header: 'Name', cell: 'Alice' }
+		});
+		const childrenTable = cssDeclarationsOf(wrapped.container.querySelector('table') as Element);
+		expect(childrenTable).toContain('--_table-header-white-space: nowrap');
+		expect(headerCellDeclarations(wrapped.container)).toContain(
+			'white-space: var(--_table-header-white-space,normal)'
+		);
+		await wrapped.unmount();
+
+		const data = await renderTable({ data: users, columns });
+		expect(cssDeclarationsOf(data.container.querySelector('table') as Element)).toContain(
+			'--_table-header-white-space: normal'
+		);
+		await data.unmount();
+
+		const truncated = await render(TableHeaderCellChildrenFixture, {
+			props: { textOverflow: 'truncate', header: 'Name', cell: 'Alice' }
+		});
+		expect(headerCellDeclarations(truncated.container)).toContain('white-space: nowrap');
+	});
+
+	it('truncates its heading when the table truncates', async () => {
+		const screen = await renderTable({ data: users, columns, textOverflow: 'truncate' });
+		const declarations = headerCellDeclarations(screen.container);
+		expect(declarations).toContain('white-space: nowrap');
+		expect(declarations).toContain('text-overflow: ellipsis');
 	});
 
 	it('applies the header font weight and color inside a table', async () => {
@@ -239,7 +308,11 @@ describe('TableHeaderCell', () => {
 		expect(declarations).toContain('text-align: end');
 		expect(declarations).not.toContain('text-align: start');
 		// The rest of the context styling survives the override.
-		expect(declarations).toContain('padding-inline: var(--spacing-3)');
+		expect(declarations).toContain('--_table-header-inline: var(--spacing-3)');
+		expect(declarations).toContain('padding-inline: var(--_table-header-inline)');
+		expect(declarations).toContain(
+			'--_table-header-end-room: var(--_table-edge-inline-end,var(--_table-header-inline))'
+		);
 	});
 
 	it('accepts an array of xstyle values', async () => {
@@ -299,5 +372,45 @@ describe('TableHeaderCell', () => {
 		expect(th).toHaveClass('astryx-table-header-cell');
 		expect(th).toHaveClass('custom-header');
 		expect(th.style.width).toBe('10px');
+	});
+
+	it('caps a header cell at zero width only when the table truncates', async () => {
+		// Under truncate, header and body cells share the zero cap, so the
+		// columns keep to the table's box. Under wrap, the header has no cap, so a
+		// children-mode table takes the width its content needs and scrolls.
+		const truncating = await renderChildrenMode('truncate');
+		expect(hasZeroMaxWidth(headerCellDeclarations(truncating.container))).toBe(true);
+		expect(
+			hasZeroMaxWidth(cssDeclarationsOf(truncating.container.querySelector('tbody td') as Element))
+		).toBe(true);
+		await truncating.unmount();
+
+		const wrapping = await renderChildrenMode();
+		expect(hasZeroMaxWidth(headerCellDeclarations(wrapping.container))).toBe(false);
+		expect(headerCellDeclarations(wrapping.container)).toContain('text-overflow: ellipsis');
+		expect(
+			hasZeroMaxWidth(cssDeclarationsOf(wrapping.container.querySelector('tbody td') as Element))
+		).toBe(false);
+	});
+
+	it('gives each table layout its own word-break for wrap cells', async () => {
+		// A children-mode table resets an inherited word-break so a column keeps
+		// its longest word. A data-mode table lets its wrap cells break long
+		// tokens, and sets no word-break that panel or empty rows would inherit.
+		const children = await renderChildrenMode();
+		const childrenTable = cssDeclarationsOf(children.container.querySelector('table') as Element);
+		expect(childrenTable).toContain('word-break: normal');
+		expect(childrenTable).toContain('--_table-cell-word-break: normal');
+		await children.unmount();
+
+		const data = await renderTable({ data: users, columns });
+		const dataTable = cssDeclarationsOf(data.container.querySelector('table') as Element);
+		expect(dataTable).toContain('--_table-cell-word-break: break-word');
+		expect(dataTable.some((d) => d.startsWith('word-break:'))).toBe(false);
+		expect(
+			cssDeclarationsOf(data.container.querySelector('tbody td') as Element).some((d) =>
+				d.startsWith('word-break: var(--_table-cell-word-break')
+			)
+		).toBe(true);
 	});
 });

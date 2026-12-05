@@ -281,3 +281,50 @@ export function parseLocaleTime(
 	}
 	return parseTimeInput(text, includeSeconds);
 }
+
+export type ElapsedDurationUnit = 'hour' | 'minute' | 'second';
+
+const unitFormats = new Map<string, Intl.NumberFormat>();
+const unitLists = new Map<string, Intl.ListFormat>();
+
+function unitFormat(
+	locale: Locale,
+	unit: ElapsedDurationUnit,
+	isPadded: boolean
+): Intl.NumberFormat {
+	const key = `${locale}|${unit}|${String(isPadded)}`;
+	let format = unitFormats.get(key);
+	if (format == null) {
+		format = new Intl.NumberFormat(locale, {
+			style: 'unit',
+			unit,
+			unitDisplay: 'narrow',
+			minimumIntegerDigits: isPadded ? 2 : 1,
+			// A count is never grouped: 1000 hours reads "1000h".
+			useGrouping: false
+		});
+		unitFormats.set(key, format);
+	}
+	return format;
+}
+
+/**
+ * Formats a compact elapsed duration as the locale writes it, from its parts,
+ * largest unit first. Each part after the first has two digits.
+ * en: [["minute", 2], ["second", 8]] → "2m 08s"; [["hour", 1], ["minute", 2]]
+ * → "1h 02m"; [["second", 34]] → "34s". Unit names, digits and joining come
+ * from Intl, so no catalog string is involved.
+ */
+export function formatElapsedDuration(
+	locale: Locale,
+	parts: ReadonlyArray<readonly [ElapsedDurationUnit, number]>
+): string {
+	let list = unitLists.get(locale);
+	if (list == null) {
+		list = new Intl.ListFormat(locale, { type: 'unit', style: 'narrow' });
+		unitLists.set(locale, list);
+	}
+	return list.format(
+		parts.map(([unit, value], index) => unitFormat(locale, unit, index > 0).format(value))
+	);
+}

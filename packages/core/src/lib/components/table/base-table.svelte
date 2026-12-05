@@ -13,8 +13,15 @@
 	import TableHeader from './table-header.svelte';
 	import TableHeaderCell from './table-header-cell.svelte';
 	import TableRow from './table-row.svelte';
+	import TableRowPlacement from './table-row-placement.svelte';
+	import { bodyRowPlacement } from './table-row-placement-context.svelte.js';
 	import { applyPlugins } from './apply-plugins.js';
-	import { baseTableAttrs, baseTableSeedXstyle, headerLabelRowAttrs } from './base-table.stylex.js';
+	import {
+		baseTableAttrs,
+		baseTableSeedXstyle,
+		headerLabelAttrs,
+		headerLabelRowAttrs
+	} from './base-table.stylex.js';
 	import { defaultCellRenderer, generateColumns, resolveColumnWidths } from './column-utils.js';
 	import { cx, mergeStyle, type StyleArg } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
@@ -227,6 +234,7 @@
 	const theme = themeProps('table', undefined, { legacyNames: ['base-table'] });
 	const attrs = $derived(baseTableAttrs(tableRenderProps.xstyle, xstyle));
 	const labelRow = headerLabelRowAttrs();
+	const labelWrap = headerLabelAttrs();
 
 	// Iterated in reverse so the first plugin in the array wraps outermost,
 	// matching the mental model: plugins are listed in priority order, and the
@@ -333,7 +341,9 @@
 				{#if cell.before}{@render cell.before()}{/if}
 				{#if cell.after}
 					<div class={labelRow.class} style={labelRow.style}>
-						{#if typeof cell.content === 'function'}{@render cell.content()}{:else}{cell.content}{/if}
+						<span class={labelWrap.class} style={labelWrap.style}>
+							{#if typeof cell.content === 'function'}{@render cell.content()}{:else}{cell.content}{/if}
+						</span>
 						{@render cell.after()}
 					</div>
 				{:else if typeof cell.content === 'function'}
@@ -435,7 +445,9 @@
 			<TableBody>
 				{#if hasData}
 					{#each data ?? [] as item, rowIndex (rowKeyFor(item, rowIndex))}
-						{@render bodyRowFragment(item, rowIndex)}
+						<TableRowPlacement placement={bodyRowPlacement(rowIndex)}>
+							{@render bodyRowFragment(item, rowIndex)}
+						</TableRowPlacement>
 					{/each}
 				{:else if data != null && emptyState !== false}
 					<tr>

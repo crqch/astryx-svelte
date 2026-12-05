@@ -126,7 +126,8 @@ export default {
 		{
 			name: 'size',
 			type: "'sm' | 'md' | 'lg'",
-			description: 'Size of the trigger button.',
+			description:
+				'Size of the trigger button. Without it, the trigger takes the surrounding size (from a SizeProvider, ButtonGroup, or Toolbar), else md.',
 			default: "'md'"
 		},
 		{
@@ -159,6 +160,12 @@ export default {
 			type: "'popover' | 'bottom-sheet' | 'adaptive'",
 			description:
 				"Presentation policy forwarded to DropdownMenu. `adaptive` keeps the anchored popover on pointer-based layouts and uses a BottomSheet on a compact touch screen: a coarse primary pointer, and a viewport narrower than the theme `md` breakpoint (768px by default) or shorter than 500px. Omitted, the menu is the anchored popover, and under a finger or a pen, on every device, its trigger opens as it is pressed (inside a scroll view, after the 150 ms content-touch delay), and the opening finger picks after moving 10 px. Pass 'popover' to keep the pointer behavior on every device, a 500 ms hold included."
+		},
+		{
+			name: 'isMenuOpen',
+			type: 'boolean',
+			description:
+				'Controlled open state of the menu. Pair it with onOpenChange; without it, the menu manages its own open state.'
 		},
 		{
 			name: 'onOpenChange',

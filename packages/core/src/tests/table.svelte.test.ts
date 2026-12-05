@@ -6,7 +6,9 @@ import { render } from 'vitest-browser-svelte';
 import {
 	DEFAULT_MIN_COLUMN_WIDTH,
 	capitalize,
+	defaultCellRenderer,
 	generateColumns,
+	isInvalidDate,
 	pixel,
 	proportional,
 	resolveColumnWidths
@@ -20,6 +22,7 @@ import TableChildrenFixture from './fixtures/table-children-fixture.svelte';
 import TableCellFixture from './fixtures/table-cell-fixture.svelte';
 import TableFixture from './fixtures/table-fixture.svelte';
 import TableRowFixture from './fixtures/table-row-fixture.svelte';
+import TableScrollRegionNamesFixture from './fixtures/table-scroll-region-names-fixture.svelte';
 import TableSectionsFixture from './fixtures/table-sections-fixture.svelte';
 import { dynamic } from './fixtures/table-xstyle.stylex.js';
 import { renderBaseTable, renderTable } from './render-table.js';
@@ -185,6 +188,25 @@ describe('columnUtils', () => {
 
 		it('handles single character', () => {
 			expect(capitalize('a')).toBe('A');
+		});
+	});
+
+	describe('defaultCellRenderer', () => {
+		it('renders an Invalid Date as an empty cell, like null', () => {
+			expect(defaultCellRenderer({ at: new Date('not a date') }, 'at')).toBe('');
+			expect(defaultCellRenderer({ at: null }, 'at')).toBe('');
+		});
+
+		it('still renders a valid Date as its ISO text', () => {
+			expect(defaultCellRenderer({ at: new Date('2024-01-01T00:00:00Z') }, 'at')).toBe(
+				'2024-01-01T00:00:00.000Z'
+			);
+		});
+
+		it('tells an Invalid Date from a valid one', () => {
+			expect(isInvalidDate(new Date('not a date'))).toBe(true);
+			expect(isInvalidDate(new Date(0))).toBe(false);
+			expect(isInvalidDate('not a date')).toBe(false);
 		});
 	});
 
@@ -824,22 +846,49 @@ describe('Table', () => {
 		expect(screen.getByRole('row').elements()).toHaveLength(4);
 	});
 
-	it('wraps table in a scroll container', async () => {
+	it('wraps the table in an observed scroll content box', async () => {
 		const screen = await renderTable({ data: users, columns });
 		const table = screen.getByRole('table').element();
-		const wrapper = table.parentElement;
+		const content = table.parentElement;
+		const wrapper = content?.parentElement;
+		expect(content).toHaveAttribute('data-scroll-content');
 		expect(wrapper).toBeTruthy();
 		expect(wrapper!.className).toContain('astryx-table-scroll-wrapper');
 	});
 
-	it('makes the scroll container keyboard-focusable', async () => {
+	it('keeps a fitting scroll container out of the keyboard order', async () => {
 		const screen = await renderTable({ data: users, columns });
-		const table = screen.getByRole('table').element();
-		const wrapper = table.parentElement;
-		expect(wrapper).toBeTruthy();
-		expect(wrapper!).toHaveAttribute('tabindex', '0');
-		expect(wrapper!).toHaveAttribute('role', 'group');
-		expect(wrapper!).toHaveAttribute('aria-label', 'Table');
+		const wrapper = screen
+			.getByRole('group', { name: 'Table', exact: true })
+			.element() as HTMLElement;
+		expect(wrapper).not.toHaveAttribute('tabindex');
+		expect(wrapper.style.overscrollBehaviorX).toBe('auto');
+	});
+
+	it('names the scroll region after its table, not a generic "Table" (AST-025)', async () => {
+		const screen = await render(TableScrollRegionNamesFixture, {
+			props: {
+				data: users,
+				columns: columns as unknown as TableColumn<Record<string, unknown>>[]
+			}
+		});
+		await expect
+			.element(screen.getByRole('group', { name: 'Orders', exact: true }))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('group', { name: 'Refunds', exact: true }))
+			.toHaveAttribute('aria-labelledby', 'refunds-title');
+		// With both, the region is named as the table is: by aria-labelledby.
+		await expect
+			.element(screen.getByRole('table', { name: 'Returns', exact: true }))
+			.toBeInTheDocument();
+		const returns = screen.getByRole('group', { name: 'Returns', exact: true }).element();
+		expect(returns).not.toHaveAttribute('aria-label');
+		expect(
+			screen.getByRole('group', { name: 'Ignored label', exact: true }).query()
+		).not.toBeInTheDocument();
+		// An unnamed table keeps the generic fallback.
+		expect(screen.getByRole('group', { name: 'Table', exact: true }).elements()).toHaveLength(1);
 	});
 
 	it('uses table-layout: auto in children mode', async () => {

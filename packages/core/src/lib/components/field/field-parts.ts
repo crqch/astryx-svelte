@@ -112,26 +112,30 @@ const CONTAINER_WITHOUT_FIELD_MESSAGE =
  */
 export function useFieldInputStyling<R extends object>(
 	component: string,
-	restProps: R,
-	containerProps: FieldContainerStyleProps
+	getRestProps: () => R,
+	getContainerProps: () => FieldContainerStyleProps
 ): FieldInputStyling<R> {
 	const inputGroup = useInputGroup();
 	const formLayout = useFormLayout();
 	const hasFieldBox = () => inputGroup == null && formLayout().direction !== 'horizontal-labels';
 
-	const untyped = restProps as R & {
-		xstyle?: unknown;
-		class?: unknown;
-		style?: unknown;
+	const untyped = () =>
+		getRestProps() as R & {
+			xstyle?: unknown;
+			class?: unknown;
+			style?: unknown;
+		};
+	const hasRootStyling = () => {
+		const r = untyped();
+		return r.xstyle != null || r.class != null || r.style != null;
 	};
-	const hasRootStyling = () =>
-		untyped.xstyle != null || untyped.class != null || untyped.style != null;
 
 	useDevWarning(component, ROOT_STYLING_MESSAGE, hasRootStyling);
 
-	const { containerXstyle, containerClassName, containerStyle } = containerProps;
-	const hasContainerStyling = () =>
-		containerXstyle != null || containerClassName != null || containerStyle != null;
+	const hasContainerStyling = () => {
+		const { containerXstyle, containerClassName, containerStyle } = getContainerProps();
+		return containerXstyle != null || containerClassName != null || containerStyle != null;
+	};
 	useDevWarning(
 		component,
 		CONTAINER_WITHOUT_FIELD_MESSAGE,
@@ -141,19 +145,22 @@ export function useFieldInputStyling<R extends object>(
 	return {
 		rest: () => {
 			if (!hasRootStyling()) {
-				return restProps;
+				return getRestProps();
 			}
-			const { xstyle: _xstyle, class: _className, style: _style, ...remaining } = untyped;
+			const { xstyle: _xstyle, class: _className, style: _style, ...remaining } = untyped();
 			return remaining as R;
 		},
 		hasFieldBox,
-		container: () =>
-			hasFieldBox()
-				? {
-						xstyle: containerXstyle,
-						className: containerClassName,
-						style: containerStyle
-					}
-				: {}
+		container: () => {
+			if (!hasFieldBox()) {
+				return {};
+			}
+			const { containerXstyle, containerClassName, containerStyle } = getContainerProps();
+			return {
+				xstyle: containerXstyle,
+				className: containerClassName,
+				style: containerStyle
+			};
+		}
 	};
 }

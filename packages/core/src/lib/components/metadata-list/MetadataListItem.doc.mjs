@@ -9,7 +9,7 @@ export default {
 	name: 'MetadataListItem',
 	displayName: 'Metadata List Item',
 	subComponentOf: 'MetadataList',
-	description: 'A single labeled metadata value within an MetadataList.',
+	description: 'A single labeled metadata value within a MetadataList.',
 	keywords: [
 		'metadata',
 		'description',
@@ -51,6 +51,36 @@ export default {
 			name: 'icon',
 			type: 'Snippet',
 			description: 'Icon rendered before the label text.'
+		},
+		{
+			name: 'xstyle',
+			type: 'StyleArg',
+			description:
+				'StyleX styles for the item element: the label `dt` side by side, or the wrapper that holds the label and value when stacked. Must be a stylex.create() value.'
+		},
+		{
+			name: 'class',
+			type: 'ClassValue | null',
+			description:
+				'CSS class name for the item element (the label `dt` side by side, or the stacked wrapper). Prefer xstyle for styling; className is provided for integration with non-StyleX systems.'
+		},
+		{
+			name: 'style',
+			type: 'string | null',
+			description:
+				'Inline styles for the item element (the label `dt` side by side, or the stacked wrapper). Prefer xstyle for styling; inline styles bypass StyleX optimization.'
+		},
+		{
+			name: 'ref',
+			type: 'HTMLDivElement | null',
+			description:
+				'Ref forwarded to the item element: the label `dt` side by side, or the stacked wrapper.'
+		},
+		{
+			name: 'data-testid',
+			type: 'string',
+			description:
+				'Test selector. Side by side, the label gets `<id>-label` and the value gets `<id>-value`; stacked, the wrapper gets `<id>`.'
 		}
 	]
 };

@@ -317,7 +317,7 @@
 	import { themeProps } from '../../internal/theme-props.js';
 	import { isImeKeyEvent } from '../../utils/ime.js';
 	import { getInputARIA } from '../../utils/input-aria.js';
-	import { warnOnce } from '../../utils/dev-warning.js';
+	import { devPropError, warnOnce } from '../../utils/dev-warning.js';
 	import {
 		getInteractionModality,
 		trackInteractionModality
@@ -348,8 +348,11 @@
 	import type { SelectorRowLayout } from './selector-row-layout-context.svelte.js';
 	import { useCombobox } from './use-combobox.svelte.js';
 	import { useSelectorPresentation } from './use-selector-presentation.svelte.js';
-	import { useSelectedItemOffset } from './use-selected-item-offset.svelte.js';
-	import { useResolvedRequired } from '../../hooks/use-resolved-required.svelte.js';
+	import { useSelectedItemOverlayMargin } from './use-selected-item-offset.svelte.js';
+	import {
+		resolveSearchTriggerRequired,
+		useResolvedOptionality
+	} from '../../hooks/use-resolved-required.svelte.js';
 	import { focusOwnerProps } from '../../private-attributes/focus-owner.stylex.js';
 	import {
 		getSelectableOptions,
@@ -449,10 +452,18 @@
 		...rest
 	}: SelectorProps<T> = $props();
 
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(options)) {
+		throw devPropError(
+			'Selector',
+			'options',
+			"must be an array of options, for example options={[{value: 'nyc', label: 'New York'}]}. Selector does not read <option> children."
+		);
+	}
+
 	// Announce the effective required state (form default included) while the
 	// native `required` stays bound to the explicit `isRequired`, so a layout
 	// default never switches on browser validation.
-	const isEffectivelyRequired = useResolvedRequired({
+	const optionality = useResolvedOptionality({
 		isRequired: () => isRequired,
 		isOptional: () => isOptional
 	});
@@ -501,6 +512,8 @@
 	const inputLabelId = `${uid}-input-label`;
 	const readOnlyDescriptionId = `${uid}-read-only`;
 	const searchId = `${uid}-search`;
+	const requiredDescriptionId = `${uid}-required`;
+	const fieldLabelId = `${uid}-field-label`;
 	const popoverId = `${uid}-popover`;
 	const tooltipId = `${uid}-tooltip`;
 	const statusTooltipId = `${uid}-status-tip`;
@@ -560,6 +573,19 @@
 	}));
 
 	const groupValue = $derived(inputGroup ? inputGroup() : null);
+	const callerAriaLabel = $derived((rest as { 'aria-label'?: string })['aria-label']);
+	const ariaLabelledByProp = $derived((rest as { 'aria-labelledby'?: string })['aria-labelledby']);
+	const requiredState = $derived(
+		resolveSearchTriggerRequired({
+			hasSearch,
+			isReadOnly: isEffectivelyReadOnly,
+			isRequired: optionality().isRequired,
+			showsRequiredMarker: optionality().showsRequiredMarker,
+			isInInputGroup: inputGroup != null,
+			ariaLabel: callerAriaLabel,
+			ariaLabelledBy: ariaLabelledByProp
+		})
+	);
 	const aria = $derived(
 		getInputARIA(
 			inputLabelId,
@@ -572,7 +598,8 @@
 					: null,
 				effectiveStatusVariant === 'tooltip' && status?.message ? statusTooltip.describedBy : null,
 				showsDisabledMessage ? disabledMessageTooltip.describedBy : null,
-				isEffectivelyReadOnly ? readOnlyDescriptionId : null
+				isEffectivelyReadOnly ? readOnlyDescriptionId : null,
+				requiredState.hasRequiredDescription ? requiredDescriptionId : null
 			],
 			groupValue ? { labelID: groupValue.labelID, describedByIDs: groupValue.describedByIDs } : null
 		)
@@ -647,6 +674,14 @@
 		}
 	}
 
+	// Explicit placement opts out of the selector-specific overlay behavior and
+	// uses the standard layer positioning API instead. Declared above `surface`
+	// because `usePopoverImplementation` reads `popoverOptions()` synchronously
+	// during SSR init.
+	const shouldOverlaySelectedItem = $derived(placement == null && !hasSearch);
+	// Written below, once the overlay margin hook has run.
+	let remeasureOverlay: () => void = () => {};
+
 	const surface = useSelectorPresentation(() => ({
 		presentation: () => presentation,
 		onHide: handleLayerHide,
@@ -663,7 +698,10 @@
 			role: 'none' as const,
 			// The theme target belongs on the SURFACE that paints the popup, which
 			// `usePopover` owns — not on the scrolling list inside it.
-			surfaceTarget: 'selector-popup'
+			surfaceTarget: 'selector-popup',
+			// A scroll stop can flip the list, and the overlay margin depends on
+			// the side.
+			onPlacedAfresh: shouldOverlaySelectedItem ? () => remeasureOverlay() : undefined
 		})
 	}));
 	const popover = surface.popover;
@@ -690,7 +728,7 @@
 	// upstream's empty dependency list documents ("isDefaultOpen is not reactive").
 	const showOnMount = untrack(() => isDefaultOpen);
 	$effect(() => {
-		if (showOnMount && untrack(() => !isEffectivelyReadOnly)) {
+		if (showOnMount && untrack(() => !isDisabled && !isEffectivelyReadOnly)) {
 			untrack(() => surface.show());
 		}
 	});
@@ -728,23 +766,28 @@
 		);
 	}
 
-	// Calculate offset to position selected item over trigger. Explicit
-	// placement opts out of the selector-specific overlay behavior and uses the
-	// standard layer positioning API instead.
-	const shouldOverlaySelectedItem = $derived(placement == null && !hasSearch);
-	const rawOffset = useSelectedItemOffset(() => ({
+	const OVERLAY_MARGIN_PROPERTY = '--_selector-overlay-margin';
+
+	const rawOffset = useSelectedItemOverlayMargin(() => ({
 		isOpen: popover.isOpen && shouldOverlaySelectedItem,
 		selectedItemIndex,
 		listboxId,
 		listboxEl,
 		anchorEl
 	}));
+	remeasureOverlay = rawOffset.remeasure;
 
-	const selectedItemOffset = $derived(shouldOverlaySelectedItem ? rawOffset.offset : 0);
 	const isPositioned = $derived(shouldOverlaySelectedItem ? rawOffset.isPositioned : true);
 	const popoverPlacement = $derived(placement ?? 'below');
+	const overlayMargin = $derived(
+		shouldOverlaySelectedItem && rawOffset.marginBlockStart != null
+			? rawOffset.marginBlockStart
+			: null
+	);
 	const popoverOffsetStyle = $derived(
-		selectedItemOffset > 0 ? `margin-block-start:-${selectedItemOffset}px` : undefined
+		overlayMargin == null
+			? undefined
+			: `${OVERLAY_MARGIN_PROPERTY}:${overlayMargin};margin-block-start:var(${OVERLAY_MARGIN_PROPERTY})`
 	);
 
 	/**
@@ -1114,6 +1157,7 @@
 	{@const contentAttrs = selectorItemContentAttrs()}
 	{@const optionRowTheme = themeProps('selector-option-row', {
 		size,
+		highlighted: isHighlighted ? 'highlighted' : null,
 		selected: isSelected ? 'selected' : null,
 		disabled: item.disabled ? 'disabled' : null
 	})}
@@ -1280,6 +1324,7 @@
 				aria-expanded={surface.isOpen}
 				aria-controls={listboxId}
 				aria-autocomplete="list"
+				aria-required={optionality().isRequired ? 'true' : undefined}
 				aria-activedescendant={surface.isOpen && combobox.highlightedIndex >= 0
 					? combobox.getItemId(combobox.highlightedIndex)
 					: undefined}
@@ -1374,6 +1419,11 @@
 				{t('@astryx.input.readOnly')}
 			</VisuallyHidden>
 		{/if}
+		{#if requiredState.hasRequiredDescription}
+			<VisuallyHidden id={requiredDescriptionId}>
+				{t('@astryx.field.required')}
+			</VisuallyHidden>
+		{/if}
 		<button
 			bind:this={triggerEl}
 			id={triggerId}
@@ -1398,7 +1448,7 @@
 				: undefined}
 			aria-describedby={aria.ariaDescribedBy}
 			aria-labelledby={aria.ariaLabelledBy}
-			aria-required={isEffectivelyRequired() ? 'true' : undefined}
+			aria-required={requiredState.ariaRequired}
 			aria-invalid={status?.type === 'error' ? 'true' : undefined}
 			aria-busy={isBusy || undefined}
 			disabled={isDisabled && !showsDisabledMessage}
@@ -1537,6 +1587,7 @@
 		{isLabelHidden}
 		{description}
 		inputID={triggerId}
+		labelID={fieldLabelId}
 		descriptionID={description ? descriptionId : undefined}
 		{isOptional}
 		{isRequired}

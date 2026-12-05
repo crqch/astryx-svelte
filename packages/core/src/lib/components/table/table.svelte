@@ -7,7 +7,7 @@
 	/** Divider style between cells */
 	export type TableDividers = 'rows' | 'columns' | 'grid' | 'none';
 
-	/** How body cell text behaves when it exceeds column width */
+	/** How cell text behaves when it exceeds column width; header cells follow the same mode */
 	export type TableTextOverflow = 'wrap' | 'truncate';
 
 	/**
@@ -41,13 +41,14 @@
 		 */
 		verticalAlign?: TableVerticalAlign;
 		/**
-		 * How body cell text behaves when it exceeds the column width.
+		 * How cell text behaves when it exceeds the column width.
 		 *
 		 * - `'wrap'` — text wraps and the row grows taller. No content is hidden.
 		 * - `'truncate'` — text is clipped with an ellipsis. Default-rendered cells
 		 *   show a tooltip on hover when truncated.
 		 *
-		 * Header cells always truncate regardless of this setting.
+		 * Header cells follow the same mode: under `'wrap'` a long heading wraps in
+		 * a data-driven table, and in children mode its column grows to fit it.
 		 *
 		 * @default 'wrap'
 		 *
@@ -66,6 +67,8 @@
 	import BaseTable from './base-table.svelte';
 	import TableScrollWrapper from './table-scroll-wrapper.svelte';
 	import { setTableContext } from './table-context.svelte.js';
+	import { TableNameContext } from './table-name-context.svelte.js';
+	import { NOT_BODY_ROW, TableRowPlacementContext } from './table-row-placement-context.svelte.js';
 	import { tableBaseStyle } from './table-scroll-wrapper.stylex.js';
 	import { useBaseTablePlugins } from './use-base-table-plugins.svelte.js';
 	import type { TableRenderProps } from './table-types.js';
@@ -146,6 +149,13 @@
 		hasHover,
 		verticalAlign,
 		textOverflow
+	}));
+
+	// A table nested in a body cell starts outside any body again.
+	TableRowPlacementContext.set(() => NOT_BODY_ROW);
+	TableNameContext.set(() => ({
+		label: rest['aria-label'] as string | undefined,
+		labelledBy: rest['aria-labelledby'] as string | undefined
 	}));
 </script>
 

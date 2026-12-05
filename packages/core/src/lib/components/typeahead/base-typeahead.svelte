@@ -385,6 +385,7 @@
 
 	const popover = usePopover(() => ({
 		id: popoverId,
+		surfaceTarget: 'typeahead-popup',
 		onShow: handleLayerShow,
 		onHide: handleLayerHide,
 		hasLightDismiss: true,
@@ -604,6 +605,7 @@
 			}
 			resultsGen = gen;
 			const shown = searchResults.slice(0, maxMenuItems);
+			const hiddenMatchCount = searchResults.length - shown.length;
 			results = shown;
 			// `shown`, not `searchResults` — with `maxMenuItems={0}` the unclamped
 			// array is non-empty while nothing is rendered, and highlighting index 0
@@ -614,11 +616,12 @@
 			}
 			// Announce the outcome only for an active query (not the initial
 			// focus-open), so screen-reader users hear result counts / no-results.
+			// Names every match, not only the rows shown.
 			if (searchQuery.length > 0) {
 				announce(
 					shown.length === 0
 						? emptySearchResultsText
-						: t('@astryx.typeahead.resultCount', { count: shown.length })
+						: t('@astryx.typeahead.resultCount', { count: shown.length + hiddenMatchCount })
 				);
 			}
 		} catch {
@@ -1225,6 +1228,11 @@
 		{@const itemKey = getKey(item.id, index)}
 		{@const isSelected = itemKey === selectedKey}
 		{@const attrs = baseTypeaheadItemAttrs(size, index === highlightedIndex, isSelected)}
+		{@const optionTheme = themeProps('typeahead-option', {
+			size,
+			highlighted: index === highlightedIndex ? 'highlighted' : null,
+			selected: isSelected ? 'selected' : null
+		})}
 		<!--
 			A `role="option"` div with click + hover handlers, as upstream
 			renders. The keyboard model belongs to the input, which keeps DOM
@@ -1241,7 +1249,8 @@
 			tabindex={-1}
 			onclick={() => handleSelect(item)}
 			onmousemove={() => highlightOnHover(index)}
-			class={attrs.class}
+			{...optionTheme}
+			class={cx(optionTheme.class, attrs.class)}
 			style={attrs.style}
 		>
 			<span class={itemContentAttrs.class} style={itemContentAttrs.style}>

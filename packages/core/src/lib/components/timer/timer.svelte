@@ -44,6 +44,9 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import type { Locale } from '../../i18n/types.js';
+	import { useLocale } from '../../i18n/use-locale.svelte.js';
+	import { formatElapsedDuration } from '../../utils/time-format.js';
 	import Text from '../text/text.svelte';
 	import { timerTimeAttrs } from './timer.stylex.js';
 
@@ -57,10 +60,6 @@
 		text: string;
 	}
 
-	function pad(value: number): string {
-		return String(value).padStart(2, '0');
-	}
-
 	function resolveFormat(format: TimerFormat): TimerFormat {
 		return format === 'clock' ? 'clock' : 'elapsed';
 	}
@@ -69,7 +68,11 @@
 		return Math.max(0, now - startTime);
 	}
 
-	function getPresentation(elapsedMilliseconds: number, format: TimerFormat): TimerPresentation {
+	function getPresentation(
+		elapsedMilliseconds: number,
+		format: TimerFormat,
+		locale: Locale
+	): TimerPresentation {
 		const elapsedSeconds = Math.floor(elapsedMilliseconds / ONE_SECOND_MS);
 
 		if (format === 'clock') {
@@ -80,27 +83,36 @@
 				dateTime: `PT${elapsedSeconds}S`,
 				text:
 					hours > 0
-						? `${String(hours)}:${pad(minutes)}:${pad(seconds)}`
-						: `${String(minutes)}:${pad(seconds)}`
+						? `${String(hours)}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+						: `${String(minutes)}:${String(seconds).padStart(2, '0')}`
 			};
 		}
 
 		if (elapsedSeconds < 60) {
-			return { dateTime: `PT${elapsedSeconds}S`, text: `${String(elapsedSeconds)}s` };
+			return {
+				dateTime: `PT${elapsedSeconds}S`,
+				text: formatElapsedDuration(locale, [['second', elapsedSeconds]])
+			};
 		}
 
 		const totalMinutes = Math.floor(elapsedSeconds / 60);
 		if (totalMinutes < 60) {
 			return {
 				dateTime: `PT${elapsedSeconds}S`,
-				text: `${String(totalMinutes)}m ${pad(elapsedSeconds % 60)}s`
+				text: formatElapsedDuration(locale, [
+					['minute', totalMinutes],
+					['second', elapsedSeconds % 60]
+				])
 			};
 		}
 
 		const representedSeconds = totalMinutes * 60;
 		return {
 			dateTime: `PT${representedSeconds}S`,
-			text: `${String(Math.floor(totalMinutes / 60))}h ${pad(totalMinutes % 60)}m`
+			text: formatElapsedDuration(locale, [
+				['hour', Math.floor(totalMinutes / 60)],
+				['minute', totalMinutes % 60]
+			])
 		};
 	}
 
@@ -148,9 +160,10 @@
 		...rest
 	}: TimerProps = $props();
 
+	const locale = useLocale();
 	const mountTime = Date.now();
 	const resolvedFormat = $derived(resolveFormat(format));
-	const initialPresentation = $derived(getPresentation(0, resolvedFormat));
+	const initialPresentation = $derived(getPresentation(0, resolvedFormat, locale()));
 	const timeAttrs = timerTimeAttrs();
 	const theme = themeProps('timer');
 
@@ -164,6 +177,7 @@
 		const resolvedStartTime =
 			startTime !== undefined && Number.isFinite(startTime) ? startTime : mountTime;
 		const timerFormat = resolvedFormat;
+		const activeLocale = locale();
 		let timeoutID: ReturnType<typeof setTimeout> | undefined;
 		let previousDateTime: string | undefined;
 		let previousText: string | undefined;
@@ -171,7 +185,7 @@
 		const tick = () => {
 			const now = Date.now();
 			const elapsedMilliseconds = getElapsedMilliseconds(now, resolvedStartTime);
-			const presentation = getPresentation(elapsedMilliseconds, timerFormat);
+			const presentation = getPresentation(elapsedMilliseconds, timerFormat, activeLocale);
 			const node = timeElement;
 
 			if (node != null) {

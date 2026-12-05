@@ -19,18 +19,25 @@
 
 import { defineSyntaxTheme, defineTheme } from '@astryx-sv/core/theme/define';
 
-/** Chocolate syntax palette — upstream 0.7.13's resolved values. */
+/**
+ * Comments and operators in light code: stop 45 of the astryx-oklch-v1 ramp
+ * grown from #B88859 (anchored at its own stop, 60), the nearest stop that
+ * reads at 4.5:1 on the code background and on the page.
+ */
+const CODE_BROWN = '#955c26';
+
+/** Chocolate syntax palette — upstream 0.7.17's resolved values. */
 const chocolateSyntax = defineSyntaxTheme({
 	name: 'astryx-chocolate',
 	tokens: {
 		keyword: 'light-dark(#8C5927, #d4a06a)',
 		string: 'light-dark(#2e6b4a, #7bc49e)',
-		comment: 'light-dark(#B88859, #B88859)',
+		comment: `light-dark(${CODE_BROWN}, #B88859)`,
 		number: 'light-dark(#a06018, #d4b870)',
 		function: 'light-dark(#3a5e8c, #7ba8d4)',
 		type: 'light-dark(#6b4a8c, #b08ed4)',
 		variable: 'light-dark(#4a3520, #EDE4D4)',
-		operator: 'light-dark(#B88859, #c4a882)',
+		operator: `light-dark(${CODE_BROWN}, #c4a882)`,
 		constant: 'light-dark(#a06018, #d4b870)',
 		tag: 'light-dark(#8c3a3a, #d47a7a)',
 		attribute: 'light-dark(#8C5927, #d4a06a)',
@@ -44,6 +51,21 @@ const chocolateSyntax = defineSyntaxTheme({
 		'removed-marker': 'var(--color-syntax-punctuation)'
 	}
 });
+
+/**
+ * Secondary text on a coloured card, where a selected row or a numbered
+ * citation adds the accent tint.
+ */
+const SECONDARY_ON_TINT = 'light-dark(#7b4200, #c4a882)';
+const SECONDARY_ON_YELLOW = 'light-dark(#894d0e, #f4ba82)';
+const SECONDARY_ON_GREEN = 'light-dark(#894d0e, #e4ad77)';
+const SECONDARY_ON_TEAL = 'light-dark(#7b4200, #e4ad77)';
+
+/** Link text on a cool tinted card. */
+const LINK_ON_TINT = 'light-dark(#7d4e21, #d4a06a)';
+
+/** The color modes chocolate draws: light and dark. */
+export const colorModes = ['light', 'dark'] as const;
 
 /**
  * Chocolate theme — ported from upstream 0.7.13. Colour and component
@@ -132,7 +154,7 @@ export const chocolateTheme = defineTheme({
 		'--color-overlay-pressed': 'light-dark(#4a35201A, #EDE4D41A)',
 		'--color-background-muted': 'light-dark(#EDE4D4, #2a2018)',
 		'--color-text-primary': 'light-dark(#4a3520, #EDE4D4)',
-		'--color-text-secondary': 'light-dark(#B88859, #c4a882)',
+		'--color-text-secondary': 'light-dark(#894d0e, #c4a882)',
 		'--color-text-disabled': 'light-dark(#C4AC95, #6b5540)',
 		'--color-text-accent': 'light-dark(#8C5927, #d4a06a)',
 		'--color-on-dark': '#FFFCF7',
@@ -153,7 +175,7 @@ export const chocolateTheme = defineTheme({
 		'--color-on-error-muted': 'light-dark(#b40000, #ff7a7a)',
 		'--color-icon-accent': 'light-dark(#8C5927, #d4a06a)',
 		'--color-icon-primary': 'light-dark(#4a3520, #EDE4D4)',
-		'--color-icon-secondary': 'light-dark(#B88859, #c4a882)',
+		'--color-icon-secondary': 'light-dark(#894d0e, #c4a882)',
 		'--color-icon-disabled': 'light-dark(#C4AC95, #6b5540)',
 		'--color-background-card': 'light-dark(#EDE4D4, #2a2018)',
 		'--color-background-popover': 'light-dark(#FFFCF7, #2a2018)',
@@ -176,7 +198,7 @@ export const chocolateTheme = defineTheme({
 		'--color-background-cyan': 'light-dark(#3a7c7c33, #3a7c7c33)',
 		'--color-border-cyan': 'light-dark(#3a7c7c, #70c4c4)',
 		'--color-icon-cyan': 'light-dark(#3a7c7c, #70c4c4)',
-		'--color-text-cyan': 'light-dark(#2e6060, #82d4d4)',
+		'--color-text-cyan': 'light-dark(#2d5f5f, #82d4d4)',
 		'--color-background-gray': 'light-dark(#B8885933, #6b554033)',
 		'--color-border-gray': 'light-dark(#B88859, #B88859)',
 		'--color-icon-gray': 'light-dark(#B88859, #c4a882)',
@@ -184,15 +206,15 @@ export const chocolateTheme = defineTheme({
 		'--color-background-green': 'light-dark(#70990033, #96bf2a33)',
 		'--color-border-green': 'light-dark(#709900, #96bf2a)',
 		'--color-icon-green': 'light-dark(#709900, #96bf2a)',
-		'--color-text-green': 'light-dark(#5a7a00, #a8d43a)',
+		'--color-text-green': 'light-dark(#476300, #a8d43a)',
 		'--color-background-orange': 'light-dark(#c4762033, #d4903a33)',
 		'--color-border-orange': 'light-dark(#c47620, #d4903a)',
 		'--color-icon-orange': 'light-dark(#c47620, #d4903a)',
-		'--color-text-orange': 'light-dark(#a06018, #e0a04a)',
+		'--color-text-orange': 'light-dark(#894a04, #e0a04a)',
 		'--color-background-pink': 'light-dark(#c44a7033, #e07a9a33)',
 		'--color-border-pink': 'light-dark(#c44a70, #e07a9a)',
 		'--color-icon-pink': 'light-dark(#c44a70, #e07a9a)',
-		'--color-text-pink': 'light-dark(#a03a5a, #f08aaa)',
+		'--color-text-pink': 'light-dark(#963152, #f08aaa)',
 		'--color-background-purple': 'light-dark(#6b4a8c33, #b08ed433)',
 		'--color-border-purple': 'light-dark(#6b4a8c, #b08ed4)',
 		'--color-icon-purple': 'light-dark(#6b4a8c, #b08ed4)',
@@ -200,7 +222,7 @@ export const chocolateTheme = defineTheme({
 		'--color-background-red': 'light-dark(#FD000033, #ff5c5c33)',
 		'--color-border-red': 'light-dark(#FD0000, #ff5c5c)',
 		'--color-icon-red': 'light-dark(#FD0000, #ff5c5c)',
-		'--color-text-red': 'light-dark(#cc0000, #ff7a7a)',
+		'--color-text-red': 'light-dark(#a80000, #ff7a7a)',
 		'--color-background-teal': 'light-dark(#2e6b5a33, #5ab89833)',
 		'--color-border-teal': 'light-dark(#2e6b5a, #5ab898)',
 		'--color-icon-teal': 'light-dark(#2e6b5a, #5ab898)',
@@ -208,12 +230,13 @@ export const chocolateTheme = defineTheme({
 		'--color-background-yellow': 'light-dark(#FFB60033, #ffc94033)',
 		'--color-border-yellow': 'light-dark(#FFB600, #ffc940)',
 		'--color-icon-yellow': 'light-dark(#FFB600, #ffc940)',
-		'--color-text-yellow': 'light-dark(#cc9200, #ffd960)',
+		'--color-text-yellow': 'light-dark(#805a00, #ffd960)',
 		'--radius-none': '0px',
 		'--radius-inner': '0.375rem',
 		'--radius-element': '0.625rem',
 		'--radius-container': '0.75rem',
 		'--radius-page': '1.5rem',
+		'--radius-chat': '28px',
 		'--radius-full': '9999px',
 		'--shadow-low': '0 2px 4px #4a35200D, 0 4px 8px #4a35201A',
 		'--shadow-med': '0 2px 4px #4a35200D, 0 4px 12px #4a35201A',
@@ -359,6 +382,34 @@ export const chocolateTheme = defineTheme({
 		card: {
 			base: {
 				padding: 'var(--spacing-3)'
+			},
+			'variant:blue': {
+				'--color-text-accent': LINK_ON_TINT,
+				'--color-text-secondary': SECONDARY_ON_TINT
+			},
+			'variant:cyan': {
+				'--color-text-accent': LINK_ON_TINT
+			},
+			'variant:pink': {
+				'--color-text-accent': LINK_ON_TINT
+			},
+			'variant:purple': {
+				'--color-text-accent': LINK_ON_TINT,
+				'--color-text-secondary': SECONDARY_ON_TINT
+			},
+			'variant:red': {
+				'--color-text-accent': LINK_ON_TINT,
+				'--color-text-secondary': SECONDARY_ON_TINT
+			},
+			'variant:teal': {
+				'--color-text-accent': LINK_ON_TINT,
+				'--color-text-secondary': SECONDARY_ON_TEAL
+			},
+			'variant:green': {
+				'--color-text-secondary': SECONDARY_ON_GREEN
+			},
+			'variant:yellow': {
+				'--color-text-secondary': SECONDARY_ON_YELLOW
 			}
 		},
 		section: {

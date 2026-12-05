@@ -34,15 +34,18 @@ export default {
 			},
 			{
 				className: 'astryx-step',
-				visualProps: ['progress', 'status']
+				visualProps: ['progress', 'status'],
+				states: ['selected']
 			},
 			{
 				className: 'astryx-step-indicator',
-				visualProps: ['progress', 'status', 'disabled']
+				visualProps: ['progress', 'status', 'disabled'],
+				states: ['selected']
 			},
 			{
 				className: 'astryx-step-label',
-				visualProps: ['progress', 'status', 'disabled']
+				visualProps: ['progress', 'status', 'disabled'],
+				states: ['selected']
 			},
 			{
 				className: 'astryx-step-description',

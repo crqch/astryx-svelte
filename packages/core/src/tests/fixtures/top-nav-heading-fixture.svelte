@@ -1,5 +1,9 @@
 <script lang="ts">
+	import NavHeadingMenu from '$lib/components/nav-menu/nav-heading-menu.svelte';
+	import NavHeadingMenuItem from '$lib/components/nav-menu/nav-heading-menu-item.svelte';
 	import TopNavHeading from '$lib/components/top-nav/top-nav-heading.svelte';
+	import TopNavRenderScope from '$lib/components/top-nav/top-nav-render-scope.svelte';
+	import type { TopNavRenderMode } from '$lib/components/top-nav/top-nav-render-context.svelte.js';
 
 	/**
 	 * `<TopNavHeading>` with its `logo` and `menu` slots described as data.
@@ -9,6 +13,7 @@
 	 * Both are snippets here, so the fixture is what authors them.
 	 */
 	interface Props {
+		mode?: TopNavRenderMode;
 		/** Props for `<TopNavHeading>` itself. */
 		props?: Record<string, unknown>;
 		/** `logo` slot: upstream's decorative `<img>`, or a tagged `<span>`. */
@@ -22,9 +27,10 @@
 		 * assertions would be vacuous without it. Takes precedence over `menu`.
 		 */
 		menuItems?: string[];
+		navHeadingMenu?: { label: string; href?: string }[];
 	}
 
-	const { props = {}, logo, menu, menuItems }: Props = $props();
+	const { mode, props = {}, logo, menu, menuItems, navHeadingMenu }: Props = $props();
 </script>
 
 {#snippet logoSlot()}
@@ -48,8 +54,30 @@
 	{/each}
 {/snippet}
 
-<TopNavHeading
-	{...props}
-	logo={logo ? logoSlot : undefined}
-	menu={menuItems ? menuItemsSlot : menu ? menuSlot : undefined}
-/>
+{#snippet navHeadingMenuSlot()}
+	<NavHeadingMenu>
+		{#each navHeadingMenu ?? [] as entry (entry.label)}
+			<NavHeadingMenuItem label={entry.label} href={entry.href} />
+		{/each}
+	</NavHeadingMenu>
+{/snippet}
+
+{#snippet content()}
+	<TopNavHeading
+		{...props}
+		logo={logo ? logoSlot : undefined}
+		menu={navHeadingMenu
+			? navHeadingMenuSlot
+			: menuItems
+				? menuItemsSlot
+				: menu
+					? menuSlot
+					: undefined}
+	/>
+{/snippet}
+
+{#if mode}
+	<TopNavRenderScope {mode}>{@render content()}</TopNavRenderScope>
+{:else}
+	{@render content()}
+{/if}

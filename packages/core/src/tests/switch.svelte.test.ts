@@ -827,12 +827,15 @@ describe('Switch', () => {
 		it('mirrors the on-state thumb travel under RTL (negative translateX)', async () => {
 			const on = await render(Switch, { props: { label: 'Toggle', value: true, onChange: noop } });
 			const css = cssIn(thumbIn(on.container));
-			// LTR on-travel moves the thumb toward the physical right (positive px).
-			expect(css).toMatch(/transform:\s*translateX\(1[24]px\)/);
+			// Chromium CSSOM canonicalizes `calc(100cqi - 50cqb - 50%)` into
+			// `calc(-50% - 50cqb + 100cqi)` and distributes `-1 *` into
+			// `calc(50% + 50cqb - 100cqi)`.
+			// LTR on-travel moves the thumb toward the physical right (positive).
+			expect(css).toMatch(/transform:\s*translateX\(calc\(-50% - 50cqb \+ 100cqi\)\)/);
 			// RTL mirrors it: the on-thumb lands on the inline-end (physical left)
 			// side, so the travel flips sign, scoped to `[dir="rtl"]`.
 			expect(css).toMatch(
-				/:is\(\[dir="rtl"\][^)]*\)[^{]*\{[^}]*transform:\s*translateX\(-1[24]px\)/
+				/:is\(\[dir="rtl"\][^)]*\)[^{]*\{[^}]*transform:\s*translateX\(calc\(50% \+ 50cqb - 100cqi\)\)/
 			);
 		});
 	});

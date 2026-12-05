@@ -52,8 +52,10 @@
 	import LinkElement from '../link/link-element.svelte';
 	import Link from '../link/link.svelte';
 	import NavHeadingCloseScope from '../nav-menu/nav-heading-close-scope.svelte';
+	import NavHeadingMenuHostScope from '../nav-menu/nav-heading-menu-host-scope.svelte';
 	import PopoverLayer from '../popover/popover-layer.svelte';
 	import { usePopover } from '../popover/use-popover.svelte.js';
+	import { useTopNavRenderMode } from './top-nav-render-context.svelte.js';
 	import {
 		topNavHeadingChevronButtonAttrs,
 		topNavHeadingChevronGlyphStyle,
@@ -125,6 +127,7 @@
 	const t = useTranslator();
 	const resolveLink = useLinkComponent();
 	const linkResolved = $derived(resolveLink(as));
+	const renderMode = useTopNavRenderMode();
 	const popoverId = $props.id();
 
 	// A linked logo needs its own accessible name (the image itself is
@@ -163,7 +166,11 @@
 	// The static branch with independent links but no menu.
 	const isStaticWithLinks = $derived(hasAnyHref && !isWholeHeadingLink);
 
-	const theme = themeProps('top-nav-heading');
+	const theme = $derived(
+		themeProps('top-nav-heading', {
+			mode: renderMode() === 'drawer' ? 'drawer' : null
+		})
+	);
 	// Upstream's column track follows what the heading actually renders: no
 	// track when there is neither text nor menu, and wider min-content tracks
 	// once there are independent links to wrap.
@@ -331,7 +338,10 @@
 	<button
 		{@attach menuHover.attachTrigger}
 		type="button"
-		aria-label={t('@astryx.topNav.heading.openMenu')}
+		aria-label={t('@astryx.topNav.heading.openMenu', {
+			heading: heading ?? '',
+			hasHeading: heading ? 'true' : 'false'
+		})}
 		onclick={openMenuFromChevron}
 		{...popover.triggerProps}
 		class={chevronButtonAttrs.class}
@@ -386,7 +396,9 @@
 			<div role="menu" aria-label={heading ?? t('@astryx.topNav.heading.dialogLabel')}>
 				{#if menu}
 					<NavHeadingCloseScope closeMenu={menuHover.close}>
-						{@render menu()}
+						<NavHeadingMenuHostScope>
+							{@render menu()}
+						</NavHeadingMenuHostScope>
 					</NavHeadingCloseScope>
 				{/if}
 			</div>

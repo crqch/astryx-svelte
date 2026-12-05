@@ -41,6 +41,7 @@
 		/** Props for `<TopNav>` itself — `label`, `data-testid`, an attachment. */
 		nav?: Record<string, unknown>;
 		heading?: TopNavSlotSpec;
+		headingText?: string;
 		startContent?: TopNavSlotSpec;
 		/** Fills `children`, the `startContent` alias. */
 		body?: TopNavSlotSpec;
@@ -52,6 +53,7 @@
 		mode,
 		nav = {},
 		heading,
+		headingText,
 		startContent,
 		body,
 		centerContent,
@@ -92,7 +94,11 @@
 {#snippet bar()}
 	<TopNav
 		{...nav}
-		heading={heading ? headingSlot : undefined}
+		heading={headingText !== undefined
+			? (headingText as unknown as typeof headingSlot)
+			: heading
+				? headingSlot
+				: undefined}
 		startContent={startContent ? startSlot : undefined}
 		children={body ? bodySlot : undefined}
 		centerContent={centerContent ? centerSlot : undefined}

@@ -35,6 +35,7 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { useLayoutContainer } from './layout-container-context.svelte.js';
 	import { useLayoutDivider } from './layout-divider-context.svelte.js';
 	import { layoutFooterAttrs, layoutFooterInnerAttrs } from './layout-footer.stylex.js';
 
@@ -58,11 +59,12 @@
 	}: LayoutFooterProps = $props();
 
 	const dividerCtx = useLayoutDivider();
+	const container = useLayoutContainer();
 	const resolvedHasDivider = $derived(hasDivider ?? dividerCtx()?.defaultHasDividers ?? false);
 
 	const attrs = $derived(layoutFooterAttrs(height, resolvedHasDivider, xstyle));
 	const inner = $derived(layoutFooterInnerAttrs(padding));
-	const theme = themeProps('layout-footer');
+	const theme = $derived(themeProps('layout-footer', { container: container() }));
 </script>
 
 <div

@@ -54,12 +54,14 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Icon from '../icon/icon.svelte';
 	import Spinner from '../spinner/spinner.svelte';
 	import ChatToolCallRow, { STATUS_ICON_NAMES } from './chat-tool-call-row.svelte';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { getKey } from '../../utils/get-key.js';
 	import {
 		chatToolCallNameAttrs,
@@ -107,6 +109,14 @@
 		style: styleProp,
 		...rest
 	}: ChatToolCallsProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(untrack(() => calls))) {
+		throw devPropError(
+			'ChatToolCalls',
+			'calls',
+			"must be an array of tool calls, for example calls={[{name: 'search', status: 'complete'}]}."
+		);
+	}
 
 	const t = useTranslator();
 

@@ -8,22 +8,22 @@
 
 |                           |                                                                          |
 | ------------------------- | ------------------------------------------------------------------------ |
-| Component dirs (ours)     | 105                                                                      |
-| Component dirs (upstream) | 109                                                                      |
+| Component dirs (ours)     | 106                                                                      |
+| Component dirs (upstream) | 110                                                                      |
 | Missing here              | none                                                                     |
 | Not in upstream           | none                                                                     |
 | Theme packages            | 8 — butter, chocolate, gothic, liquid-glass, matcha, neutral, stone, y2k |
-| Upstream pin              | `@astryxdesign/core` 0.7.16                                              |
-| Ledger entries            | 46                                                                       |
+| Upstream pin              | `@astryxdesign/core` 0.7.17                                              |
+| Ledger entries            | 47                                                                       |
 
 ## Test parity
 
 |                          | Suites  | Declared cases |
 | ------------------------ | ------- | -------------- |
-| Upstream                 | 843     | 17969          |
-| Ported here              | 403     | 13964          |
+| Upstream                 | 922     | 18924          |
+| Ported here              | 415     | 14500          |
 | No counterpart by design | 9       | 111            |
-| **Unported**             | **431** | **3894**       |
+| **Unported**             | **498** | **4313**       |
 
 Attribution is declared, not inferred: every file under `src/tests/` opens with a
 `PORTS: <upstream/suite.test.tsx>` marker, or `NO-UPSTREAM:` where it has no counterpart to
@@ -35,18 +35,19 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | Suite                                                                 | Cases |
 | --------------------------------------------------------------------- | ----- |
 | `PowerSearch/PowerSearchBottomSheet.test.tsx`                         | 183   |
-| `Tokenizer/TokenizerBottomSheet.test.tsx`                             | 92    |
+| `Tokenizer/TokenizerBottomSheet.test.tsx`                             | 93    |
+| `keyboard/keyboardTarget.test.ts`                                     | 88    |
 | `BottomSheet/BottomSheetStacking.test.tsx`                            | 87    |
-| `theme/themeAdaptations.test.ts`                                      | 65    |
+| `theme/themeAdaptations.test.ts`                                      | 69    |
 | `utils/hitArea.test.ts`                                               | 61    |
-| `keyboard/keyboardHeight.test.ts`                                     | 56    |
+| `keyboard/keyboardHeight.test.ts`                                     | 57    |
 | `BottomSheet/BottomSheetReplace.test.tsx`                             | 51    |
 | `Markdown/remark.test.tsx`                                            | 51    |
-| `Typeahead/BaseTypeahead.test.tsx`                                    | 48    |
+| `Typeahead/BaseTypeahead.test.tsx`                                    | 49    |
 | `DateInput/Wheel.test.tsx`                                            | 45    |
-| `keyboard/keyboardTarget.test.ts`                                     | 44    |
-| `Table/plugins/virtualization/useTableColumnsVirtualization.test.tsx` | 37    |
+| `Table/plugins/virtualization/useTableColumnsVirtualization.test.tsx` | 42    |
 | `DateTimeInput/NativePickerSegments.test.tsx`                         | 36    |
+| `dragToSnapPoints/createSnapDrag.test.ts`                             | 36    |
 | `Tooltip/useTooltip.test.tsx`                                         | 36    |
 | `hooks/useActionGroupTracking.test.tsx`                               | 35    |
 | `NumberInput/NumberInput.rejectedEntry.test.tsx`                      | 35    |
@@ -59,50 +60,56 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Chat/useTriggerMenu.test.tsx`                                        | 29    |
 | `List/listLayoutUpdates.test.tsx`                                     | 29    |
 | `Toast/ToastViewport.modalHost.test.tsx`                              | 29    |
+| `Layer/gestureCounter.test.ts`                                        | 28    |
 | `virtualization/listWindow.test.ts`                                   | 28    |
-| `Layer/gestureCounter.test.ts`                                        | 27    |
 | `SideNav/SideNavRailMotion.test.tsx`                                  | 27    |
-| `dragToSnapPoints/createSnapDrag.test.ts`                             | 26    |
-| `Layer/layerExitCopy.test.ts`                                         | 25    |
+| `Layer/layerExitCopy.test.ts`                                         | 26    |
+| `Layer/outsidePress.test.ts`                                          | 25    |
 | `Slider/useSliderTouch.test.tsx`                                      | 25    |
 | `Resizable/paneReveal.test.tsx`                                       | 24    |
 | `TimeInput/NativeTimeInput.test.tsx`                                  | 24    |
 | `utils/boxHold.test.ts`                                               | 24    |
 | `utils/interactionModality.test.ts`                                   | 24    |
-| `Layer/outsidePress.test.ts`                                          | 23    |
+| `Chat/ChatSendButton.test.tsx`                                        | 23    |
 | `Markdown/plugins/protocol.test.tsx`                                  | 23    |
 | `TopNav/TopNav.slotPresence.test.tsx`                                 | 23    |
 | `Typeahead/BaseTypeahead.incremental.test.tsx`                        | 23    |
 | `animator/createAnimator.test.ts`                                     | 22    |
-| `Chat/ChatSendButton.test.tsx`                                        | 22    |
 | `TimeInput/TimeWheels.test.tsx`                                       | 22    |
 | `gestures/__tests__/contextRequest.test.ts`                           | 21    |
 | `Markdown/plugins/sourceDecoration.test.tsx`                          | 21    |
 | `Table/plugins/infiniteScroll/useTableInfiniteScroll.test.tsx`        | 21    |
 | `Table/plugins/virtualization/useTableWindow.test.tsx`                | 21    |
 | `__tests__/BusyOwnerAnnouncement.test.tsx`                            | 20    |
+| `Popover/PopoverAnchor.test.tsx`                                      | 20    |
+| `BottomSheet/BottomSheetCloseFocus.test.tsx`                          | 19    |
 | `DateInput/wheelPhysics.test.ts`                                      | 19    |
 | `dragToSnapPoints/createDragToSnapPoints.test.ts`                     | 19    |
 | `hooks/useClickableContainer.test.tsx`                                | 19    |
 | `Lightbox/useLightbox.test.tsx`                                       | 19    |
 | `Resizable/createResizableHandle.test.ts`                             | 19    |
-| `BottomSheet/BottomSheetCloseFocus.test.tsx`                          | 18    |
+| `utils/layerFocusReturn.test.tsx`                                     | 19    |
 | `motion/paging.test.ts`                                               | 18    |
 | `ToggleButton/ToggleButtonGroupTracking.test.tsx`                     | 18    |
+| `AlertDialog/useAlertMotion.test.tsx`                                 | 17    |
 | `Calendar/hooks/useCalendarNavigation.test.ts`                        | 17    |
+| `Icon/componentIcons.test.tsx`                                        | 17    |
 | `Markdown/plugins/semanticFence.test.tsx`                             | 17    |
 | `hooks/useScrollOverflow.test.tsx`                                    | 16    |
-| `Icon/componentIcons.test.tsx`                                        | 15    |
+| `palette/themePalette.test.ts`                                        | 16    |
 | `Layer/layerScopedContext.test.tsx`                                   | 15    |
 | `Markdown/plugins/sourceLines.test.tsx`                               | 15    |
 | `BottomSheet/BottomSheetDragExit.test.tsx`                            | 14    |
+| `Button/Button.truncationTooltip.test.tsx`                            | 14    |
 | `i18n/useTranslator.test.tsx`                                         | 14    |
 | `Markdown/blockDirection.test.tsx`                                    | 14    |
 | `Markdown/indentedFences.test.tsx`                                    | 14    |
 | `Markdown/plugins/textTransform.test.ts`                              | 14    |
+| `MobileNav/MobileNavContract.test.tsx`                                | 14    |
 | `PowerSearch/PowerSearchToken.test.tsx`                               | 14    |
 | `Resizable/createResizable.test.ts`                                   | 14    |
 | `SideNav/SideNav.slotPresence.test.tsx`                               | 14    |
+| `theme/colorModeBlocks.test.ts`                                       | 14    |
 | `TimeInput/TimeInput.fr10.test.tsx`                                   | 14    |
 | `utils/presentation.test.ts`                                          | 14    |
 | `utils/selectionLock.test.ts`                                         | 14    |
@@ -116,32 +123,35 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `utils/touchHitArea.test.tsx`                                         | 13    |
 | `utils/touchPresentation.test.ts`                                     | 13    |
 | `animator/playingCardsTemplates.test.tsx`                             | 12    |
-| `Chat/useChatPasteAsToken.test.ts`                                    | 12    |
 | `CheckboxList/CheckboxList.required.test.tsx`                         | 12    |
 | `DateTimeInput/DateTimeInput.fr10.test.tsx`                           | 12    |
+| `internal/touch.test.ts`                                              | 12    |
 | `keyboard/keyboardChromium.test.ts`                                   | 12    |
 | `Layer/settledBox.test.ts`                                            | 12    |
 | `MobileNav/MobileNavFocus.test.tsx`                                   | 12    |
+| `Switch/useSwitchTouch.test.ts`                                       | 12    |
 | `theme/tokenValueCompat.test.ts`                                      | 12    |
 | `Tooltip/useTooltip.showHide.test.tsx`                                | 12    |
 | `AlertDialog/useImperativeAlertDialog.test.tsx`                       | 11    |
 | `CodeBlock/languages.test.ts`                                         | 11    |
 | `hooks/useDragToSnapPoints.test.tsx`                                  | 11    |
 | `Indicator/touchTarget.test.tsx`                                      | 11    |
-| `internal/touch.test.ts`                                              | 11    |
 | `Layout/__tests__/nestedPadding.test.tsx`                             | 11    |
 | `Markdown/Markdown.fr23.perf.test.ts`                                 | 11    |
+| `MultiSelector/MultiSelector.openHighlight.test.tsx`                  | 11    |
 | `PowerSearch/PowerSearchTokenNaming.test.tsx`                         | 11    |
+| `Tokenizer/Tokenizer.statusTooltip.test.tsx`                          | 11    |
 | `BottomSheet/BottomSheetEdgeTint.test.tsx`                            | 10    |
 | `Calendar/hooks/useCalendarDays.test.ts`                              | 10    |
 | `ComplexSelector/ComplexSelector.fr10.test.tsx`                       | 10    |
+| `i18n/firstStrongDirection.test.ts`                                   | 10    |
 | `Indicator/boxHold.test.tsx`                                          | 10    |
 | `Layer/useBackdropPress.test.tsx`                                     | 10    |
 | `Markdown/emphasis.test.tsx`                                          | 10    |
 | `Markdown/urlSchemes.test.ts`                                         | 10    |
-| `MultiSelector/MultiSelector.openHighlight.test.tsx`                  | 10    |
 | `PowerSearch/PowerSearchFilterEditor.test.tsx`                        | 10    |
 | `Resizable/paneFocus.test.tsx`                                        | 10    |
+| `Selector/Selector.activeOption.test.tsx`                             | 10    |
 | `Table/plugins/virtualization/useTableRowsVirtualization.test.tsx`    | 10    |
 | `utils/interactionOverlay.cell.test.ts`                               | 10    |
 | `utils/typeaheadMatch.test.ts`                                        | 10    |
@@ -154,11 +164,11 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Layer/sharedContexts.test.tsx`                                       | 9     |
 | `Markdown/ast.test.ts`                                                | 9     |
 | `PowerSearch/PowerSearchDateTime.test.tsx`                            | 9     |
-| `Selector/Selector.activeOption.test.tsx`                             | 9     |
 | `Table/__tests__/Table.a11y.test.tsx`                                 | 9     |
 | `Table/plugins/filtering/useTableFilterState.test.tsx`                | 9     |
 | `Table/TableWindowFallback.test.tsx`                                  | 9     |
 | `Text/useTruncation.test.tsx`                                         | 9     |
+| `theme/themeIndicatorSeams.test.tsx`                                  | 9     |
 | `BottomSheet/BottomSheetKeyboard.test.tsx`                            | 8     |
 | `Button/__tests__/Button.a11y.test.tsx`                               | 8     |
 | `CommandPalette/CommandPaletteEmpty.test.tsx`                         | 8     |
@@ -176,27 +186,38 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Selector/Selector.highlightFollowsValue.test.tsx`                    | 8     |
 | `Selector/Selector.openHighlight.test.tsx`                            | 8     |
 | `Table/TableRowContext.test.tsx`                                      | 8     |
+| `theme/componentPartTargets.test.tsx`                                 | 8     |
 | `theme/MediaTheme.dom.test.tsx`                                       | 8     |
 | `TimeInput/Presentation.test.tsx`                                     | 8     |
 | `TimeInput/TimeWheelsTouch.test.tsx`                                  | 8     |
 | `TopNav/TopNavDrawerModifiedClick.test.tsx`                           | 8     |
+| `Typeahead/Typeahead.statusTooltip.test.tsx`                          | 8     |
 | `utils/edgeAutoscroll.test.ts`                                        | 8     |
 | `utils/sharedMutationObserver.test.ts`                                | 8     |
 | `Button/Button.hitArea.test.tsx`                                      | 7     |
+| `CodeBlock/CodeBlock.direction.test.tsx`                              | 7     |
 | `DateInput/DateInput.noTemporal.test.tsx`                             | 7     |
 | `Field/fieldInputFamily.test.tsx`                                     | 7     |
+| `hooks/scrollEdgeFade.test.tsx`                                       | 7     |
 | `hooks/useAnimator.test.tsx`                                          | 7     |
 | `hooks/useCommittedRef.test.tsx`                                      | 7     |
 | `hooks/useRenamedProp.test.tsx`                                       | 7     |
+| `keyboard/keyboardTarget.guide.test.ts`                               | 7     |
 | `Layer/layerPortalBoundary.test.ts`                                   | 7     |
 | `Layer/touchTriggerTargets.test.tsx`                                  | 7     |
 | `Layout/__tests__/Layout.a11y.test.tsx`                               | 7     |
 | `Link/__tests__/Link.a11y.test.tsx`                                   | 7     |
 | `Markdown/Markdown.codeLanguages.test.tsx`                            | 7     |
 | `Markdown/plugins/frontmatter.test.tsx`                               | 7     |
+| `MetadataList/MetadataListItem.test.tsx`                              | 7     |
+| `MobileNav/MobileNavAutoSideRtl.test.tsx`                             | 7     |
+| `NumberInput/NumberInput.keyboard.test.tsx`                           | 7     |
 | `Slider/__tests__/SliderRange.a11y.test.tsx`                          | 7     |
 | `Table/TableLegacyIncrementalRender.test.tsx`                         | 7     |
 | `TabList/__tests__/Tabs.a11y.test.tsx`                                | 7     |
+| `TextArea/TextArea.keyboard.test.tsx`                                 | 7     |
+| `TextInput/TextInput.keyboard.test.tsx`                               | 7     |
+| `Toast/Toast.mediaFallback.test.tsx`                                  | 7     |
 | `__tests__/slotPresence.controls.test.tsx`                            | 6     |
 | `AppShell/AppShellSafeArea.test.tsx`                                  | 6     |
 | `CheckboxInput/__tests__/Checkbox.a11y.test.tsx`                      | 6     |
@@ -204,19 +225,21 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `DropdownMenu/DropdownMenuForcedColors.test.tsx`                      | 6     |
 | `InputGroup/InputGroupText.test.tsx`                                  | 6     |
 | `internal/useDismissSearchOnTouchDrag.test.tsx`                       | 6     |
-| `keyboard/keyboardModel.test.ts`                                      | 6     |
+| `Item/Item.sharedDrag.test.tsx`                                       | 6     |
 | `Layer/layers.shared.test.ts`                                         | 6     |
 | `Layer/layerViewportInset.test.ts`                                    | 6     |
 | `List/__tests__/ListReorderNames.test.tsx`                            | 6     |
 | `Markdown/Markdown.helpers.perf.test.ts`                              | 6     |
 | `Markdown/Markdown.public.test.ts`                                    | 6     |
 | `Markdown/Markdown.renderBoundary.test.tsx`                           | 6     |
+| `MultiSelector/MultiSelector.focusableDisabled.test.tsx`              | 6     |
 | `NumberInput/__tests__/NumberInput.a11y.test.tsx`                     | 6     |
 | `SelectableCard/SelectableCardRadio.test.tsx`                         | 6     |
 | `Selector/Selector.fr10.test.tsx`                                     | 6     |
 | `Table/plugins/rowExpansion/useTableRowExpansion.glide.test.tsx`      | 6     |
 | `Table/TableIncrementalCount.test.tsx`                                | 6     |
 | `TextInput/__tests__/TextInput.a11y.test.tsx`                         | 6     |
+| `theme/themeAdaptations.edges.test.ts`                                | 6     |
 | `utils/inputAge.test.ts`                                              | 6     |
 | `utils/layoutViewport.test.ts`                                        | 6     |
 | `utils/sharedBrands.test.ts`                                          | 6     |
@@ -246,8 +269,6 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `hooks/nestedTouchPress.adopters.test.tsx`                            | 5     |
 | `i18n/__tests__/englishFallback.test.ts`                              | 5     |
 | `i18n/__tests__/InternationalizationProvider.test.tsx`                | 5     |
-| `keyboard/revealBand.test.ts`                                         | 5     |
-| `keyboard/rideKeyboard.test.ts`                                       | 5     |
 | `Layer/layerEntranceSide.test.ts`                                     | 5     |
 | `Layer/toastHost.lateRegistration.test.tsx`                           | 5     |
 | `Markdown/blockNesting.test.tsx`                                      | 5     |
@@ -256,6 +277,8 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Markdown/plugin-renderer/MarkdownPluginNodeRenderer.test.tsx`        | 5     |
 | `MobileNav/MobileNavRootScrollClaim.test.tsx`                         | 5     |
 | `motion/uikit/gestures.test.ts`                                       | 5     |
+| `MultiSelector/MultiSelector.searchRequired.test.tsx`                 | 5     |
+| `PowerSearch/PowerSearch.statusTooltip.test.tsx`                      | 5     |
 | `ProgressBar/__tests__/ProgressBar.a11y.test.tsx`                     | 5     |
 | `Resizable/__tests__/ResizeHandle.a11y.test.tsx`                      | 5     |
 | `Resizable/separatorAttributes.test.ts`                               | 5     |
@@ -263,10 +286,10 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Selector/Selector.focusableDisabled.test.tsx`                        | 5     |
 | `Selector/Selector.searchHighlight.test.tsx`                          | 5     |
 | `Selector/Selector.searchRequired.test.tsx`                           | 5     |
+| `Selector/Selector.shadowFocus.test.tsx`                              | 5     |
 | `Slider/__tests__/Slider.a11y.test.tsx`                               | 5     |
 | `Slider/Slider.fr10.test.tsx`                                         | 5     |
 | `Stepper/Stepper.public.test.ts`                                      | 5     |
-| `Switch/useSwitchTouch.test.ts`                                       | 5     |
 | `Table/internByIdentity.test.ts`                                      | 5     |
 | `Table/TableMenuWindowFocus.test.tsx`                                 | 5     |
 | `Table/TableParentIntegrationRegression.test.tsx`                     | 5     |
@@ -281,7 +304,9 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `utils/scrollView.test.ts`                                            | 5     |
 | `utils/textDirection.test.ts`                                         | 5     |
 | `__tests__/stylexMultiConditionMedia.test.ts`                         | 4     |
+| `AlertDialog/__tests__/busyMotionJudge.test.ts`                       | 4     |
 | `Chat/__tests__/ChatMessageBubble.auditProvenance.test.ts`            | 4     |
+| `CodeBlock/CodeBlock.highlightStyles.test.tsx`                        | 4     |
 | `Collapsible/__tests__/Collapsible.a11y.test.tsx`                     | 4     |
 | `DateInput/TouchDateToday.ssr.test.tsx`                               | 4     |
 | `DropdownMenu/DropdownMenuThemeReflection.test.tsx`                   | 4     |
@@ -291,12 +316,15 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `HoverCard/popupTrigger.test.ts`                                      | 4     |
 | `internal/reorder.test.tsx`                                           | 4     |
 | `internal/sheetDraft.test.ts`                                         | 4     |
+| `Kbd/Kbd.missingKeys.test.tsx`                                        | 4     |
 | `keyboard/focusKeyboard.shared.test.tsx`                              | 4     |
 | `List/ListItem.hitArea.test.tsx`                                      | 4     |
+| `Markdown/listEdge.test.tsx`                                          | 4     |
 | `Markdown/openFenceFinalNewline.test.tsx`                             | 4     |
 | `Markdown/plugins/softBreaks.test.tsx`                                | 4     |
-| `MultiSelector/MultiSelector.focusableDisabled.test.tsx`              | 4     |
+| `Pagination/__tests__/Pagination.targets.test.tsx`                    | 4     |
 | `Resizable/useResizableForms.test.tsx`                                | 4     |
+| `Selector/Selector.missingOptions.test.tsx`                           | 4     |
 | `Slider/sliderTouchBundle.test.ts`                                    | 4     |
 | `Stepper/Stepper.disabledTheming.test.tsx`                            | 4     |
 | `Table/plugins/rowStatus/useTableRowStatus.public.test.ts`            | 4     |
@@ -318,20 +346,29 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Calendar/CalendarToday.ssr.test.tsx`                                 | 3     |
 | `Chat/ChatComposerInput.public.test.ts`                               | 3     |
 | `Chat/ChatMessageList.focusRing.test.tsx`                             | 3     |
+| `Citation/Citation.missingSource.test.tsx`                            | 3     |
 | `ClickableCard/ClickableCard.nestedPress.test.tsx`                    | 3     |
-| `CodeBlock/CodeBlock.highlightStyles.test.tsx`                        | 3     |
+| `CodeBlock/CodeBlock.missingCode.test.tsx`                            | 3     |
+| `CodeBlock/CodeBlock.noScript.test.tsx`                               | 3     |
 | `CodeBlock/tokenizerBudget.test.ts`                                   | 3     |
 | `ComplexSelector/ComplexSelector.focusableDisabled.test.tsx`          | 3     |
+| `ComplexSelector/ComplexSelector.missingChildren.test.tsx`            | 3     |
+| `ContextMenu/ContextMenu.sheetLoading.test.tsx`                       | 3     |
+| `DateRangeInput/DateRangeInput.dateValue.test.tsx`                    | 3     |
 | `DateTimeInput/Presentation.test.tsx`                                 | 3     |
 | `Dialog/Dialog.ssr.test.tsx`                                          | 3     |
 | `dragToSnapPoints/createDragToSnapPoints.reducedMotion.test.ts`       | 3     |
 | `DropdownMenu/DropdownMenuDocumentRoot.test.tsx`                      | 3     |
+| `DropdownMenu/DropdownMenuPendingOpen.test.tsx`                       | 3     |
+| `DropdownMenu/menuItemRoles.test.ts`                                  | 3     |
 | `Field/useEntryErrorReport.test.tsx`                                  | 3     |
 | `gestures/__tests__/recognizerBundle.test.ts`                         | 3     |
 | `gestures/__tests__/VelocityTracker.harness.test.ts`                  | 3     |
 | `hooks/useEntryAnimation.ssr.test.tsx`                                | 3     |
 | `hooks/useIsHydrating.test.tsx`                                       | 3     |
+| `i18n/__tests__/localeBundle.test.ts`                                 | 3     |
 | `i18n/__tests__/useListFormatter.test.tsx`                            | 3     |
+| `i18n/InternationalizationProvider.missingLocale.test.tsx`            | 3     |
 | `Icon/componentIconSlots.test.ts`                                     | 3     |
 | `internal/SheetConfirmation.test.tsx`                                 | 3     |
 | `Item/Item.nestedPress.test.tsx`                                      | 3     |
@@ -350,9 +387,12 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Markdown/linkTextCode.test.tsx`                                      | 3     |
 | `Markdown/listContinuation.test.tsx`                                  | 3     |
 | `Markdown/longLinkLabels.test.tsx`                                    | 3     |
+| `Markdown/Markdown.missingChildren.test.tsx`                          | 3     |
 | `MobileNav/MobileNavFocusRegion.test.tsx`                             | 3     |
 | `motion/android/android.test.ts`                                      | 3     |
 | `motion/motionFrame.shared.test.ts`                                   | 3     |
+| `Outline/Outline.missingItems.test.tsx`                               | 3     |
+| `PowerSearch/PowerSearch.missingProps.test.tsx`                       | 3     |
 | `PowerSearch/PowerSearch.ssr.test.tsx`                                | 3     |
 | `PowerSearch/resolveDateTimeRangePart.test.ts`                        | 3     |
 | `RadioList/RadioList.fr10.test.tsx`                                   | 3     |
@@ -365,18 +405,30 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Table/tableColumnAdmission.test.ts`                                  | 3     |
 | `Table/TableLoadingViewport.test.tsx`                                 | 3     |
 | `TabList/__tests__/TabDescription.test.tsx`                           | 3     |
+| `theme/mergeComponents.test.ts`                                       | 3     |
 | `theme/publicThemeHelperContract.test.ts`                             | 3     |
 | `theme/registries.shared.test.ts`                                     | 3     |
+| `theme/syntax/SyntaxTheme.missingTheme.test.tsx`                      | 3     |
 | `theme/tokenReferences.test.ts`                                       | 3     |
+| `theme/tokensImports.test.ts`                                         | 3     |
+| `Tokenizer/Tokenizer.missingValue.test.tsx`                           | 3     |
+| `TopNav/TopNavMenu.missingItems.test.tsx`                             | 3     |
+| `TreeList/TreeList.missingItems.test.tsx`                             | 3     |
+| `Typeahead/TypeaheadItem.missingItem.test.tsx`                        | 3     |
 | `utils/interactionOverlay.exports.test.ts`                            | 3     |
 | `utils/pageScroller.test.ts`                                          | 3     |
 | `utils/presentationWithoutMatchMedia.test.tsx`                        | 3     |
 | `__tests__/hostDataAttributes.test.tsx`                               | 2     |
+| `AlertDialog/AlertDialog.public.test.ts`                              | 2     |
 | `animator/createAnimator.server.test.ts`                              | 2     |
 | `Banner/__tests__/Alert.a11y.test.tsx`                                | 2     |
 | `BottomSheet/BottomSheetSuspense.test.tsx`                            | 2     |
 | `Button/Button.forcedColorsEdge.test.tsx`                             | 2     |
+| `CheckboxInput/__tests__/SlotFollowsMark.test.tsx`                    | 2     |
+| `CheckboxInput/CheckboxInput.ssr.test.tsx`                            | 2     |
+| `CheckboxInput/CheckboxInput.tooltipCost.test.tsx`                    | 2     |
 | `CheckboxList/CheckboxList.fr10.test.tsx`                             | 2     |
+| `DateInput/usePointerDragScroll.test.tsx`                             | 2     |
 | `Dialog/__tests__/Dialog.a11y.test.tsx`                               | 2     |
 | `dragToSnapPoints/createDragToSnapPoints.server.test.ts`              | 2     |
 | `dragToSnapPoints/publicSurface.test.ts`                              | 2     |
@@ -388,8 +440,10 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `hooks/useAnnounceRenderedText.adopters.test.tsx`                     | 2     |
 | `hooks/useBusyAnnouncement.adopters.test.tsx`                         | 2     |
 | `hooks/useScrollLock.shared.test.ts`                                  | 2     |
+| `Icon/nearestTheme.test.tsx`                                          | 2     |
 | `inputFontFloor.test.ts`                                              | 2     |
 | `internal/dialog-context.test.ts`                                     | 2     |
+| `Item/Item.deprecatedSwipeLayer.test.tsx`                             | 2     |
 | `Layout/layoutReset.test.tsx`                                         | 2     |
 | `Link/LinkProvider.test.tsx`                                          | 2     |
 | `List/listLayoutUpdates.shared.test.tsx`                              | 2     |
@@ -399,15 +453,18 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `Markdown/listThematicBreak.test.tsx`                                 | 2     |
 | `Markdown/streamingListShapes.test.tsx`                               | 2     |
 | `Markdown/trailingSpaces.test.tsx`                                    | 2     |
+| `MobileNav/MobileNavAutoSideSsr.test.tsx`                             | 2     |
 | `motion/themeTiming.server.test.ts`                                   | 2     |
 | `motion/transientCopy.test.ts`                                        | 2     |
 | `motion/uikit/longPress.test.ts`                                      | 2     |
 | `motion/uikit/springRows.test.ts`                                     | 2     |
 | `MultiSelector/__tests__/MultiSelector.listbox.a11y.test.tsx`         | 2     |
+| `palette/paletteBundle.test.ts`                                       | 2     |
 | `privateAttributes/scrollAnchoring.test.ts`                           | 2     |
 | `Selector/__tests__/Selector.listbox.a11y.test.tsx`                   | 2     |
 | `Selector/useCombobox.public.test.tsx`                                | 2     |
 | `Switch/__tests__/Switch.a11y.test.tsx`                               | 2     |
+| `Text/cutTextOnKeyboardFocus.exports.test.ts`                         | 2     |
 | `Toast/sharedIds.shared.test.tsx`                                     | 2     |
 | `Toast/useToast.fallbackMessages.test.tsx`                            | 2     |
 | `Tokenizer/Tokenizer.secondDocument.test.tsx`                         | 2     |
@@ -421,18 +478,23 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `utils/scrollingAncestor.test.ts`                                     | 2     |
 | `utils/windowExtent.test.ts`                                          | 2     |
 | `AppShell/useAppShellMainId.shared.test.tsx`                          | 1     |
+| `Button/Button.public.test.ts`                                        | 1     |
 | `Carousel/Carousel.focusRing.test.tsx`                                | 1     |
 | `CodeBlock/CodeBlock.focusRing.test.tsx`                              | 1     |
 | `CommandPalette/CommandPalette.perf.test.ts`                          | 1     |
+| `ComplexSelector/ComplexSelector.viewportCap.test.tsx`                | 1     |
 | `ContextMenu/ContextMenu.triggerProps.test.tsx`                       | 1     |
 | `DateInput/__tests__/valueUndefined.types.test.ts`                    | 1     |
 | `DateRangeInput/DateRangeInput.ssr.test.tsx`                          | 1     |
+| `Dialog/DialogHeader.containsSlots.test.tsx`                          | 1     |
 | `dragToSnapPoints/createDragToSnapPoints.finePointer.test.ts`         | 1     |
 | `DropdownMenu/DropdownMenu.ssr.test.tsx`                              | 1     |
 | `DropdownMenu/DropdownMenuContext.public.test.ts`                     | 1     |
 | `DropdownMenu/DropdownMenuSheetFirstOpen.test.tsx`                    | 1     |
 | `DropdownMenu/lazyMenuBottomSheet.test.ts`                            | 1     |
 | `DropdownMenu/MenuBottomSheetActionList.test.tsx`                     | 1     |
+| `DropdownMenu/MenuBottomSheetOpenBeforeLoad.test.tsx`                 | 1     |
+| `DropdownMenu/MenuBottomSheetPerSheetWait.test.tsx`                   | 1     |
 | `Field/__tests__/textFieldFocusTiming.test.tsx`                       | 1     |
 | `Field/fieldStatusPlacement.public.test.ts`                           | 1     |
 | `FieldStatus/FieldStatus.deprecation.test.ts`                         | 1     |
@@ -440,22 +502,27 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 | `hooks/scrollOwnerRegistry.shared.test.ts`                            | 1     |
 | `hooks/useFocusReturnVisibility.test.ts`                              | 1     |
 | `hooks/useScrollLockImports.test.ts`                                  | 1     |
-| `keyboard/keyboardTarget.guide.test.ts`                               | 1     |
 | `Lightbox/LightboxZoomResize.test.tsx`                                | 1     |
 | `List/__tests__/ListReorderLayout.test.tsx`                           | 1     |
+| `List/ListItem.swipeKey.test.tsx`                                     | 1     |
 | `Markdown/fenceInfo.test.tsx`                                         | 1     |
 | `Markdown/plugins/semanticFence.shared.test.tsx`                      | 1     |
+| `MultiSelector/MultiSelector.viewportCap.test.tsx`                    | 1     |
 | `NumberInput/NumberInput.fr10.test.tsx`                               | 1     |
+| `palette/officialNeutral.test.ts`                                     | 1     |
 | `Popover/usePopover.forcedColorsEdge.test.tsx`                        | 1     |
 | `reset.until-found.test.ts`                                           | 1     |
 | `Resizable/createResizable.server.test.tsx`                           | 1     |
 | `Resizable/resizablePane.tempo.test.ts`                               | 1     |
 | `Selector/Selector.sheetActiveDescendant.test.tsx`                    | 1     |
+| `Selector/Selector.viewportCap.test.tsx`                              | 1     |
 | `Slider/SliderDocComment.test.ts`                                     | 1     |
 | `Spinner/spinnerRotor.test.tsx`                                       | 1     |
+| `Swipe/createSwipe.server.test.ts`                                    | 1     |
 | `Table/TableHoverWindow.test.tsx`                                     | 1     |
 | `TextArea/TextArea.fr10.test.tsx`                                     | 1     |
 | `TextInput/TextInput.fr10.test.tsx`                                   | 1     |
+| `textRoleLeading.test.ts`                                             | 1     |
 | `theme/syntax/useSyntaxTheme.diff.test.tsx`                           | 1     |
 | `Toast/useToast.fallback.shared.test.tsx`                             | 1     |
 | `Tokenizer/Tokenizer.fr10.test.tsx`                                   | 1     |
@@ -472,9 +539,9 @@ Cases are `it`/`test` declarations, so an `it.each` counts once rather than per 
 
 |                            | Cases           |
 | -------------------------- | --------------- |
-| Upstream, in ported suites | 13964           |
-| Declared here              | 9655            |
-| **Short**                  | **4336**        |
+| Upstream, in ported suites | 14500           |
+| Declared here              | 9829            |
+| **Short**                  | **4698**        |
 | Over, across 7 groups      | +27             |
 | Beyond upstream            | 106 in 21 files |
 
@@ -485,111 +552,116 @@ every one of them at once. Cases with no upstream analogue are counted apart, ne
 a suite. Where one file ports several suites, or several files one suite, the shortfall is
 per connected group.
 
-<details><summary>Suites short of upstream (231)</summary>
+<details><summary>Suites short of upstream (241)</summary>
 
 | Suite                                                                                                                                                                                    | Upstream | Here | Short |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- | ----- |
-| `DropdownMenu/DropdownMenu.test.tsx`                                                                                                                                                     | 237      | 81   | 156   |
-| `SideNav/SideNav.test.tsx`                                                                                                                                                               | 255      | 116  | 139   |
-| `Button/Button.test.tsx`<br>`Heading/Heading.test.tsx`<br>`StatusDot/StatusDot.test.tsx`<br>`Text/Text.test.tsx`                                                                         | 188      | 65   | 123   |
-| `Layer/useLayer.test.tsx`                                                                                                                                                                | 142      | 35   | 107   |
+| `DropdownMenu/DropdownMenu.test.tsx`                                                                                                                                                     | 241      | 83   | 158   |
+| `SideNav/SideNav.test.tsx`                                                                                                                                                               | 256      | 117  | 139   |
+| `Button/Button.test.tsx`<br>`Heading/Heading.test.tsx`<br>`StatusDot/StatusDot.test.tsx`<br>`Text/Text.test.tsx`                                                                         | 194      | 65   | 129   |
+| `Layer/useLayer.test.tsx`                                                                                                                                                                | 146      | 34   | 112   |
+| `theme/defineTheme.test.ts`                                                                                                                                                              | 134      | 26   | 108   |
 | `DateTimeInput/DateTimeInput.test.tsx`                                                                                                                                                   | 195      | 89   | 106   |
-| `theme/defineTheme.test.ts`                                                                                                                                                              | 129      | 26   | 103   |
-| `Tokenizer/Tokenizer.test.tsx`                                                                                                                                                           | 164      | 61   | 103   |
-| `MultiSelector/MultiSelector.test.tsx`                                                                                                                                                   | 200      | 112  | 88    |
-| `utils/pressFeedback.test.ts`                                                                                                                                                            | 102      | 14   | 88    |
+| `Tokenizer/Tokenizer.test.tsx`                                                                                                                                                           | 167      | 61   | 106   |
+| `Item/Item.swipeLayer.test.tsx`<br>`Item/Item.test.tsx`                                                                                                                                  | 181      | 80   | 101   |
+| `Selector/Selector.test.tsx`                                                                                                                                                             | 234      | 133  | 101   |
+| `MultiSelector/MultiSelector.test.tsx`                                                                                                                                                   | 211      | 112  | 99    |
+| `utils/pressFeedback.test.ts`                                                                                                                                                            | 105      | 14   | 91    |
 | `DateInput/DateInput.test.tsx`                                                                                                                                                           | 170      | 84   | 86    |
-| `Selector/Selector.test.tsx`                                                                                                                                                             | 218      | 133  | 85    |
 | `BottomSheet/useSheetGestures.test.ts`                                                                                                                                                   | 126      | 45   | 81    |
 | `Lightbox/Lightbox.test.tsx`                                                                                                                                                             | 112      | 37   | 75    |
-| `Slider/Slider.test.tsx`                                                                                                                                                                 | 98       | 35   | 63    |
+| `Slider/Slider.test.tsx`                                                                                                                                                                 | 99       | 35   | 64    |
 | `ComplexSelector/ComplexSelector.test.tsx`                                                                                                                                               | 76       | 14   | 62    |
-| `DropdownMenu/DropdownMenuSubMenu.test.tsx`                                                                                                                                              | 83       | 22   | 61    |
-| `Chat/ChatComposerInput.test.tsx`                                                                                                                                                        | 110      | 51   | 59    |
+| `DropdownMenu/DropdownMenuSubMenu.test.tsx`                                                                                                                                              | 84       | 23   | 61    |
+| `Chat/ChatComposerInput.test.tsx`                                                                                                                                                        | 111      | 52   | 59    |
 | `HoverCard/HoverCard.test.tsx`                                                                                                                                                           | 92       | 34   | 58    |
 | `NumberInput/NumberInput.test.tsx`                                                                                                                                                       | 174      | 117  | 57    |
-| `Popover/Popover.test.tsx`                                                                                                                                                               | 74       | 23   | 51    |
+| `Popover/Popover.test.tsx`                                                                                                                                                               | 77       | 24   | 53    |
+| `Stepper/Stepper.test.tsx`                                                                                                                                                               | 103      | 50   | 53    |
+| `Dialog/Dialog.test.tsx`                                                                                                                                                                 | 90       | 40   | 50    |
 | `Markdown/parser.test.ts`                                                                                                                                                                | 166      | 116  | 50    |
 | `BottomSheet/BottomSheet.test.tsx`                                                                                                                                                       | 152      | 104  | 48    |
-| `Stepper/Stepper.test.tsx`                                                                                                                                                               | 96       | 48   | 48    |
-| `Resizable/ResizeHandle.test.tsx`                                                                                                                                                        | 60       | 14   | 46    |
-| `Dialog/Dialog.test.tsx`                                                                                                                                                                 | 85       | 40   | 45    |
-| `Timestamp/Timestamp.test.tsx`                                                                                                                                                           | 121      | 78   | 43    |
+| `Timestamp/Timestamp.test.tsx`                                                                                                                                                           | 127      | 79   | 48    |
+| `Resizable/ResizeHandle.test.tsx`                                                                                                                                                        | 61       | 15   | 46    |
+| `Pagination/Pagination.test.tsx`                                                                                                                                                         | 140      | 95   | 45    |
 | `List/__tests__/ListReorder.test.tsx`                                                                                                                                                    | 62       | 20   | 42    |
+| `Markdown/Markdown.test.tsx`                                                                                                                                                             | 109      | 68   | 41    |
+| `AlertDialog/AlertDialog.test.tsx`                                                                                                                                                       | 52       | 13   | 39    |
 | `CheckboxList/CheckboxList.test.tsx`                                                                                                                                                     | 90       | 51   | 39    |
-| `ContextMenu/ContextMenu.test.tsx`                                                                                                                                                       | 76       | 37   | 39    |
-| `TopNav/TopNav.test.tsx`                                                                                                                                                                 | 89       | 50   | 39    |
-| `CodeBlock/CodeBlock.test.tsx`                                                                                                                                                           | 54       | 16   | 38    |
-| `Markdown/Markdown.test.tsx`                                                                                                                                                             | 106      | 68   | 38    |
+| `CodeBlock/CodeBlock.test.tsx`                                                                                                                                                           | 55       | 16   | 39    |
+| `ContextMenu/ContextMenu.test.tsx`                                                                                                                                                       | 77       | 38   | 39    |
+| `TopNav/TopNav.test.tsx`                                                                                                                                                                 | 93       | 54   | 39    |
+| `Icon/Icon.test.tsx`                                                                                                                                                                     | 70       | 33   | 37    |
 | `Table/plugins/rowExpansion/useTableRowExpansion.test.tsx`                                                                                                                               | 50       | 13   | 37    |
 | `utils/plainDate.test.ts`                                                                                                                                                                | 124      | 87   | 37    |
 | `Chat/ChatMessage.test.tsx`<br>`Chat/ChatMessageBubble.test.tsx`<br>`Chat/ChatMessageList.test.tsx`<br>`Chat/ChatMessageMetadata.test.tsx`<br>`Chat/ChatSystemMessage.test.tsx`          | 79       | 43   | 36    |
-| `Item/Item.swipeLayer.test.tsx`<br>`Item/Item.test.tsx`                                                                                                                                  | 112      | 77   | 35    |
-| `AlertDialog/AlertDialog.test.tsx`                                                                                                                                                       | 46       | 12   | 34    |
+| `AppShell/AppShell.test.tsx`                                                                                                                                                             | 83       | 48   | 35    |
+| `List/List.test.tsx`                                                                                                                                                                     | 85       | 50   | 35    |
+| `theme/generateThemeRules.test.ts`                                                                                                                                                       | 108      | 73   | 35    |
 | `TimeInput/TimeInput.test.tsx`                                                                                                                                                           | 82       | 48   | 34    |
-| `List/List.test.tsx`                                                                                                                                                                     | 83       | 50   | 33    |
-| `theme/generateThemeRules.test.ts`                                                                                                                                                       | 83       | 50   | 33    |
-| `Icon/Icon.test.tsx`                                                                                                                                                                     | 65       | 33   | 32    |
+| `BottomSheet/BottomSheetSwitcher.test.tsx`                                                                                                                                               | 55       | 24   | 31    |
 | `Chat/ChatDictationButton.test.tsx`<br>`Chat/ChatLayout.test.tsx`<br>`Chat/ChatLayoutScrollButton.test.tsx`<br>`Chat/useChatNewMessages.test.tsx`<br>`Chat/useChatStreamScroll.test.tsx` | 60       | 30   | 30    |
 | `DateInput/DateInputTouch.test.tsx`                                                                                                                                                      | 160      | 130  | 30    |
-| `Tooltip/Tooltip.test.tsx`                                                                                                                                                               | 54       | 24   | 30    |
+| `hooks/useFocusTrap.test.tsx`                                                                                                                                                            | 47       | 17   | 30    |
+| `Tooltip/Tooltip.test.tsx`                                                                                                                                                               | 57       | 27   | 30    |
 | `Carousel/Carousel.test.tsx`                                                                                                                                                             | 47       | 18   | 29    |
-| `hooks/useFocusTrap.test.tsx`                                                                                                                                                            | 46       | 17   | 29    |
 | `Icon/globalIconRegistry.test.tsx`                                                                                                                                                       | 47       | 18   | 29    |
+| `NavMenu/NavHeadingMenu.test.tsx`                                                                                                                                                        | 52       | 23   | 29    |
 | `PowerSearch/PowerSearch.test.tsx`                                                                                                                                                       | 50       | 21   | 29    |
-| `BottomSheet/BottomSheetSwitcher.test.tsx`                                                                                                                                               | 52       | 24   | 28    |
+| `TextInput/TextInput.test.tsx`                                                                                                                                                           | 108      | 79   | 29    |
 | `CommandPalette/CommandPalette.test.tsx`                                                                                                                                                 | 47       | 19   | 28    |
+| `RadioList/RadioList.test.tsx`                                                                                                                                                           | 71       | 44   | 27    |
 | `CommandPalette/CommandPaletteInput.test.tsx`                                                                                                                                            | 39       | 13   | 26    |
 | `FileInput/FileInput.test.tsx`                                                                                                                                                           | 87       | 62   | 25    |
 | `Link/Link.test.tsx`                                                                                                                                                                     | 61       | 36   | 25    |
 | `Spinner/Spinner.test.tsx`                                                                                                                                                               | 50       | 25   | 25    |
-| `TextInput/TextInput.test.tsx`                                                                                                                                                           | 104      | 79   | 25    |
+| `theme/Theme.test.tsx`                                                                                                                                                                   | 36       | 11   | 25    |
+| `utils/focusReturn.test.ts`                                                                                                                                                              | 29       | 4    | 25    |
 | `BottomSheet/BottomSheetPanel.test.tsx`                                                                                                                                                  | 31       | 7    | 24    |
 | `Chat/ChatComposer.test.tsx`                                                                                                                                                             | 29       | 5    | 24    |
-| `AppShell/AppShell.test.tsx`                                                                                                                                                             | 71       | 48   | 23    |
+| `Field/Field.test.tsx`<br>`Field/FieldLabel.test.tsx`                                                                                                                                    | 75       | 52   | 23    |
 | `hooks/useScrollLock.test.ts`                                                                                                                                                            | 29       | 6    | 23    |
 | `Markdown/incremental.test.ts`                                                                                                                                                           | 79       | 56   | 23    |
-| `utils/focusReturn.test.ts`                                                                                                                                                              | 27       | 4    | 23    |
 | `hooks/useMenuPress.test.tsx`                                                                                                                                                            | 77       | 55   | 22    |
 | `motion/animatedLayout.swap.test.ts`                                                                                                                                                     | 28       | 6    | 22    |
-| `NavMenu/NavHeadingMenu.test.tsx`                                                                                                                                                        | 45       | 23   | 22    |
 | `PowerSearch/PowerSearchEditPopover.test.tsx`                                                                                                                                            | 25       | 3    | 22    |
-| `Field/Field.test.tsx`<br>`Field/FieldLabel.test.tsx`                                                                                                                                    | 73       | 52   | 21    |
+| `TopNav/TopNavMegaMenu.test.tsx`                                                                                                                                                         | 66       | 44   | 22    |
+| `hooks/useOverflow.test.ts`                                                                                                                                                              | 47       | 26   | 21    |
 | `hooks/usePager.test.ts`                                                                                                                                                                 | 153      | 132  | 21    |
 | `DateInput/PickerWheel.test.tsx`                                                                                                                                                         | 81       | 61   | 20    |
-| `RadioList/RadioList.test.tsx`                                                                                                                                                           | 64       | 44   | 20    |
+| `Switch/Switch.test.tsx`                                                                                                                                                                 | 72       | 52   | 20    |
 | `ButtonGroup/ButtonGroup.test.tsx`                                                                                                                                                       | 44       | 25   | 19    |
-| `Switch/Switch.test.tsx`                                                                                                                                                                 | 71       | 52   | 19    |
-| `Table/Table.test.tsx`                                                                                                                                                                   | 140      | 121  | 19    |
+| `MetadataList/MetadataList.test.tsx`                                                                                                                                                     | 35       | 16   | 19    |
 | `ToggleButton/ToggleButton.test.tsx`                                                                                                                                                     | 45       | 26   | 19    |
-| `TopNav/TopNavMegaMenu.test.tsx`                                                                                                                                                         | 58       | 39   | 19    |
-| `MetadataList/MetadataList.test.tsx`                                                                                                                                                     | 34       | 16   | 18    |
+| `OverflowList/OverflowList.test.tsx`                                                                                                                                                     | 36       | 18   | 18    |
+| `Table/Table.test.tsx`                                                                                                                                                                   | 143      | 125  | 18    |
+| `TextArea/TextArea.test.tsx`                                                                                                                                                             | 105      | 87   | 18    |
+| `Banner/Banner.test.tsx`                                                                                                                                                                 | 68       | 51   | 17    |
+| `Breadcrumbs/Breadcrumbs.test.tsx`                                                                                                                                                       | 56       | 39   | 17    |
 | `DateRangeInput/DateRangeInput.test.tsx`                                                                                                                                                 | 64       | 47   | 17    |
-| `hooks/useOverflow.test.ts`                                                                                                                                                              | 43       | 26   | 17    |
-| `TopNav/TopNavMenu.test.tsx`                                                                                                                                                             | 31       | 14   | 17    |
-| `Breadcrumbs/Breadcrumbs.test.tsx`                                                                                                                                                       | 55       | 39   | 16    |
+| `Token/Token.test.tsx`                                                                                                                                                                   | 59       | 42   | 17    |
+| `TopNav/TopNavMenu.test.tsx`                                                                                                                                                             | 36       | 19   | 17    |
 | `hooks/useLongPress.test.tsx`                                                                                                                                                            | 25       | 9    | 16    |
-| `OverflowList/OverflowList.test.tsx`                                                                                                                                                     | 34       | 18   | 16    |
-| `Token/Token.test.tsx`                                                                                                                                                                   | 58       | 42   | 16    |
+| `hooks/useTypeahead.test.tsx`                                                                                                                                                            | 32       | 16   | 16    |
+| `Typeahead/Typeahead.test.tsx`                                                                                                                                                           | 128      | 112  | 16    |
+| `CheckboxInput/CheckboxInput.test.tsx`                                                                                                                                                   | 58       | 43   | 15    |
 | `DateInput/NativeDateField.test.tsx`                                                                                                                                                     | 49       | 34   | 15    |
 | `Kbd/Kbd.test.tsx`                                                                                                                                                                       | 31       | 16   | 15    |
 | `motion/animatedLayout.edge.test.ts`                                                                                                                                                     | 25       | 10   | 15    |
-| `TextArea/TextArea.test.tsx`                                                                                                                                                             | 102      | 87   | 15    |
-| `Typeahead/Typeahead.test.tsx`                                                                                                                                                           | 127      | 112  | 15    |
-| `Banner/Banner.test.tsx`                                                                                                                                                                 | 63       | 49   | 14    |
-| `hooks/useTypeahead.test.tsx`                                                                                                                                                            | 30       | 16   | 14    |
+| `theme/useTheme.test.tsx`                                                                                                                                                                | 33       | 18   | 15    |
 | `Calendar/getInitialFocusDate.test.ts`                                                                                                                                                   | 26       | 13   | 13    |
 | `Center/Center.test.tsx`                                                                                                                                                                 | 26       | 13   | 13    |
 | `CommandPalette/CommandPaletteItem.test.tsx`                                                                                                                                             | 24       | 11   | 13    |
 | `Layout/Layout.test.tsx`<br>`Layout/__tests__/edgeCompensation.test.tsx`                                                                                                                 | 47       | 34   | 13    |
+| `MobileNav/MobileNavToggle.test.tsx`                                                                                                                                                     | 16       | 3    | 13    |
 | `Table/plugins/columnResize/useTableColumnResize.test.tsx`                                                                                                                               | 50       | 37   | 13    |
-| `theme/Theme.test.tsx`                                                                                                                                                                   | 24       | 11   | 13    |
 | `Typeahead/BaseTypeahead.menu.test.tsx`                                                                                                                                                  | 29       | 16   | 13    |
-| `CheckboxInput/CheckboxInput.test.tsx`                                                                                                                                                   | 55       | 43   | 12    |
 | `ClickableCard/ClickableCard.test.tsx`                                                                                                                                                   | 23       | 11   | 12    |
 | `CommandPalette/CommandPaletteFooter.test.tsx`<br>`CommandPalette/CommandPaletteGroup.test.tsx`<br>`CommandPalette/CommandPaletteList.test.tsx`                                          | 27       | 15   | 12    |
 | `Dialog/DialogHeader.test.tsx`                                                                                                                                                           | 29       | 17   | 12    |
 | `DropdownMenu/DropdownMenuSelectable.test.tsx`                                                                                                                                           | 21       | 9    | 12    |
+| `hooks/useClipboard.test.tsx`                                                                                                                                                            | 20       | 8    | 12    |
+| `Layer/inputHold.test.tsx`                                                                                                                                                               | 45       | 33   | 12    |
 | `Layout/LayoutSlots.test.tsx`                                                                                                                                                            | 46       | 34   | 12    |
 | `Link/useLinkComponent.test.tsx`                                                                                                                                                         | 23       | 11   | 12    |
 | `Overlay/Overlay.test.tsx`                                                                                                                                                               | 37       | 25   | 12    |
@@ -599,77 +671,80 @@ per connected group.
 | `DateTimeInput/DateTimeInputTouch.test.tsx`                                                                                                                                              | 50       | 39   | 11    |
 | `Field/InputClearButton.test.tsx`                                                                                                                                                        | 20       | 9    | 11    |
 | `FormLayout/FormLayout.test.tsx`                                                                                                                                                         | 36       | 25   | 11    |
-| `Pagination/Pagination.test.tsx`                                                                                                                                                         | 103      | 92   | 11    |
+| `gestures/__tests__/GestureHost.test.ts`                                                                                                                                                 | 251      | 240  | 11    |
+| `Outline/Outline.test.tsx`                                                                                                                                                               | 57       | 46   | 11    |
+| `PowerSearch/PowerSearchValueEditor.test.tsx`                                                                                                                                            | 25       | 14   | 11    |
+| `theme/expandColorScale.test.ts`                                                                                                                                                         | 37       | 26   | 11    |
 | `Toast/ToastViewport.test.tsx`                                                                                                                                                           | 107      | 96   | 11    |
 | `Layer/useTouchTrigger.test.ts`                                                                                                                                                          | 15       | 5    | 10    |
-| `PowerSearch/PowerSearchValueEditor.test.tsx`                                                                                                                                            | 24       | 14   | 10    |
-| `theme/expandColorScale.test.ts`                                                                                                                                                         | 36       | 26   | 10    |
+| `MoreMenu/MoreMenu.test.tsx`                                                                                                                                                             | 35       | 25   | 10    |
 | `Chat/ChatToolCalls.test.tsx`                                                                                                                                                            | 24       | 15   | 9     |
 | `hooks/actionGroupTracker.test.ts`                                                                                                                                                       | 35       | 26   | 9     |
 | `hooks/useMenuHover.test.tsx`                                                                                                                                                            | 30       | 21   | 9     |
 | `motion/animator.test.ts`                                                                                                                                                                | 274      | 265  | 9     |
 | `PowerSearch/formatFilterValue.test.ts`                                                                                                                                                  | 42       | 33   | 9     |
 | `Section/Section.test.tsx`                                                                                                                                                               | 29       | 20   | 9     |
-| `gestures/__tests__/GestureHost.test.ts`                                                                                                                                                 | 248      | 240  | 8     |
 | `hooks/useListFocus.test.tsx`                                                                                                                                                            | 39       | 31   | 8     |
+| `Table/plugins/stickyColumns/useTableStickyColumns.test.tsx`                                                                                                                             | 15       | 7    | 8     |
 | `Toolbar/Toolbar.test.tsx`                                                                                                                                                               | 33       | 25   | 8     |
 | `Typeahead/TypeaheadItem.test.tsx`                                                                                                                                                       | 10       | 2    | 8     |
-| `Grid/Grid.test.tsx`                                                                                                                                                                     | 43       | 36   | 7     |
+| `Grid/Grid.test.tsx`                                                                                                                                                                     | 44       | 37   | 7     |
 | `hooks/menuPressGesture.test.ts`                                                                                                                                                         | 46       | 39   | 7     |
 | `InputGroup/InputGroup.test.tsx`                                                                                                                                                         | 25       | 18   | 7     |
-| `MoreMenu/MoreMenu.test.tsx`                                                                                                                                                             | 29       | 22   | 7     |
+| `reset.test.ts`                                                                                                                                                                          | 9        | 2    | 7     |
 | `Resizable/useResizable.test.ts`                                                                                                                                                         | 97       | 90   | 7     |
 | `Table/plugins/rowStatus/useTableRowStatus.test.tsx`                                                                                                                                     | 16       | 9    | 7     |
-| `Table/plugins/selection/useTableSelection.test.tsx`                                                                                                                                     | 25       | 18   | 7     |
-| `Table/plugins/stickyColumns/useTableStickyColumns.test.tsx`                                                                                                                             | 13       | 6    | 7     |
+| `Table/plugins/selection/useTableSelection.test.tsx`                                                                                                                                     | 28       | 21   | 7     |
 | `theme/onMediaTokens.test.ts`                                                                                                                                                            | 29       | 22   | 7     |
 | `Badge/Badge.test.tsx`                                                                                                                                                                   | 14       | 8    | 6     |
 | `Calendar/Calendar.calendarSystems.test.tsx`                                                                                                                                             | 20       | 14   | 6     |
 | `CodeBlock/tokenizer.test.ts`                                                                                                                                                            | 18       | 12   | 6     |
-| `Layer/inputHold.test.tsx`                                                                                                                                                               | 39       | 33   | 6     |
 | `Layer/layerDismissalFamilies.test.tsx`                                                                                                                                                  | 17       | 11   | 6     |
 | `Layout/__tests__/contentWidth.test.tsx`                                                                                                                                                 | 12       | 6    | 6     |
 | `MobileNav/MobileNavCloseEdgeCases.test.tsx`                                                                                                                                             | 17       | 11   | 6     |
-| `Table/plugins/tree/useTableTreeData.test.tsx`                                                                                                                                           | 44       | 38   | 6     |
+| `Table/plugins/tree/useTableTreeData.test.tsx`                                                                                                                                           | 48       | 42   | 6     |
 | `theme/tokens.test.ts`                                                                                                                                                                   | 32       | 26   | 6     |
+| `Thumbnail/Thumbnail.test.tsx`                                                                                                                                                           | 30       | 24   | 6     |
+| `utils/timeFormat.test.ts`                                                                                                                                                               | 23       | 17   | 6     |
+| `AvatarGroup/AvatarGroupOverflow.test.tsx`                                                                                                                                               | 24       | 19   | 5     |
+| `Citation/Citation.test.tsx`                                                                                                                                                             | 21       | 16   | 5     |
+| `CodeBlock/highlightRanges.test.ts`                                                                                                                                                      | 8        | 3    | 5     |
 | `hooks/useKeyboardHint.test.tsx`                                                                                                                                                         | 12       | 7    | 5     |
 | `IconButton/IconButton.test.tsx`                                                                                                                                                         | 14       | 9    | 5     |
 | `Layer/useLayerDismissal.test.tsx`                                                                                                                                                       | 25       | 20   | 5     |
-| `MobileNav/MobileNav.test.tsx`                                                                                                                                                           | 21       | 16   | 5     |
-| `reset.test.ts`                                                                                                                                                                          | 7        | 2    | 5     |
+| `MobileNav/MobileNav.test.tsx`                                                                                                                                                           | 23       | 18   | 5     |
 | `Table/plugins/rowIndex/useTableRowIndex.test.tsx`                                                                                                                                       | 14       | 9    | 5     |
 | `Table/plugins/sortable/useTableSortable.test.tsx`                                                                                                                                       | 45       | 40   | 5     |
-| `Thumbnail/Thumbnail.test.tsx`                                                                                                                                                           | 29       | 24   | 5     |
 | `Timestamp/tooltipEntries.test.ts`                                                                                                                                                       | 50       | 45   | 5     |
+| `Toast/useToast.test.tsx`                                                                                                                                                                | 11       | 6    | 5     |
+| `utils/devWarning.test.ts`                                                                                                                                                               | 10       | 5    | 5     |
 | `utils/sharedResizeObserver.test.ts`                                                                                                                                                     | 16       | 11   | 5     |
-| `Chat/ChatComposerDrawer.test.tsx`                                                                                                                                                       | 7        | 3    | 4     |
+| `Chat/ChatComposerDrawer.test.tsx`                                                                                                                                                       | 8        | 4    | 4     |
 | `Chat/ChatTokenizedText.test.tsx`                                                                                                                                                        | 14       | 10   | 4     |
 | `FieldStatus/FieldStatus.test.tsx`                                                                                                                                                       | 37       | 33   | 4     |
+| `hooks/useAutoMediaMode.test.ts`                                                                                                                                                         | 14       | 10   | 4     |
 | `hooks/useDevWarning.test.tsx`                                                                                                                                                           | 7        | 3    | 4     |
 | `hooks/useMediaQuery.test.ts`                                                                                                                                                            | 14       | 10   | 4     |
 | `hooks/useTreeFocus.test.tsx`                                                                                                                                                            | 20       | 16   | 4     |
 | `motion/animatedLayout.slide.test.ts`                                                                                                                                                    | 13       | 9    | 4     |
 | `NumberInput/numberInputCommit.test.ts`                                                                                                                                                  | 10       | 6    | 4     |
-| `Outline/Outline.test.tsx`                                                                                                                                                               | 50       | 46   | 4     |
-| `Table/plugins/filtering/useTableFiltering.test.tsx`                                                                                                                                     | 20       | 16   | 4     |
-| `Table/plugins/sortable/useTableSortableState.test.tsx`                                                                                                                                  | 23       | 19   | 4     |
+| `Popover/PopoverPresentation.test.tsx`                                                                                                                                                   | 32       | 28   | 4     |
+| `ProgressBar/ProgressBar.test.tsx`                                                                                                                                                       | 66       | 62   | 4     |
+| `Table/plugins/filtering/useTableFiltering.test.tsx`                                                                                                                                     | 22       | 18   | 4     |
+| `Table/plugins/sortable/useTableSortableState.test.tsx`                                                                                                                                  | 25       | 21   | 4     |
+| `theme/contrast.test.ts`                                                                                                                                                                 | 14       | 10   | 4     |
 | `theme/derivedVarRegistry.test.ts`                                                                                                                                                       | 14       | 10   | 4     |
-| `theme/useTheme.test.tsx`                                                                                                                                                                | 22       | 18   | 4     |
-| `utils/devWarning.test.ts`                                                                                                                                                               | 9        | 5    | 4     |
+| `TreeList/TreeList.test.tsx`                                                                                                                                                             | 120      | 116  | 4     |
+| `utils/inputStream.test.ts`                                                                                                                                                              | 14       | 10   | 4     |
 | `Blockquote/Blockquote.test.tsx`                                                                                                                                                         | 11       | 8    | 3     |
 | `Calendar/Calendar.test.tsx`                                                                                                                                                             | 129      | 126  | 3     |
 | `Chat/useChatDictation.test.tsx`                                                                                                                                                         | 21       | 18   | 3     |
-| `Citation/Citation.test.tsx`                                                                                                                                                             | 19       | 16   | 3     |
-| `CodeBlock/highlightRanges.test.ts`                                                                                                                                                      | 6        | 3    | 3     |
 | `EmptyState/EmptyState.test.tsx`                                                                                                                                                         | 23       | 20   | 3     |
-| `hooks/useClipboard.test.tsx`                                                                                                                                                            | 11       | 8    | 3     |
-| `MobileNav/MobileNavToggle.test.tsx`                                                                                                                                                     | 6        | 3    | 3     |
 | `motion/animatedLayout.test.ts`                                                                                                                                                          | 47       | 44   | 3     |
-| `Popover/PopoverPresentation.test.tsx`                                                                                                                                                   | 31       | 28   | 3     |
+| `SegmentedControl/useSegmentedTouchTracking.test.ts`                                                                                                                                     | 11       | 8    | 3     |
 | `Table/plugins/groupedRows/useTableGroupedRows.test.tsx`                                                                                                                                 | 13       | 10   | 3     |
 | `theme/extensibleAxes.test.ts`                                                                                                                                                           | 6        | 3    | 3     |
 | `utils/color.test.ts`                                                                                                                                                                    | 35       | 32   | 3     |
-| `utils/timeFormat.test.ts`                                                                                                                                                               | 20       | 17   | 3     |
 | `AspectRatio/AspectRatio.test.tsx`                                                                                                                                                       | 28       | 26   | 2     |
 | `Avatar/Avatar.test.tsx`                                                                                                                                                                 | 86       | 84   | 2     |
 | `Code/Code.test.tsx`                                                                                                                                                                     | 8        | 6    | 2     |
@@ -686,16 +761,20 @@ per connected group.
 | `Link/useLinkify.test.tsx`                                                                                                                                                               | 15       | 13   | 2     |
 | `motion/animatedLayout.presented.test.ts`                                                                                                                                                | 13       | 11   | 2     |
 | `motion/resolveMotion.tempo.test.ts`                                                                                                                                                     | 13       | 11   | 2     |
+| `motion/themeTiming.test.ts`                                                                                                                                                             | 13       | 11   | 2     |
 | `Outline/parseOutlineFromMarkdown.test.ts`                                                                                                                                               | 14       | 12   | 2     |
 | `SizeContext/SizeContext.test.tsx`                                                                                                                                                       | 23       | 21   | 2     |
 | `Skeleton/Skeleton.test.tsx`                                                                                                                                                             | 6        | 4    | 2     |
+| `Table/TableSelectionToolbar.missingSelection.test.tsx`                                                                                                                                  | 3        | 1    | 2     |
+| `Timer/Timer.test.tsx`                                                                                                                                                                   | 20       | 18   | 2     |
 | `utils/clickGuard.test.ts`                                                                                                                                                               | 17       | 15   | 2     |
-| `utils/inputStream.test.ts`                                                                                                                                                              | 12       | 10   | 2     |
 | `VisuallyHidden/VisuallyHidden.test.tsx`                                                                                                                                                 | 9        | 7    | 2     |
 | `__tests__/stubMatchMedia.test.ts`                                                                                                                                                       | 7        | 6    | 1     |
 | `Avatar/AvatarStatusDot.test.tsx`                                                                                                                                                        | 20       | 19   | 1     |
+| `Chat/Chat.missingProps.test.tsx`                                                                                                                                                        | 3        | 2    | 1     |
 | `Drawer/Drawer.test.tsx`                                                                                                                                                                 | 72       | 71   | 1     |
 | `gestures/__tests__/useFingerScroll.test.tsx`                                                                                                                                            | 16       | 15   | 1     |
+| `hooks/computeOverflow.test.ts`                                                                                                                                                          | 35       | 34   | 1     |
 | `hooks/useContainerReveal.test.tsx`                                                                                                                                                      | 12       | 11   | 1     |
 | `hooks/useHotkeys.test.ts`                                                                                                                                                               | 13       | 12   | 1     |
 | `hooks/useImageMode.test.ts`                                                                                                                                                             | 6        | 5    | 1     |
@@ -703,6 +782,7 @@ per connected group.
 | `hooks/useScrollableArea.test.tsx`                                                                                                                                                       | 48       | 47   | 1     |
 | `i18n/__tests__/e2e-powersearch.test.tsx`                                                                                                                                                | 6        | 5    | 1     |
 | `Layer/anchorName.test.ts`                                                                                                                                                               | 16       | 15   | 1     |
+| `Markdown/plugins/headingLinks.test.tsx`                                                                                                                                                 | 24       | 23   | 1     |
 | `MobileNav/MobileNavScrollbarGutter.test.tsx`                                                                                                                                            | 4        | 3    | 1     |
 | `motion/uikit/segmented.test.ts`                                                                                                                                                         | 9        | 8    | 1     |
 | `NavIcon/NavIcon.test.tsx`                                                                                                                                                               | 4        | 3    | 1     |
@@ -714,11 +794,8 @@ per connected group.
 | `Table/plugins/pagination/useTablePagination.test.tsx`                                                                                                                                   | 40       | 39   | 1     |
 | `Table/plugins/selection/useTableSelectionState.test.tsx`                                                                                                                                | 15       | 14   | 1     |
 | `Table/plugins/tree/useTableTreeState.test.tsx`                                                                                                                                          | 37       | 36   | 1     |
-| `theme/contrast.test.ts`                                                                                                                                                                 | 11       | 10   | 1     |
+| `Table/TableRowParity.test.tsx`                                                                                                                                                          | 12       | 11   | 1     |
 | `theme/expandMotionScale.test.ts`                                                                                                                                                        | 11       | 10   | 1     |
-| `Timer/Timer.test.tsx`                                                                                                                                                                   | 19       | 18   | 1     |
-| `Toast/useToast.test.tsx`                                                                                                                                                                | 5        | 4    | 1     |
-| `TreeList/TreeList.test.tsx`                                                                                                                                                             | 117      | 116  | 1     |
 | `utils/dateParser.test.ts`                                                                                                                                                               | 39       | 38   | 1     |
 
 </details>
@@ -727,7 +804,7 @@ per connected group.
 
 |                                                               | Sites | Files |
 | ------------------------------------------------------------- | ----- | ----- |
-| `getByRole`/`getByLabelText` with a string `name`, no `exact` | 63    | 8     |
+| `getByRole`/`getByLabelText` with a string `name`, no `exact` | 69    | 8     |
 | `getByText` with a string, no `exact`                         | 2     | 2     |
 
 Testing Library matches an accessible name as a whole string; Playwright matches a string
@@ -740,7 +817,7 @@ substring-matching on both sides by design and is not counted.
 |             | Blocks |
 | ----------- | ------ |
 | Ported      | 736    |
-| **Pending** | **3**  |
+| **Pending** | **7**  |
 
 Upstream ships these as CLI block templates; a docs example is a transcription of one, so
 the parity rule covers them as it covers a component. Counted per block **and target** — a
@@ -753,11 +830,11 @@ this port does not document are not counted as pending.
 | --------------------- | ------- |
 | api-divergence        | 35      |
 | deliberate-divergence | 53      |
-| divergence            | 7       |
+| divergence            | 10      |
 | port-defect-fixed     | 1       |
-| unported              | 21      |
+| unported              | 22      |
 | unported cases        | 1       |
 | upstream bug          | 1       |
 | upstream-bug          | 1       |
 | upstream-lag          | 13      |
-| **total**             | **133** |
+| **total**             | **137** |

@@ -36,12 +36,24 @@ const labelStyles = stylex.create({
 		display: 'inline-flex',
 		flexDirection: 'column',
 		alignItems: 'center',
-		justifyContent: 'center'
+		justifyContent: 'center',
+		// Shrinks with the Button's label box, so a label too long for the row
+		// is cut on the visible line below with an ellipsis.
+		maxWidth: '100%'
+	},
+	visible: {
+		maxWidth: '100%',
+		overflow: 'clip',
+		// Glyph edges that paint outside the text box (the foot of an "A") stay
+		// visible, so a label that fits looks as it did.
+		overflowClipMargin: 2,
+		textOverflow: 'ellipsis'
 	},
 	pressed: {
 		fontWeight: fontWeightVars['--font-weight-semibold']
 	},
 	widthReservation: {
+		maxWidth: '100%',
 		display: 'block',
 		fontWeight: fontWeightVars['--font-weight-semibold'],
 		height: 0,
@@ -66,7 +78,7 @@ export function toggleButtonWrapperAttrs(): SvelteStyleAttrs {
 
 /** The visible label line; semibold when pressed. */
 export function toggleButtonLabelAttrs(isPressed: boolean): SvelteStyleAttrs {
-	return sx(isPressed && labelStyles.pressed);
+	return sx(labelStyles.visible, isPressed && labelStyles.pressed);
 }
 
 /** The hidden semibold copy that reserves the pressed width. */

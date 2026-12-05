@@ -24,6 +24,8 @@ export type { CoreIndicatorName, IndicatorRegistrySource } from './indicator-reg
 
 export { useIndicator } from './use-indicator.svelte.js';
 export type { UseAnyIndicatorReturn, UseCoreIndicatorReturn } from './use-indicator.svelte.js';
+export { useThemeIndicator } from './use-theme-indicator.svelte.js';
+export { getThemeIndicators } from './theme-indicators.js';
 
 export { indicatorScope } from './indicator.markers.stylex.js';
 

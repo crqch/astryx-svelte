@@ -170,38 +170,38 @@ export default {
 		},
 		{
 			name: 'padding',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Content padding on every logical edge; publishes matching inset geometry.',
 			default: '0'
 		},
 		{
 			name: 'paddingInline',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Logical inline-axis content padding; overrides `padding` on that axis.'
 		},
 		{
 			name: 'paddingInlineStart',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Logical inline-start content padding; overrides broader padding values.'
 		},
 		{
 			name: 'paddingInlineEnd',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Logical inline-end content padding; overrides broader padding values.'
 		},
 		{
 			name: 'paddingBlock',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Logical block-axis content padding; overrides `padding` on that axis.'
 		},
 		{
 			name: 'paddingBlockStart',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Logical block-start content padding; overrides broader padding values.'
 		},
 		{
 			name: 'paddingBlockEnd',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Logical block-end content padding; overrides broader padding values.'
 		},
 		{

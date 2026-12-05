@@ -66,10 +66,26 @@
 			? { role: 'img', 'aria-label': label }
 			: { 'aria-hidden': 'true' };
 	}
+
+	function isGlyphSource(value: unknown): boolean {
+		return (typeof value === 'string' && value !== '') || typeof value === 'function';
+	}
+
+	function readGlyph<Rest extends Record<string, unknown>>(
+		iconProp: IconProps['icon'] | undefined,
+		rest: Rest
+	): { icon: IconProps['icon']; props: Rest } {
+		if (iconProp != null || !('name' in rest) || !isGlyphSource(rest.name)) {
+			return { icon: iconProp as IconProps['icon'], props: rest };
+		}
+		const { name, ...props } = rest;
+		return { icon: name as IconProps['icon'], props: props as Rest };
+	}
 </script>
 
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useThemeContext } from '../../theme/theme-context.js';
@@ -79,30 +95,27 @@
 
 	/**
 	 * An icon, in either of two modes.
-	 *
-	 * - **Name mode** — a semantic name (`'close'`, `'chevronDown'`) resolved from
-	 *   the icon registry and wrapped in a sized `<span>`. The registry holds
-	 *   snippets, so a theme can preset props on the icons it registers.
-	 * - **Component mode** — an SVG component (`@lucide/svelte`, your own), which
-	 *   receives the sizing and colour classes directly.
-	 *
-	 * The split is upstream's, including the asymmetry in types: the *prop* takes
-	 * a component, the *registry* holds rendered nodes.
 	 */
-	// Typed against the SVG surface, as upstream is: the common case forwards
-	// SVG attributes to the icon component. Name mode casts to the HTML surface
-	// for its `<span>` wrapper, which is upstream's cast too.
-
 	const {
-		icon,
+		icon: iconProp,
 		color = 'inherit',
 		size = 'md',
 		label,
 		class: className,
 		style: styleProp,
 		xstyle,
-		...rest
+		...restProps
 	}: IconProps = $props();
+
+	const glyph = $derived(readGlyph(iconProp, restProps));
+	const icon = $derived(glyph.icon);
+	const rest = $derived(glyph.props);
+
+	useDevWarning(
+		'Icon',
+		'takes its glyph in `icon`, not `name`. Pass it as icon, for example <Icon icon="close" />.',
+		() => icon !== iconProp
+	);
 
 	// Name mode resolves against the nearest `<Theme>` before the global
 	// registrations, so nested themes each render their own glyph instead of the

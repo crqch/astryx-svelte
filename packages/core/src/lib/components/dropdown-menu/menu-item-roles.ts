@@ -8,15 +8,11 @@
  * matching upstream's source.)
  */
 
-export const MENU_ITEM_ROLES: ReadonlySet<string> = new Set([
-	'menuitem',
-	'menuitemradio',
-	'menuitemcheckbox'
-]);
+export const MENU_ITEM_ROLES: ReadonlySet<string> = /* @__PURE__ */ (() =>
+	new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']))();
 
-export const MENU_ITEM_SELECTOR: string = [...MENU_ITEM_ROLES]
-	.map((role) => `[role="${role}"]:not([aria-disabled="true"])`)
-	.join(',');
+export const MENU_ITEM_SELECTOR: string = /* @__PURE__ */ (() =>
+	[...MENU_ITEM_ROLES].map((role) => `[role="${role}"]:not([aria-disabled="true"])`).join(','))();
 
 /**
  * Boundary selector for a single menu level. A menu and its submenu flyouts

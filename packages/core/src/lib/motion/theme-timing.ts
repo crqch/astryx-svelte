@@ -275,3 +275,15 @@ export function readThemeTiming(element: Element, tokens?: ThemeTimingTokens): M
 	const easing = firstEasingText(style);
 	return progressOf(doc, { ms: firstDurationMs(style), points: parseCssEasing(easing) }, easing);
 }
+
+/**
+ * The theme's timing for `tokens` where `element` is, as readThemeTiming
+ * reads it. A timing that does not resolve, or no element, plays no motion:
+ * the curve has no length, so the motion lands at once.
+ */
+export function readThemeTimingOrInstant(
+	element: Element | null,
+	tokens: ThemeTimingTokens
+): MotionCurve {
+	return (element == null ? null : readThemeTiming(element, tokens)) ?? easedProgress(0, (x) => x);
+}

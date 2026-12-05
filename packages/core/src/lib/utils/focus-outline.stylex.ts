@@ -13,9 +13,11 @@ import { focusVars } from '../styles/tokens.stylex.js';
  *
  * Every ring in core is drawn from here, with one exception recorded in
  * `Switch`: its condition is a component-scoped ancestor marker, which cannot be
- * shared without leaking focus state between components. A component may still
- * override the OFFSET (a ring that must sit inset, or clear of a field border);
- * width, style and color are not restated anywhere.
+ * shared without leaking focus state between components. A plain TreeList row
+ * reads the variables that `publishFocusVisibleVars` sets, with no focus-inside
+ * branch; its ring stays in TreeListItem, so this file adds no public member.
+ * A component may still override the OFFSET (a ring that must sit inset, or
+ * clear of a field border); width, style and color are not restated anywhere.
  *
  * Every value comes from the `--focus-outline-*` tokens, which is how a theme
  * restyles the ring: one override reaches every component at once. The

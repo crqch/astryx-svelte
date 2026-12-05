@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import { mergeStyle } from '../../../../internal/sx.js';
+import { themeDataAttributes } from '../../../../internal/theme-props.js';
 import { withProps } from '../../../../internal/with-props.js';
 import type { BodyRowRenderProps, TableColumn, TablePlugin } from '../../table-types.js';
 import { pixel } from '../../column-utils.js';
@@ -99,6 +100,9 @@ const SELECTION_COLUMN_KEY = '__xds_selection';
 /** Fixed width for the selection column. Content is centered with no horizontal padding. */
 const SELECTION_COLUMN_WIDTH = pixel(36);
 
+/** The `table-row` target's theme state attribute for a selected row. */
+const SELECTED_STATE = themeDataAttributes({ selected: 'selected' });
+
 // =============================================================================
 // Hook
 // =============================================================================
@@ -169,8 +173,9 @@ export function useTableSelection<T extends Record<string, unknown>>(
 					...props.htmlProps,
 					// `aria-selected` tracks selection on its own: it is the semantic
 					// half of the state and stays correct whether or not the row is
-					// painted, so `hasRowHighlight` deliberately does not gate it.
-					...(isSelected ? { 'aria-selected': true } : {}),
+					// painted, so `hasRowHighlight` deliberately does not gate it. The
+					// `table-row` target's `selected` theme state follows it.
+					...(isSelected ? { 'aria-selected': true, ...SELECTED_STATE } : {}),
 					style: mergeStyle(
 						props.htmlProps.style as string | undefined,
 						isSelected && hasRowHighlight ? `background-color:${selectedBgColor}` : null

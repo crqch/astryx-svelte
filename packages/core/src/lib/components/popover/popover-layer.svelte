@@ -51,7 +51,8 @@
 	import Layer from '../layer/layer.svelte';
 	import {
 		popoverCloseButtonWrapperAttrs,
-		popoverContentWrapperAttrs
+		popoverContentWrapperAttrs,
+		popoverUnanchoredXstyle
 	} from './use-popover.stylex.js';
 	import { popoverSurfaceAttrs } from './popover.stylex.js';
 
@@ -174,7 +175,14 @@
 	const surface = $derived(popoverSurfaceAttrs(hasOverflow, placement));
 </script>
 
-<Layer layer={popover.layer} {placement} {alignment} {offset} {xstyle} style={styleProp}>
+<Layer
+	layer={popover.layer}
+	{placement}
+	{alignment}
+	{offset}
+	xstyle={[xstyle, popover.isAnchorMissing && popoverUnanchoredXstyle()]}
+	style={styleProp}
+>
 	<div
 		bind:this={surfaceEl}
 		{@attach popover.attachContent}

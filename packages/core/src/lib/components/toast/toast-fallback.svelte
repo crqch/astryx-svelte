@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { markThemeNested } from '../../theme/theme-context.js';
 	import ToastViewport from './toast-viewport.svelte';
 	import ToastFallbackCapture from './toast-fallback-capture.svelte';
 
@@ -7,9 +8,12 @@
 	 * called with no `ToastViewport` ancestor. Mirrors upstream's
 	 *
 	 * ```jsx
-	 * <ToastViewport><FallbackCapture /></ToastViewport>
+	 * <ThemeNestingContext value={true}>
+	 *   <ToastViewport><FallbackCapture /></ToastViewport>
+	 * </ThemeNestingContext>
 	 * ```
 	 */
+	markThemeNested();
 </script>
 
 <ToastViewport>

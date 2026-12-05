@@ -240,7 +240,7 @@ export default {
 			name: 'startIcon',
 			type: 'Snippet',
 			description:
-				'SVG icon component displayed at the start of the input. See `astryx docs icons` for valid semantic names.'
+				"Icon displayed at the start of the input; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'status',

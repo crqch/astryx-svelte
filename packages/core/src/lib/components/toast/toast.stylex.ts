@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { sx, type SvelteStyleAttrs } from '../../internal/sx.js';
+import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import {
 	colorVars,
 	spacingVars,
@@ -73,6 +73,11 @@ const styles = stylex.create({
 		opacity: 0,
 		transform: `translateY(var(--_toast-swipe-exit-y, var(--_toast-swipe-y, var(--_toast-slide-y, ${TOAST_EDGE_DRIFT})))) scale(var(--_toast-swipe-scale, 1))`
 	},
+	// The close button draws in the card's text color, the color the card's
+	// body text inherits.
+	close: {
+		color: 'inherit'
+	},
 	endContent: {
 		flexShrink: 0,
 		display: 'flex',
@@ -116,3 +121,5 @@ export function toastContentAttrs(): SvelteStyleAttrs {
 export function toastEndContentAttrs(): SvelteStyleAttrs {
 	return sx(styles.endContent);
 }
+
+export const toastCloseStyle: StyleArg = styles.close;

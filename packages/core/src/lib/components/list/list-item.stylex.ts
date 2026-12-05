@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import { borderVars, colorVars, spacingVars, typeScaleVars } from '../../styles/tokens.stylex.js';
+import { touchHitAreaStyles } from '../../internal/touch-hit-area.stylex.js';
 import { rowPressLayerStyles } from '../../private-attributes/press.stylex.js';
 import { travellingStyles } from '../../private-attributes/travelling.stylex.js';
 import { reorderRowStyle } from './list-reorder-handle.stylex.js';
@@ -82,9 +83,7 @@ const styles = stylex.create({
 	},
 	// Under a finger, the row's touch band rises above the rows after it. A
 	// later row is positioned with no z-index, so it would paint and hit-test
-	// over the band. Only inside a List (isInList). The band itself is the
-	// shared touch-hit-area layer, which this port has not ported yet; the key
-	// stays wired so the List is ready when it lands.
+	// over the band. Only inside a List (isInList).
 	bandRaised: {
 		'::after': {
 			zIndex: { default: null, '@media (pointer: coarse)': 1 }
@@ -102,10 +101,9 @@ const styles = stylex.create({
 			borderBlockEndWidth: 0
 		},
 		// The touch hit layer's band starts past the divider, the edge of the box
-		// its insets are measured from (internal/touchHitArea.stylex.ts). The
+		// its insets are measured from (internal/touch-hit-area.stylex.ts). The
 		// width sits on the layer itself, so content inside the row never
-		// inherits it. That layer is not ported yet, so nothing reads this
-		// var today; the key stays wired for when it is.
+		// inherits it.
 		'::after': {
 			'--_hit-border-bottom': {
 				default: borderVars['--border-width'],
@@ -212,17 +210,16 @@ const markerStyles = stylex.create({
 	}
 });
 
-/** The width and height of CheckboxInput's small control. */
-const TASK_CHECKBOX_SIZE = 20;
-
 const taskMarkerStyles = stylex.create({
 	// A task item's checkbox stands where the marker would, centered on the
-	// item's first line, as a task list's checkboxes are.
+	// item's first line, as a task list's checkboxes are: the box is one line
+	// tall and centers the checkbox at whatever size it draws (a theme's box).
 	container: {
 		alignSelf: 'flex-start',
 		display: 'flex',
+		alignItems: 'center',
 		flexShrink: 0,
-		marginTop: `calc((1em * ${typeScaleVars['--text-body-leading']} - ${TASK_CHECKBOX_SIZE}px) / 2)`
+		height: `calc(1em * ${typeScaleVars['--text-body-leading']})`
 	}
 });
 
@@ -255,6 +252,8 @@ export interface ListItemXstyleOptions {
 	isTouchTarget: boolean;
 	/** The row is inside a List, where the list isolates its rows. */
 	isInList: boolean;
+	/** The row serves swipe actions inside a List and raises under a finger. */
+	isRaisedSwipeRow: boolean;
 	/** The row ends with a reorder handle: its focus ring is the handle's. */
 	hasReorderHandle: boolean;
 	edge: ListEdge;
@@ -271,6 +270,7 @@ export function listItemXstyle(options: ListItemXstyleOptions): StyleArg {
 		hasPressDividers,
 		isTouchTarget,
 		isInList,
+		isRaisedSwipeRow,
 		edge,
 		hasReorderHandle,
 		xstyle
@@ -288,9 +288,11 @@ export function listItemXstyle(options: ListItemXstyleOptions): StyleArg {
 		// A divider's tint reaches one divider past the row's edge under a
 		// pointer, and the press layer covers both dividers under a finger.
 		hasPressDividers && rowPressLayerStyles.overDividers,
+		isTouchTarget && touchHitAreaStyles.layer,
 		// Under a finger, only a List row raises its touch band: the List is
 		// what isolates the rows, so nothing raised escapes to a sticky header.
 		isTouchTarget && isInList && styles.bandRaised,
+		isRaisedSwipeRow && travellingStyles.raisedSwipeRow,
 		edge === 'flush' && styles.edgeFlush,
 		edge === 'outset' && styles.edgeOutset,
 		edge === 'bleed' && styles.edgeBleed,

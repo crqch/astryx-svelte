@@ -9,7 +9,10 @@
  * defaults and land with them.
  */
 
-/** Theme mode — `'system'` follows the OS preference. */
+/**
+ * Theme mode. `system` takes the page's light or dark scheme: the reader's
+ * preference by default, or the root's `color-scheme` when the page sets it.
+ */
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 /**
@@ -40,16 +43,23 @@ export interface TypographyRole {
 /**
  * Unified typography configuration — fonts, scale and weights.
  *
- * `scale` drives the geometric type scale; `body`/`heading`/`code` declare
- * fonts, fallbacks and weights per role, and `heading` inherits family and
- * fallbacks from `body` when it declares none of its own.
+ * - `scale` controls the geometric type scale (base size + ratio)
+ * - `body`, `heading`, `code` declare fonts, fallbacks, weights per role
+ * - a heading with no `family` takes the body's whole font list; with its own
+ *   `family`, only its own `fallbacks`; `fallbacks` with no `family` build nothing
+ *
+ * Font loading is the consumer's responsibility. Add a `<link>` or `@import`
+ * for your fonts before rendering the theme.
  */
 export interface TypographyConfig {
 	/** Type scale: generates text size tokens from base + ratio. */
 	scale?: { base: number; ratio: number };
 	/** Body text font configuration. */
 	body?: TypographyRole;
-	/** Heading font configuration. Inherits family/fallbacks from `body` if omitted. */
+	/**
+	 * Heading font configuration. With no `family`, the heading takes the
+	 * body's whole font list; with its own `family`, only its own `fallbacks`.
+	 */
 	heading?: TypographyRole;
 	/** Code/monospace font configuration. */
 	code?: TypographyRole;

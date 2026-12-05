@@ -80,6 +80,7 @@
  */
 
 import { defineTheme } from '@astryx-sv/core/theme/define';
+// import { themePalette } from '@astryx-sv/core/palette';
 // import { dracula } from '@astryx-sv/core/theme/syntax';
 // import { neutralTheme } from '@astryx-sv/theme-neutral';
 
@@ -134,14 +135,24 @@ export const myTheme = defineTheme({
 	color: { accent: '#0064E0', neutralStyle: 'cool', contrast: 'standard' },
 
 	/**
+	 * Or take the color tokens from a few seeds: `themePalette()` from
+	 * `@astryx-sv/core/palette` maps them as the theme editor maps its color
+	 * settings, and explicit `tokens` still win, token by token. Name the
+	 * recipe: a palette with none runs the first one, `astryx-oklch-v1`.
+	 */
+	// palette: themePalette({ accent: '#0064E0', recipe: 'astryx-oklch-v2' }),
+
+	/**
 	 * Type scale and the three font roles.
 	 *   scale.base   body size in px; scale.ratio  step between sizes
 	 *                (1.125 tight/dense · 1.2 default · 1.333 dramatic)
 	 *   body / heading / code: {family, fallbacks, weight, weights}
-	 *   heading inherits family and fallbacks from body when omitted. `weight` is
-	 *   the role's default — on heading it fills every level `weights` does not
-	 *   name, on body and code it sets that text role directly. `weights` sets
-	 *   per-level weight for headings 1–6 and beats `weight` where both apply.
+	 *   heading without a family of its own uses body's full list; given a
+	 *   family, it keeps just its own fallbacks (fallbacks alone do nothing).
+	 *   `weight` is the role's default — on heading it fills every level
+	 *   `weights` does not name, on body and code it sets that text role
+	 *   directly. `weights` sets per-level weight for headings 1–6 and beats
+	 *   `weight` where both apply.
 	 *   Named weights (normal · medium · semibold · bold) become token references
 	 *   so retuning `--font-weight-*` moves them too; a raw CSS value ('800')
 	 *   passes through as an escape hatch.
@@ -211,8 +222,10 @@ export const myTheme = defineTheme({
 	//   --focus-outline-* width · style · color · offset
 	//   --border-width   hairline thickness shared by bordered surfaces
 	//   --radius-*       none · inner · element · container · page · chat · full
+	//                    (chat defaults to container)
 	//   --shadow-*       low/med/high + inset-{hover,selected,success,warning,error}
-	//   --duration-*     {fast,medium,slow} × {-min, base, -max}, + exit
+	//   --duration-*     {fast,medium,slow} × {-min, base, -max} · exit
+	//                    (dismissal; defaults to fast)
 	//   --ease-*         standard · entrance · move · exit
 	//   --font-family-*  body · heading · code
 	//   --font-size-*    4xs … 5xl
@@ -255,6 +268,10 @@ export const myTheme = defineTheme({
 	//   'variant:ghost+size:sm'   intersection of two
 	//   'checked'                 a state the component reflects
 	//   ':hover' / ':focus-visible' / ':disabled' — nested inside any of the above
+	//   '@light' / '@dark'        a block inside any of the above that applies
+	//                             only in that color mode (properties and
+	//                             ':hover' etc. as above); the other mode is
+	//                             left as written
 	//
 	// Write ordinary CSS properties: `borderRadius` and `padding` expand into
 	// the component's internal vars for you, concentric radius math included.
@@ -274,6 +291,8 @@ export const myTheme = defineTheme({
 				// Interaction states live inside the same block.
 				':hover': { transform: 'translateY(-1px)' },
 				':active': { transform: 'translateY(0)' }
+				// A value for one color mode only — any property, not just a colour:
+				// '@dark': { fontWeight: 'var(--font-weight-medium)' },
 			},
 			'variant:ghost': { borderWidth: '1px', borderStyle: 'solid' },
 			'variant:destructive+size:sm': { letterSpacing: '0.02em' },

@@ -1,3 +1,5 @@
+import { isShortcutChord } from '../utils/typeahead-match.js';
+
 /**
  * First-character ("type-ahead") search for a collection, ported from Astryx's
  * `hooks/useTypeahead.ts`.
@@ -72,10 +74,8 @@ function isPrintableCharacter(event: KeyboardEvent): boolean {
 		event.key.length === 1 &&
 		// Alt alone is not excluded: Option+letter on macOS composes a printable
 		// character (Option+a → "å"), and dropping those makes accented labels
-		// untypeable. Real chords still carry ctrl or meta — including AltGr,
-		// which sets ctrlKey on Windows and Linux.
-		!event.ctrlKey &&
-		!event.metaKey &&
+		// untypeable. AltGr sets ctrlKey on Windows and still types a letter.
+		!isShortcutChord(event) &&
 		// A lone space is used for activation in menus, not typeahead-from-empty.
 		event.key !== ' '
 	);
@@ -127,8 +127,7 @@ export function useTypeahead(options: () => UseTypeaheadOptions): UseTypeaheadRe
 		// Space); once the user is mid-typing, Space extends the query. Chorded
 		// with ctrl or meta it is neither — that is an OS or IME shortcut, and
 		// consuming it would append a raw space that poisons the whole buffer.
-		const isSpaceMidType =
-			event.key === ' ' && !event.ctrlKey && !event.metaKey && buffer.length > 0;
+		const isSpaceMidType = event.key === ' ' && !isShortcutChord(event) && buffer.length > 0;
 		if (!isPrintableCharacter(event) && !isSpaceMidType) {
 			return false;
 		}

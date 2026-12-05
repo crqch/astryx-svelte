@@ -1,6 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
-import { radiusVars } from '../../styles/tokens.stylex.js';
 import { indicatorScope } from '../indicator/indicator.markers.stylex.js';
 import {
 	indicatorPressPaintStyles,
@@ -58,7 +57,8 @@ const styles = stylex.create({
 			content: '""',
 			position: 'absolute',
 			inset: 0,
-			borderRadius: radiusVars['--radius-full'],
+			// The radio's circle, as the indicator draws it.
+			borderRadius: '50%',
 			pointerEvents: 'none',
 			backgroundColor: `var(${ROW_PRESS}, transparent)`
 		}
@@ -156,10 +156,9 @@ export function radioListItemRowXstyle(isDisabled: boolean, xstyle: StyleArg): S
  * wrapper hardcoding a `border-radius: 50%` guess about a circle it does not
  * own — and the disabled guard moved to the hook with it.
  */
-export function radioWrapperAttrs(size: RadioListSize, isDisabled: boolean): SvelteStyleAttrs {
+export function radioWrapperAttrs(isDisabled: boolean): SvelteStyleAttrs {
 	return sx(
 		styles.radioWrapper,
-		wrapperSizeStyles[size],
 		!isDisabled && styles.indicatorPressOverlay,
 		!isDisabled && indicatorPressPaintStyles.image
 	);

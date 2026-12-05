@@ -10,7 +10,7 @@ export default {
 	displayName: 'useTableSortable',
 	subComponentOf: 'Table',
 	description:
-		'Headless multi-sort plugin for Table. Call with a config object: `useTableSortable({ sort, onSortChange })`. Returns a TablePlugin to pass to `<Table plugins={{ sort: sortPlugin }} />`.',
+		'Headless sort plugin for Table: it adds the sort controls and indicators to the headers of sortable columns, but it does not reorder the rows; you sort data yourself, or use useTableSortableState, which returns sortedData. Call with a config object: `useTableSortable({ sort, onSortChange })`. Returns a TablePlugin to pass to `<Table plugins={{ sort: sortPlugin }} />`. A column gets a sort control only when it sets `sortable: true` (sort key = column key) or `sortable: {sortKey}`.',
 	keywords: [
 		'table',
 		'datatable',
@@ -27,21 +27,21 @@ export default {
 	category: 'Table & List',
 	usage: {
 		description:
-			'Call useTableSortable with a config object containing sort state and callback. Pass the returned plugin to Table via the plugins prop.'
+			'useTableSortable adds the header sort controls but does not reorder the rows: pass rows that are already sorted as data, sorted by you from the sort state or by useTableSortableState. T is the row type; TypeScript cannot infer it from the config, so it defaults to Record<string, unknown>, which a Table with typed rows rejects: pass it, as in `useTableSortable<Walk>(…)` for `<Table<Walk>>`. When the sort keys have a narrower type than string (a union, or keys that useTableSortableState infers from defaultSort), pass both: `useTableSortable<Walk, WalkSortKey>(…)`. Call it with a config object containing the sort state and callback, and pass the returned plugin to Table via the plugins prop.'
 	},
 	props: [
 		{
 			name: 'sort',
 			type: 'TableSortState<TSortKey>',
 			description:
-				"Current sort state (TableSortState<TSortKey>). Ordered array of entries; the first is the primary sort, the rest are tiebreakers. An empty array means unsorted. Direction is the full word: 'ascending' / 'descending', not 'asc' / 'desc'.",
+				"Current sort state that the headers show; the plugin does not reorder data, so sort your rows from this value (TableSortState<TSortKey>). Ordered array of entries; the first is the primary sort, the rest are tiebreakers. An empty array means unsorted. Direction is the full word: 'ascending' / 'descending', not 'asc' / 'desc'.",
 			required: true
 		},
 		{
 			name: 'onSortChange',
 			type: '(sort: TableSortState<TSortKey>) => void',
 			description:
-				'Called when the user clicks a header cell to change sort. Receives the next sort state.',
+				'Called with the next sort state when the user clicks a sortable header; store it and sort your data from it, because the plugin does not reorder rows.',
 			required: true
 		},
 		{

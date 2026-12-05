@@ -1,7 +1,11 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { isRtlElement } from './is-rtl-element.js';
-import { findTypeaheadMatch, nextTypeaheadBuffer } from '../utils/typeahead-match.js';
+import {
+	findTypeaheadMatch,
+	isShortcutChord,
+	nextTypeaheadBuffer
+} from '../utils/typeahead-match.js';
 
 /**
  * The WAI-ARIA tree keyboard model, ported from Astryx's `hooks/useTreeFocus.ts`.
@@ -471,9 +475,9 @@ export function useTreeFocusInternal(
 		if (
 			typeahead &&
 			e.key.length === 1 &&
-			!e.ctrlKey &&
-			!e.metaKey &&
-			!e.altKey &&
+			!isShortcutChord(e) &&
+			// AltGr reports Alt too; the letter it types still jumps.
+			(!e.altKey || e.getModifierState('AltGraph')) &&
 			NAVIGATION_KEYS.has(e.key) === false
 		) {
 			runTypeahead(e, items, currentIndex);

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import DropdownMenu from '$lib/components/dropdown-menu/dropdown-menu.svelte';
 import SubMenu from './fixtures/dropdown-menu-sub-menu.svelte';
+import { stubMatchMedia } from './stub-match-media.js';
 
 /**
  * Ported from Astryx's `DropdownMenu/DropdownMenuSubMenu.test.tsx`, all **22**
@@ -579,6 +580,50 @@ describe('DropdownMenuSubMenu hover/click guard', () => {
 });
 
 describe('DropdownMenuSubMenu theming slots', () => {
+	it('names a node-label sub-menu by its label alone on compact touch drill-in, and its nested Back row after it', async () => {
+		stubMatchMedia({ pointer: 'coarse', matches: true });
+		const screen = await render(SubMenu, { props: { scenario: 'nodeLabel' } });
+		const trigger = screen.getByRole('button', { name: /Actions/ }).element() as HTMLElement;
+		trigger.click();
+		await vi.waitFor(() => {
+			expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		});
+
+		const moveTo = rows(screen.container).find(
+			(el) => el.getAttribute('hidden') == null && el.textContent?.includes('Move to')
+		);
+		expect(moveTo).toBeDefined();
+		moveTo!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
+		await vi.waitFor(() => {
+			const moveMenu = Array.from(
+				screen.container.querySelectorAll<HTMLElement>('[role="menu"]')
+			).find((el) => el.getAttribute('hidden') == null && el.getAttribute('aria-labelledby'));
+			expect(moveMenu).toBeDefined();
+			const labelEl = document.getElementById(moveMenu!.getAttribute('aria-labelledby') ?? '');
+			expect(labelEl?.textContent?.trim()).toBe('Move to');
+		});
+
+		const archiveRow = rows(screen.container).find(
+			(el) => el.getAttribute('hidden') == null && el.textContent?.trim() === 'Archive'
+		);
+		expect(archiveRow).toBeDefined();
+		archiveRow!.dispatchEvent(
+			new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })
+		);
+
+		await vi.waitFor(() => {
+			const archiveMenu = Array.from(
+				screen.container.querySelectorAll<HTMLElement>('[role="menu"][aria-label="Archive"]')
+			).find((el) => el.getAttribute('hidden') == null);
+			expect(archiveMenu).toBeDefined();
+			const visibleLabels = Array.from(
+				archiveMenu!.querySelectorAll<HTMLElement>('[role="menuitem"]')
+			).map((el) => el.textContent?.trim());
+			expect(visibleLabels).toEqual(['Back to Move to', '2025']);
+		});
+	});
+
 	it('exposes a themeable slot on the submenu indicator icon', async () => {
 		const screen = await render(SubMenu, { props: { scenario: 'move' } });
 		(screen.getByRole('button', { name: /Actions/ }).element() as HTMLElement).click();

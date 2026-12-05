@@ -88,7 +88,7 @@
 	// press controller.
 	const pressable = usePressFeedback();
 	const rowXstyle = $derived(radioListItemRowXstyle(isDisabled, xstyle));
-	const wrapperAttrs = $derived(radioWrapperAttrs(size, isDisabled));
+	const wrapperAttrs = $derived(radioWrapperAttrs(isDisabled));
 	const inputAttrs = $derived(radioInputAttrs(size, isDisabled));
 	const indicatorSlotAttrs = radioIndicatorSlotAttrs();
 

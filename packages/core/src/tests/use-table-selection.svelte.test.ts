@@ -7,6 +7,8 @@ import SelectionTable, {
 	type SelectableUser
 } from './fixtures/table-selection-plugin-fixture.svelte';
 import { selectedBgColor } from '$lib/components/table/plugins/selection/selection.stylex.js';
+import { defineTheme } from '$lib/theme/define-theme.js';
+import { generateThemeCSS } from '$lib/theme/generate-theme-rules.js';
 
 /**
  * Astryx's `Table/plugins/selection/useTableSelection.test.tsx`, ported case for
@@ -141,6 +143,51 @@ describe('useTableSelection', () => {
 
 		await userEvent.click(rowCheckboxes[0]);
 		await expect.element(screen.getByRole('row').nth(1)).not.toHaveAttribute('aria-selected');
+	});
+
+	it('marks only selected rows with the table-row selected theme state', async () => {
+		const screen = await render(SelectionTable, { props: { data: selectableUsers } });
+		const rowCheckboxes = screen.getByLabelText('Select row', exact).elements();
+		const rows = () => screen.getByRole('row').elements();
+
+		for (const row of rows()) {
+			expect(row).not.toHaveAttribute('data-selected');
+		}
+		await userEvent.click(rowCheckboxes[1]);
+		expect(rows()[2]).toHaveAttribute('data-selected', 'selected');
+		expect(rows()[1]).not.toHaveAttribute('data-selected');
+		expect(rows()[0]).not.toHaveAttribute('data-selected');
+
+		await userEvent.click(rowCheckboxes[1]);
+		expect(rows()[2]).not.toHaveAttribute('data-selected');
+	});
+
+	it('keeps the selected theme state without the row highlight', async () => {
+		const screen = await render(SelectionTable, {
+			props: { data: selectableUsers, hasRowHighlight: false }
+		});
+		await userEvent.click(screen.getByLabelText('Select row', exact).elements()[0]);
+		const row = screen.getByRole('row').elements()[1] as HTMLElement;
+		expect(row).toHaveAttribute('data-selected', 'selected');
+		expect(row.style.backgroundColor).toBe('');
+	});
+
+	it("matches a theme's selected table-row rule on a selected row only", async () => {
+		const css = generateThemeCSS(
+			defineTheme({
+				name: 'rows',
+				components: {
+					'table-row': { selected: { '--color-accent-muted': 'red' } }
+				}
+			})
+		).component;
+		const selector = /(\.astryx-table-row\[data-selected="selected"\]) \{/.exec(css)?.[1];
+		expect(selector).toBeDefined();
+		const screen = await render(SelectionTable, { props: { data: selectableUsers } });
+		await userEvent.click(screen.getByLabelText('Select row', exact).elements()[0]);
+		const rows = screen.getByRole('row').elements();
+		expect(rows[1].matches(selector as string)).toBe(true);
+		expect(rows[2].matches(selector as string)).toBe(false);
 	});
 
 	it('selects all rows when select-all is clicked', async () => {

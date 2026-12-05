@@ -51,6 +51,10 @@ import type { OverflowItemData } from './fixtures/overflow-list-fixture.svelte';
  */
 
 const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+const originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
+	Element.prototype,
+	'getBoundingClientRect'
+);
 
 beforeAll(() => {
 	// Upstream's override, verbatim: each item declares its pixel width via
@@ -71,6 +75,12 @@ beforeAll(() => {
 			return 0;
 		}
 	});
+	// Match jsdom's 0-width bounding rects so single-row `exactWidth` /
+	// `screenScale` read the mocked `offsetWidth` instead of Chromium box metrics.
+	Object.defineProperty(Element.prototype, 'getBoundingClientRect', {
+		configurable: true,
+		value: () => new DOMRect(0, 0, 0, 0)
+	});
 	// No-op ResizeObserver — the shared observer fires its initial callback
 	// synchronously on observe(), so the algorithm still measures on mount.
 	vi.stubGlobal(
@@ -86,6 +96,13 @@ beforeAll(() => {
 afterAll(() => {
 	if (originalOffsetWidth) {
 		Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
+	}
+	if (originalGetBoundingClientRect) {
+		Object.defineProperty(
+			Element.prototype,
+			'getBoundingClientRect',
+			originalGetBoundingClientRect
+		);
 	}
 	vi.unstubAllGlobals();
 });

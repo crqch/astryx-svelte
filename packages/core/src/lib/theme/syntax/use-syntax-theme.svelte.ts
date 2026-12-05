@@ -1,4 +1,4 @@
-import { useMediaQuery } from '../../hooks/use-media-query.svelte.js';
+import { useTheme } from '../use-theme.svelte.js';
 import {
 	ALL_SYNTAX_KEYS,
 	resolveSyntaxTokenForMode,
@@ -52,8 +52,9 @@ export function useSyntaxTheme(): UseSyntaxThemeReturn | null {
 		return null;
 	}
 
-	const prefersDark = useMediaQuery(() => '(prefers-color-scheme: dark)');
-	const mode = $derived<'light' | 'dark'>(prefersDark.matches ? 'dark' : 'light');
+	const page = useTheme();
+	// The nearest Theme's effective mode, the side the code blocks paint.
+	const mode = $derived<'light' | 'dark'>(page.mode);
 
 	const tokens = $derived.by(() => {
 		const resolved: Partial<Record<SyntaxThemeTokenKey, string>> = {};

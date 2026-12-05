@@ -108,6 +108,10 @@ const styles = stylex.create({
 		width: '100%',
 		maxWidth: 640,
 		backgroundColor: colorVars['--color-background-surface'],
+		// The surface's text color. The browser gives a dialog and a popover
+		// CanvasText, which follows the color scheme and not the theme, so text
+		// that sets no color of its own (a selected nav row) needs this.
+		color: colorVars['--color-text-primary'],
 		// Hairline on the three edges that face the scrim. The surface fill alone
 		// separates sheet from scrim in light mode, but not in dark: there the two
 		// sit within a few RGB steps of each other and the drop shadow is black on

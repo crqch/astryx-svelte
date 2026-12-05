@@ -132,7 +132,7 @@ const THEMING_VAR_FIELDS = new Set([
 // `<textarea>`'s inline padding that way). It is part of
 // `ComponentThemingDerivedVar` in the CLI's contract, so it belongs here too;
 // without it `assertDeclared` would reject the upstream doc outright.
-const THEMING_DERIVED_FIELDS = new Set(['property', 'vars', 'expand', 'replaces']);
+const THEMING_DERIVED_FIELDS = new Set(['property', 'vars', 'expand', 'replaces', 'corners']);
 const PLAYGROUND_FIELDS = new Set(['defaults', 'overlay', 'wrapper']);
 const PLAYGROUND_WRAPPER_FIELDS = new Set(['component', 'props']);
 
@@ -468,11 +468,16 @@ const UPSTREAM_EXAMPLES_NOT_PORTED = new Set([
 	'Section',
 	'SegmentedControl',
 	'Tab',
+	'Table',
 	'TableSelectionToolbar',
 	'Timer',
 	'useResizable',
+	'useTableFiltering',
+	'useTablePagination',
 	'useTableRowExpansion',
 	'useTableSelection',
+	'useTableSelectionState',
+	'useTableSortable',
 	'useTableTreeData'
 ]);
 

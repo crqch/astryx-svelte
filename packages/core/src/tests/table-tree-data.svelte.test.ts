@@ -2,12 +2,14 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import TreeTable, {
 	fileTree,
 	treeColumns,
 	type FileRow
 } from './fixtures/table-tree-fixture.svelte';
+import InvalidDateTreeTable from './fixtures/table-tree-invalid-date-fixture.svelte';
 import TwoTogglesTable from './fixtures/table-tree-two-toggles-fixture.svelte';
 import LazyTable from './fixtures/table-tree-lazy-fixture.svelte';
 import ZeroColumnsTable from './fixtures/table-tree-zero-columns-fixture.svelte';
@@ -285,24 +287,87 @@ describe('useTableTreeData — row-click expansion', () => {
 // =============================================================================
 
 describe('useTableTreeData — row ARIA', () => {
-	it('sets 1-based aria-level on every body row', async () => {
+	it('follows the disclosure pattern: rows carry no aria-level', async () => {
 		const screen = await render(TreeTable, {
 			props: { defaultExpandedIds: ['src', 'components'] }
 		});
 
-		expect(getRowByText(screen, 'src')).toHaveAttribute('aria-level', '1');
-		expect(getRowByText(screen, 'components')).toHaveAttribute('aria-level', '2');
-		expect(getRowByText(screen, 'Button.tsx')).toHaveAttribute('aria-level', '3');
-		expect(getRowByText(screen, 'README.md')).toHaveAttribute('aria-level', '1');
+		for (const row of getBodyRows(screen)) {
+			expect(row).not.toHaveAttribute('aria-level');
+		}
 	});
 
-	it('sets aria-expanded on expandable rows and omits it on leaves', async () => {
+	it("links an expanded row's expander to its child rows with aria-controls", async () => {
 		const screen = await render(TreeTable, { props: { defaultExpandedIds: ['src'] } });
 
-		expect(getRowByText(screen, 'src')).toHaveAttribute('aria-expanded', 'true');
-		expect(getRowByText(screen, 'components')).toHaveAttribute('aria-expanded', 'false');
-		expect(getRowByText(screen, 'utils.ts')).not.toHaveAttribute('aria-expanded');
-		expect(getRowByText(screen, 'README.md')).not.toHaveAttribute('aria-expanded');
+		const expander = buttonIn(getRowByText(screen, 'src'), 'Collapse row')!;
+		const ids = (expander.getAttribute('aria-controls') ?? '').split(' ');
+		expect(ids.map((id) => document.getElementById(id))).toEqual([
+			getRowByText(screen, 'components'),
+			getRowByText(screen, 'utils.ts')
+		]);
+		expect(buttonIn(getRowByText(screen, 'components'), 'Expand row')).not.toHaveAttribute(
+			'aria-controls'
+		);
+	});
+
+	it('gives rows with similar ids distinct DOM ids', async () => {
+		const data: FileRow[] = [
+			{
+				id: 'root',
+				name: 'root',
+				size: 0,
+				children: [
+					{ id: 'src/a', name: 'slash', size: 1 },
+					{ id: 'src_47a', name: 'underscore', size: 2 }
+				]
+			}
+		];
+		const screen = await render(TreeTable, { props: { data, defaultExpandedIds: ['root'] } });
+
+		const expander = buttonIn(getRowByText(screen, 'root'), 'Collapse row')!;
+		const ids = (expander.getAttribute('aria-controls') ?? '').split(' ');
+		expect(new Set(ids).size).toBe(2);
+		expect(ids.map((id) => document.getElementById(id))).toEqual([
+			getRowByText(screen, 'slash'),
+			getRowByText(screen, 'underscore')
+		]);
+	});
+
+	it('expands and collapses from the keyboard', async () => {
+		const screen = await render(TreeTable, { props: {} });
+
+		const expander = buttonIn(getRowByText(screen, 'src'), 'Expand row')!;
+		expander.focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => expander.getAttribute('aria-expanded')).toBe('true');
+		expect(findRowByText(screen, 'components')).toBeDefined();
+		const ids = (expander.getAttribute('aria-controls') ?? '').split(' ').filter(Boolean);
+		expect(ids.length).toBeGreaterThan(0);
+		for (const id of ids) {
+			expect(document.getElementById(id)).not.toBeNull();
+		}
+
+		await userEvent.keyboard(' ');
+		await expect.poll(() => expander.getAttribute('aria-expanded')).toBe('false');
+		expect(expander).not.toHaveAttribute('aria-controls');
+		expect(findRowByText(screen, 'components')).toBeUndefined();
+	});
+
+	it('body rows carry no aria-expanded; the expander button does', async () => {
+		const screen = await render(TreeTable, { props: { defaultExpandedIds: ['src'] } });
+
+		for (const row of getBodyRows(screen)) {
+			expect(row).not.toHaveAttribute('aria-expanded');
+		}
+		expect(buttonIn(getRowByText(screen, 'src'), 'Collapse row')).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		expect(buttonIn(getRowByText(screen, 'components'), 'Expand row')).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
 	});
 });
 
@@ -379,7 +444,7 @@ describe('useTableTreeData — stability when the data shape changes', () => {
 		const screen = await render(TreeTable, {
 			props: { data: fileTree, defaultExpandedIds: ['src'] }
 		});
-		expect(getRowByText(screen, 'src')).toHaveAttribute('aria-level', '1');
+		expect(buttonIn(getRowByText(screen, 'src'), 'Collapse row')).toHaveAttribute('aria-controls');
 
 		await screen.rerender({ data: flat, defaultExpandedIds: ['src'] });
 
@@ -457,7 +522,12 @@ describe('useTableTreeData — indentation', () => {
 			props: { data: [node], defaultExpandedIds: ['a', 'b', 'c', 'd'] }
 		});
 
-		expect(getRowByText(screen, 'leaf-e')).toHaveAttribute('aria-level', '5');
+		const leafRow = getRowByText(screen, 'leaf-e');
+		expect(leafRow).not.toHaveAttribute('aria-level');
+		expect(buttonIn(getRowByText(screen, 'node-d'), 'Collapse row')).toHaveAttribute(
+			'aria-controls',
+			leafRow.id
+		);
 		expect(cellWrapper(screen, 'leaf-e').getAttribute('style')).toContain('calc(4 *');
 	});
 });
@@ -517,7 +587,7 @@ describe('useTableTreeData — degenerate configurations', () => {
 		expect(screen.container.querySelectorAll('thead th')).toHaveLength(0);
 	});
 
-	it('updates aria-level in place when a row is reparented deeper', async () => {
+	it('updates the parent link in place when a row is reparented deeper', async () => {
 		const flat: FileRow[] = [
 			{ id: 'a', name: 'alpha', size: 0, children: [{ id: 'k', name: 'kid', size: 1 }] },
 			{ id: 'm', name: 'mover', size: 2 }
@@ -537,11 +607,35 @@ describe('useTableTreeData — degenerate configurations', () => {
 		const screen = await render(TreeTable, {
 			props: { data: flat, defaultExpandedIds: ['a'] }
 		});
-		expect(getRowByText(screen, 'mover')).toHaveAttribute('aria-level', '1');
+		const alphaExpander = () => buttonIn(getRowByText(screen, 'alpha'), 'Collapse row')!;
+		expect(alphaExpander().getAttribute('aria-controls')).toBe(getRowByText(screen, 'kid').id);
 
 		await screen.rerender({ data: nested, defaultExpandedIds: ['a'] });
+		await tick();
 
-		expect(getRowByText(screen, 'mover')).toHaveAttribute('aria-level', '2');
+		expect(alphaExpander().getAttribute('aria-controls')).toBe(
+			`${getRowByText(screen, 'kid').id} ${getRowByText(screen, 'mover').id}`
+		);
+	});
+});
+
+// =============================================================================
+// Default tree cell text
+// =============================================================================
+
+describe('useTableTreeData — default tree cell text', () => {
+	it('renders the tree column like a plain column: empty for an Invalid Date, ISO text for a valid one', async () => {
+		const screen = await render(InvalidDateTreeTable, { props: {} });
+
+		const brokenCell = getRowByText(screen, 'broken').querySelectorAll('td')[0];
+		expect(brokenCell).not.toHaveTextContent('Invalid Date');
+		expect(brokenCell).not.toHaveTextContent(/\d/);
+		expect(getRowByText(screen, 'nested').querySelectorAll('td')[0]).toHaveTextContent(
+			'2024-01-01T00:00:00.000Z'
+		);
+		expect(getRowByText(screen, 'valid').querySelectorAll('td')[0]).toHaveTextContent(
+			'2024-03-01T00:00:00.000Z'
+		);
 	});
 });
 

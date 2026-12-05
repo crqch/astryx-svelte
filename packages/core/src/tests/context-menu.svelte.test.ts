@@ -1,6 +1,7 @@
 /** PORTS: ContextMenu/ContextMenu.test.tsx */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import ContextMenuFixture from './fixtures/context-menu-fixture.svelte';
 import { stubMatchMedia } from './stub-match-media.js';
@@ -507,6 +508,30 @@ describe('ContextMenu bottom-sheet presentation', () => {
 		expect(screen.getByRole('button', { name: 'Edit' }).element()).not.toHaveFocus();
 		expect(screen.getByText('Change the title.')).toBeInTheDocument();
 		expect(showPopover).not.toHaveBeenCalled();
+	});
+
+	it('names the sheet after a node-label submenu while its level shows', async () => {
+		const nodeLabel = createRawSnippet(() => ({
+			render: () => '<span><em>Move</em> to project</span>'
+		}));
+		const screen = await render(ContextMenuFixture, {
+			props: {
+				props: {
+					presentation: 'bottom-sheet',
+					label: 'Row actions',
+					items: [{ label: nodeLabel, items: [{ label: 'Apollo launch' }] }]
+				}
+			}
+		});
+
+		await openSheet(screen);
+		(screen.getByRole('button', { name: /Move to project/ }).element() as HTMLElement).click();
+		await expect
+			.element(screen.getByRole('dialog', { name: 'Move to project' }))
+			.toBeInTheDocument();
+
+		(screen.getByRole('button', { name: /back/i }).element() as HTMLElement).click();
+		await expect.element(screen.getByRole('dialog', { name: 'Row actions' })).toBeInTheDocument();
 	});
 
 	it('drills into nested data items inside the BottomSheet', async () => {

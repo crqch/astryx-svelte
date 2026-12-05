@@ -35,8 +35,9 @@
 	 *
 	 * Reads `AppShell`'s mobile context, so it can be placed anywhere in the tree
 	 * — inside a `TopNav`, a custom toolbar, the content area — and renders
-	 * **nothing** above the mobile breakpoint or when mobile nav is disabled.
-	 * That makes it safe to include unconditionally.
+	 * **nothing** above the mobile breakpoint, without an AppShell mobile context
+	 * (AppShell's, or an `AppShellMobileContext` you provide), or when AppShell
+	 * has no mobile navigation. That makes it safe to include unconditionally.
 	 *
 	 * @example
 	 * ```svelte

@@ -25,6 +25,7 @@
  */
 
 import { Context } from '../internal/context.js';
+import { isModalDialog } from '../utils/node-type.js';
 import { dataAttr } from '../internal/naming.js';
 import { sharedState, sharedWeakMap } from '../utils/shared-realm.js';
 
@@ -416,7 +417,7 @@ export function installModalRoute(route: ModalRoute): void {
 
 /** Whether `dialog` is open as a native modal right now. */
 export function isOpenModal(dialog: HTMLDialogElement | null | undefined): boolean {
-	return dialog != null && dialog.open && dialog.matches(':modal');
+	return dialog != null && dialog.open && isModalDialog(dialog);
 }
 
 /**
