@@ -1426,4 +1426,57 @@ describe('Pagination', () => {
 			expect(nav).toHaveAttribute('aria-describedby', 'hint');
 		});
 	});
+
+	describe('page links and theme targets', () => {
+		it('renders page and navigation controls as links when getPageHref is set', async () => {
+			const onChange = vi.fn();
+			const screen = await render(Pagination, {
+				props: {
+					page: 2,
+					onChange,
+					totalPages: 5,
+					pageSize: 25,
+					getPageHref: (p, size) => `/items?page=${p}&size=${size}`
+				}
+			});
+			const page3 = screen.getByRole('link', { name: 'Go to page 3', exact: true }).element();
+			expect(page3).toHaveAttribute('href', '/items?page=3&size=25');
+			const prev = screen.getByRole('link', { name: 'Go to previous page', exact: true }).element();
+			expect(prev).toHaveAttribute('href', '/items?page=1&size=25');
+			const next = screen.getByRole('link', { name: 'Go to next page', exact: true }).element();
+			expect(next).toHaveAttribute('href', '/items?page=3&size=25');
+		});
+
+		it('omits href on disabled prev link on page 1', async () => {
+			const screen = await render(Pagination, {
+				props: {
+					page: 1,
+					onChange: () => {},
+					totalPages: 5,
+					getPageHref: (p) => `/items?page=${p}`
+				}
+			});
+			const prev = screen
+				.getByRole('button', { name: 'Go to previous page', exact: true })
+				.element();
+			expect(prev).toHaveAttribute('aria-disabled', 'true');
+			expect(prev).not.toHaveAttribute('href');
+		});
+
+		it('emits pagination-list, pagination-item, and pagination-ellipsis theme targets', async () => {
+			const screen = await render(Pagination, {
+				props: { page: 5, onChange: () => {}, totalPages: 10 }
+			});
+			const list = screen.container.querySelector('.astryx-pagination-list');
+			expect(list).not.toBeNull();
+			expect(list).toHaveAttribute('data-variant', 'pages');
+			const selected = screen.container.querySelector(
+				'.astryx-pagination-item[data-selected="selected"]'
+			);
+			expect(selected).not.toBeNull();
+			expect(
+				screen.container.querySelectorAll('.astryx-pagination-ellipsis').length
+			).toBeGreaterThan(0);
+		});
+	});
 });

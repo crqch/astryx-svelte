@@ -2,13 +2,15 @@
 	import type { Snippet } from 'svelte';
 	import type { BaseProps } from '../../base-props.js';
 	import type { LinkComponentType } from '../link/types.js';
+	import {
+		swipeHostOf,
+		type ItemSwipeActionVariant,
+		type ItemSwipeBehavior,
+		type Swipe,
+		type SwipeBridge
+	} from '../swipe/swipe-host.js';
 	import type { ItemAlign, ItemDensity, ItemLayout } from './item.stylex.js';
-	import type {
-		ItemSwipeAction,
-		ItemSwipeActions,
-		ItemSwipeActionVariant,
-		ItemSwipeBehavior
-	} from './item-swipe-types.js';
+	import type { ItemSwipeAction, ItemSwipeActions } from './item-swipe-types.js';
 
 	export type { ItemSwipeAction, ItemSwipeActions, ItemSwipeActionVariant, ItemSwipeBehavior };
 
@@ -85,9 +87,12 @@
 		 * other nested interactive element, are left to that element. Mutually
 		 * exclusive with `onclick`/`href` — when `interactiveRef` is set those are
 		 * ignored (the nested control is the sole action), and a dev warning says so.
+		 * While the row is selected, it writes `aria-current` on the control unless
+		 * the control has its own marker; a control should not set the row's value
+		 * itself, because the row removes it when deselected.
 		 *
 		 * Upstream takes a `RefObject<HTMLElement | null>` and reads `.current` at
-		 * each use; this port takes a **getter**, read at exactly the same points —
+		 * each use; this port takes a **getter**, read at the same points —
 		 * the settled `useOutlineFromDOM` / `useChatStreamScroll` translation. Pass
 		 * `() => el` over a `$state` binding, so the read stays live across the
 		 * control mounting and unmounting.
@@ -109,7 +114,9 @@
 		 * treeitem) the state is exposed as `aria-selected`; otherwise (e.g. a
 		 * listitem or a bare div, where `aria-selected` is invalid ARIA) it falls
 		 * back to `aria-current="true"` so assistive tech is still told which item
-		 * is selected. A consumer-provided `aria-current` always wins.
+		 * is selected. A consumer-provided `aria-current` always wins. On an
+		 * interactive row (`onclick`, `href` or `interactiveRef`) the marker sits on
+		 * the element that takes focus, so a screen reader announces it there.
 		 * @default false
 		 */
 		isSelected?: boolean;
@@ -118,30 +125,24 @@
 		 */
 		isDisabled?: boolean;
 		/**
-		 * Swipe actions for touch: the verbs a sideways drag uncovers on each side,
-		 * declared as data so the row paints the panel from them. A coarse pointer
-		 * drags the row aside and uncovers the side's panel; a mouse never starts
-		 * the drag, and a mostly vertical drag stays the scroller's. The gesture is
-		 * a touch accelerator and never a row's only path to a verb: a verb
-		 * reachable only by swipe is unreachable by keyboard and by mouse, so every
-		 * entry must also be reachable through the row's own content (a menu or a
-		 * button in `endContent`).
-		 *
-		 * Available on a row whose role permits interactive descendants — a
-		 * `listitem`, a row with no role — and not served on one whose role forbids
-		 * them (`option`, `menuitem*`, a row that is the enlarged target of a native
-		 * radio). The element containing the rows clips in the inline axis
-		 * (`overflow-inline: clip`): `List` does; any other host does it once.
-		 *
-		 * The gesture and its panels are loaded on demand, the first time a row has
-		 * swipe actions, so a row without them ships none of it; a row with them is
-		 * drawn at once and becomes swipeable as soon as that module has loaded.
+		 * The row's swipe actions, configured by one `createSwipe` call. They are
+		 * the verbs a sideways drag uncovers on each side, declared as data so the
+		 * row paints the panel from them. A finger, a pen or a trackpad's
+		 * two-finger swipe drags the row aside and uncovers the side's panel. A
+		 * mouse drag and a mouse wheel's notches never do, and a mostly vertical
+		 * drag stays the scroller's. The gesture is a touch accelerator and never a
+		 * row's only path to a verb.
+		 */
+		swipe?: Swipe;
+		/**
+		 * @deprecated Pass `swipe={createSwipe({ leading, trailing })}`;
+		 * `astryx upgrade` rewrites it. Still works, with the swipe's current
+		 * behavior; ignored when `swipe` is set.
 		 */
 		swipeActions?: ItemSwipeActions;
 		/**
-		 * What a swipe does: `reveal` rests the row open with every entry tappable
-		 * and fires the outermost on a long drag; `commit` slides the row out and
-		 * fires the outermost on release. `commit` fits one entry per side.
+		 * @deprecated Pass `swipeBehavior` in `createSwipe`'s options;
+		 * `astryx upgrade` rewrites it. Ignored when `swipe` is set.
 		 * @default 'reveal'
 		 */
 		swipeBehavior?: ItemSwipeBehavior;
@@ -162,35 +163,50 @@
 	]);
 
 	/**
-	 * Roles whose content model permits interactive descendants, so a swipe
-	 * panel's buttons may live inside the row. A row with no role at all
-	 * qualifies too; `option`, the `menuitem*` roles and the rest do not.
+	 * The deprecated path's released role gate: roles whose content model permits
+	 * interactive descendants, so a swipe panel's buttons may live inside the
+	 * row. A row with no role at all qualifies too; `option`, the `menuitem*`
+	 * roles and the rest do not. A row given `swipe` is gated by its runtime
+	 * (`swipe/create-swipe.ts`).
 	 */
 	const SWIPE_ROLES = new Set(['listitem']);
 
 	/**
 	 * Whether a row serves swipe actions, and so is a stacking context at rest:
-	 * its root translates (`styles.swipeRoot`). Swipe actions need a role that
-	 * permits interactive descendants, since a swipe panel holds buttons. That
-	 * is a `listitem`, or no role at all. A root that is itself a link is not
-	 * served, nor is a role that forbids interactive descendants. A disabled
-	 * row, a row with no entry on either side, and the enlarged target of a
-	 * nested control are not served either. Internal: under a finger, List raises
-	 * such a row, so its touch band stays above the rows after it.
+	 * its root translates. Swipe actions need a role that permits interactive
+	 * descendants, since a swipe panel holds buttons. That is a `listitem`, or
+	 * no role at all. A root that is itself a link is not served, nor is a role
+	 * that forbids interactive descendants. A disabled row, a row with no entry
+	 * on either side, and the enlarged target of a nested control are not served
+	 * either. `swipe` wins over the deprecated `swipeActions`. Internal: under a
+	 * finger, `ListItem` raises such a row, so its touch band stays above the
+	 * rows after it.
 	 */
 	export function servesSwipeActions({
+		swipe,
 		swipeActions,
 		isDisabled,
 		isDelegate,
 		isLinkRoot,
 		role
 	}: {
+		readonly swipe?: Swipe | undefined;
 		readonly swipeActions: ItemSwipeActions | undefined;
 		readonly isDisabled: boolean;
 		readonly isDelegate: boolean;
 		readonly isLinkRoot: boolean;
 		readonly role: string | null | undefined;
 	}): boolean {
+		if (swipe != null) {
+			return (
+				swipeHostOf(swipe)?.serves({
+					role: role ?? undefined,
+					isDisabled,
+					isDelegate,
+					isLinkRoot
+				}) ?? false
+			);
+		}
 		return (
 			swipeActions != null &&
 			((swipeActions.leading?.length ?? 0) > 0 || (swipeActions.trailing?.length ?? 0) > 0) &&
@@ -216,6 +232,10 @@
 	import { useLinkComponent } from '../link/link-context.svelte.js';
 	import LinkElement from '../link/link-element.svelte';
 	import {
+		focusOwnerGroupProps,
+		focusOwnerProps
+	} from '../../private-attributes/focus-owner.stylex.js';
+	import {
 		itemContentAttrs,
 		itemDescriptionAttrs,
 		itemEndContentAttrs,
@@ -234,7 +254,6 @@
 	} from './item-label-context.svelte.js';
 	import { setItemTrailing, useItemTrailing } from './item-trailing-context.svelte.js';
 	import ItemMarkerColumnsScope from './item-marker-columns-scope.svelte';
-	import type { ItemSwipeBridge } from './item-swipe-layer.svelte';
 
 	/**
 	 * A universal item primitive — the shared "start content + label +
@@ -272,13 +291,15 @@
 		isHighlighted = false,
 		isSelected = false,
 		isDisabled = false,
+		swipe,
 		swipeActions,
-		swipeBehavior = 'reveal',
+		swipeBehavior,
 		xstyle,
 		class: className,
 		style: styleProp,
 		role,
 		onpointerdown,
+		onkeydown,
 		...rest
 	}: ItemProps = $props();
 
@@ -351,26 +372,54 @@
 	// action as the root element itself, so it is not one of these.
 	const hasOwnAction = $derived((onclick != null || href != null) && !hasParentRole && !isLinkRoot);
 
-	const leadingSwipe = $derived(swipeActions?.leading ?? []);
-	const trailingSwipe = $derived(swipeActions?.trailing ?? []);
-	const hasSwipe = $derived(
-		servesSwipeActions({ swipeActions, isDisabled, isDelegate, isLinkRoot, role })
-	);
-	// Filled by the swipe layer once it has mounted; empty until then and on a
-	// row without swipe actions, when the forwarders below do nothing.
-	const swipeBridgeRef: { current: ItemSwipeBridge | null } = { current: null };
-	function setSwipeBridge(bridge: ItemSwipeBridge | null): void {
-		swipeBridgeRef.current = bridge;
+	// The bridge the swipe layer fills, on a row given `swipe` and on the
+	// deprecated path. It is empty until the layer has mounted, when the
+	// forwarder below does nothing.
+	let swipeBridge: SwipeBridge | null = null;
+	function setSwipeBridge(bridge: SwipeBridge | null): void {
+		swipeBridge = bridge;
 	}
+	// Swipe actions given as `swipe`: the row hands the runtime its facts and its
+	// key bridge, and renders what it gets back. Whether the row is served, and
+	// everything it is served with, is the runtime's.
+	const swipeAttachment = $derived(
+		swipe != null
+			? (swipeHostOf(swipe)?.attach(
+					{ role: role ?? undefined, isDisabled, isDelegate, isLinkRoot },
+					setSwipeBridge
+				) ?? null)
+			: null
+	);
+
+	// The deprecated path, as released, for the deprecated `swipeActions` and
+	// `swipeBehavior`. `swipe` wins over them.
+	const deprecatedSwipe = $derived(swipe == null ? swipeActions : undefined);
+	const deprecatedLeading = $derived(deprecatedSwipe?.leading ?? []);
+	const deprecatedTrailing = $derived(deprecatedSwipe?.trailing ?? []);
+	const hasDeprecatedSwipe = $derived(
+		servesSwipeActions({
+			swipe: undefined,
+			swipeActions: deprecatedSwipe,
+			isDisabled,
+			isDelegate,
+			isLinkRoot,
+			role
+		})
+	);
 	useDevWarning(
 		'Item',
-		'`swipeBehavior="commit"` fires only the outermost entry of a side; the ' +
-			'other entries have no touch path. Give a committing side one entry, ' +
-			'or use `swipeBehavior="reveal"`.',
+		'`swipeBehavior="commit"` fires no entry on a side with two or more ' +
+			'entries. Give a committing side one entry, or use ' +
+			'`swipeBehavior="reveal"`.',
 		() =>
-			hasSwipe &&
+			hasDeprecatedSwipe &&
 			swipeBehavior === 'commit' &&
-			(leadingSwipe.length > 1 || trailingSwipe.length > 1)
+			(deprecatedLeading.length > 1 || deprecatedTrailing.length > 1)
+	);
+	useDevWarning(
+		'Item',
+		'`swipe` is set, so the deprecated `swipeActions` and `swipeBehavior` are ignored.',
+		() => swipe != null && (swipeActions != null || swipeBehavior != null)
 	);
 
 	// `aria-selected` is only valid on the roles WAI-ARIA 1.2 permits it on, so a
@@ -380,13 +429,56 @@
 	// consumer-provided `aria-current`. The selected *styling* is unconditional
 	// either way.
 	const allowsAriaSelected = $derived(role != null && ARIA_SELECTED_ROLES.has(role));
+	const ariaCurrent = $derived(
+		rest['aria-current'] ?? (isSelected && !allowsAriaSelected ? true : undefined)
+	);
+	// A screen reader announces the marker on the element that takes focus. On
+	// an interactive row that is the row's own button or link, or the control
+	// it delegates to. A row whose root takes focus (a parent role, a link
+	// root) keeps the marker on the root.
+	const currentOnFocusTarget = $derived(
+		!hasParentRole && !isLinkRoot && (isDelegate || href != null || onclick != null)
+	);
+	const controlCurrent = $derived(
+		ariaCurrent === false || ariaCurrent === 'false' ? undefined : ariaCurrent
+	);
+	// Syncs `aria-current` on the caller's delegated control, a DOM node the row
+	// does not render and cannot see mount or change. Marks it while it has no
+	// marker; cleanup removes only the value the row wrote.
+	$effect(() => {
+		const control = interactiveRef?.();
+		if (
+			!isDelegate ||
+			!currentOnFocusTarget ||
+			control == null ||
+			controlCurrent === undefined ||
+			control.hasAttribute('aria-current')
+		) {
+			return;
+		}
+		const written = String(controlCurrent);
+		control.setAttribute('aria-current', written);
+		return () => {
+			if (control.getAttribute('aria-current') === written) {
+				control.removeAttribute('aria-current');
+			}
+		};
+	});
 
 	const targetAndRel = $derived(computeTargetAndRel(targetFromProps, relFromProps));
 
 	const isStringLabel = $derived(typeof label === 'string');
 	const isStringDescription = $derived(typeof description === 'string');
 
-	const theme = $derived(themeProps('item', { density, align }));
+	const theme = $derived(
+		themeProps('item', {
+			density,
+			align,
+			highlighted: isHighlighted ? 'highlighted' : null,
+			selected: isSelected ? 'selected' : null,
+			disabled: isDisabled ? 'disabled' : null
+		})
+	);
 	const rootAttrs = $derived(
 		itemRootAttrs(
 			density,
@@ -396,10 +488,12 @@
 				isHighlighted,
 				isSelected,
 				isDisabled,
+				isDelegate,
 				hasStateFill,
 				hasParentRole,
 				isLinkRoot,
-				hasSwipe
+				swipeRootStyle: swipeAttachment?.rootStyle,
+				hasDeprecatedSwipe
 			},
 			xstyle
 		)
@@ -431,15 +525,21 @@
 	/** Item resets the request for what it renders; see the scope component. */
 	const noMarkerColumns = () => false;
 
-	// The polymorphic link props for the invisible-anchor branch; custom
-	// components also get a `to={href}` alias.
+	// A disabled row's anchor has no destination, so no activation path can
+	// navigate, while keeping the link role and skipping the router link
+	// component.
+	const resolvedLinkComponent = $derived(isDisabled ? 'a' : linkResolved.component);
 	const anchorProps = $derived({
-		href,
-		...(linkResolved.isNative ? {} : { to: href }),
-		target: targetAndRel.target,
-		rel: targetAndRel.rel,
-		'aria-disabled': isDisabled || undefined,
-		tabindex: isDisabled ? -1 : undefined,
+		...(isDisabled
+			? { role: 'link', 'aria-disabled': true, tabindex: 0 }
+			: {
+					href,
+					...(linkResolved.isNative ? {} : { to: href }),
+					target: targetAndRel.target,
+					rel: targetAndRel.rel
+				}),
+		'aria-current': ariaCurrent,
+		...focusOwnerProps,
 		class: anchorAttrs.class,
 		style: anchorAttrs.style,
 		[createAttachmentKey()]: (node: HTMLElement) => {
@@ -478,45 +578,19 @@
 	function handlePointerDown(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLElement }
 	): void {
-		// A swipeable row's pointerdown belongs to the gesture: upstream replaces
-		// the caller's handler with the bridge's while a swipe is served, then
-		// chains the row's press rule onto it when the row has its own action.
-		if (hasSwipe) {
-			swipeBridgeRef.current?.handlers.onpointerdown(event);
-			if (hasOwnAction && !isDisabled) {
-				cancelNestedTouchPress(
-					event,
-					event.currentTarget,
-					href != null ? actionLink : actionButton
-				);
-			}
-			return;
-		}
 		onpointerdown?.(event);
-		if (!hasOwnAction) {
+		if (!hasOwnAction || isDisabled) {
 			return;
 		}
 		cancelNestedTouchPress(event, event.currentTarget, href != null ? actionLink : actionButton);
 	}
 
-	// The gesture's handlers, forwarded from the root into the bridge the swipe
-	// layer fills: the root keeps the event model it had before the split, while
-	// the gesture itself lives in the lazily loaded layer. Until the layer has
-	// mounted the bridge is empty and each forwarder does nothing.
-	const swipeForwarders = $derived(
-		hasSwipe
-			? {
-					onpointermove: (event: PointerEvent) =>
-						swipeBridgeRef.current?.handlers.onpointermove(event),
-					onpointerup: (event: PointerEvent) => swipeBridgeRef.current?.handlers.onpointerup(event),
-					onpointercancel: (event: PointerEvent) =>
-						swipeBridgeRef.current?.handlers.onpointercancel(event),
-					onclickcapture: (event: MouseEvent) =>
-						swipeBridgeRef.current?.handlers.onclickcapture(event),
-					onkeydown: (event: KeyboardEvent) => swipeBridgeRef.current?.handlers.onkeydown(event)
-				}
-			: {}
-	);
+	function handleKeyDown(
+		event: KeyboardEvent & { currentTarget: EventTarget & HTMLElement }
+	): void {
+		onkeydown?.(event);
+		swipeBridge?.onKeyDown(event);
+	}
 
 	const primaryOnClick = $derived(
 		isDelegate
@@ -526,19 +600,6 @@
 				: isInteractive
 					? handleContainerClick
 					: undefined
-	);
-
-	// The click the browser synthesizes after a drag must not fire the row's own
-	// primary.
-	const rootOnclick = $derived(
-		hasSwipe && primaryOnClick != null
-			? (event: MouseEvent) => {
-					if (swipeBridgeRef.current?.shouldSuppressClick() === true) {
-						return;
-					}
-					primaryOnClick(event);
-				}
-			: primaryOnClick
 	);
 
 	// `as` may be a caller's link component: its root must still be reachable
@@ -554,20 +615,22 @@
 		};
 	}
 
+	const hasSwipe = $derived(swipeAttachment != null || hasDeprecatedSwipe);
+
 	const rootProps = $derived({
 		...rest,
-		...swipeForwarders,
 		...(linkRootProps ?? {}),
 		'aria-selected': (allowsAriaSelected && isSelected) || undefined,
-		'aria-current': rest['aria-current'] ?? (isSelected && !allowsAriaSelected ? true : undefined),
+		'aria-current': currentOnFocusTarget ? undefined : ariaCurrent,
 		'aria-disabled': isDisabled || undefined,
 		...(isInteractive ? pressable : undefined),
 		...theme,
 		class: cx(theme.class, rootAttrs.class, className),
 		style: mergeStyle(rootAttrs.style, styleProp as string | undefined),
 		role,
-		onclick: rootOnclick,
-		onpointerdown: handlePointerDown
+		onclick: primaryOnClick,
+		onpointerdown: handlePointerDown,
+		onkeydown: hasSwipe ? handleKeyDown : onkeydown
 	});
 </script>
 
@@ -597,15 +660,29 @@
 			{@render labelAndDescription()}
 		</span>
 	{:else if href != null && !isLinkRoot}
-		<LinkElement component={linkResolved.component} props={anchorProps}>
+		<LinkElement component={resolvedLinkComponent} props={anchorProps}>
 			{@render labelAndDescription()}
 		</LinkElement>
 	{:else if onclick != null}
 		<button
 			type="button"
 			bind:this={actionButton}
-			{onclick}
-			disabled={isDisabled}
+			aria-current={ariaCurrent}
+			aria-disabled={isDisabled || undefined}
+			onclick={isDisabled
+				? (event) => {
+						event.preventDefault();
+						event.stopPropagation();
+					}
+				: onclick}
+			onkeydown={isDisabled
+				? (event) => {
+						if (event.key === 'Enter' || event.key === ' ') {
+							event.preventDefault();
+						}
+					}
+				: undefined}
+			{...focusOwnerProps}
 			class={buttonAttrs.class}
 			style={buttonAttrs.style}
 		>
@@ -631,28 +708,33 @@
 	<ItemMarkerColumnsScope columns={noMarkerColumns}>
 		{#if marker}{@render marker()}{/if}
 		{#if marker != null && wantsMarkerColumns}
-			<span class={markerContentAttrs.class} style={markerContentAttrs.style}>
+			<span
+				{...focusOwnerGroupProps}
+				class={markerContentAttrs.class}
+				style={markerContentAttrs.style}
+			>
 				{@render content()}
 			</span>
 		{:else}
 			{@render content()}
 		{/if}
 	</ItemMarkerColumnsScope>
-	{#if hasSwipe}
+	{#if swipeAttachment != null}
+		{@const SwipeLayer = swipeAttachment.Layer}
+		<SwipeLayer {...swipeAttachment.layerProps} />
+	{/if}
+	{#if hasDeprecatedSwipe}
 		<!--
-			The panels: out-of-flow children of this root, so the DOM is the one
-			the row had before the split. `{#await}` with no pending branch is
-			upstream's `Suspense fallback={null}`, and the import is the `lazy()`
-			seam: at rest a panel shows nothing either, so nothing appears or moves
-			when the layer mounts.
+			The released loader: the deprecated `swipeActions` load the gesture and
+			the panels the first time a row has them. `{#await}` with no pending
+			branch is upstream's `Suspense fallback={null}`.
 		-->
-		{#await import('./item-swipe-layer.svelte') then { default: ItemSwipeLayer }}
-			<ItemSwipeLayer
-				rootRef={() => rootEl}
+		{#await import('../swipe/swipe-actions-layer.svelte') then { default: DeprecatedSwipeLayer }}
+			<DeprecatedSwipeLayer
 				onBridge={setSwipeBridge}
-				leading={leadingSwipe}
-				trailing={trailingSwipe}
-				behavior={swipeBehavior}
+				leading={deprecatedLeading}
+				trailing={deprecatedTrailing}
+				behavior={swipeBehavior ?? 'reveal'}
 			/>
 		{/await}
 	{/if}

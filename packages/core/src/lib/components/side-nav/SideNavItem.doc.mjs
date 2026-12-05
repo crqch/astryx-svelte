@@ -50,13 +50,13 @@ export default {
 			name: 'icon',
 			type: 'IconName | Snippet',
 			description:
-				'Icon displayed in the outline (unselected) variant. See `astryx docs icons` for valid semantic names.'
+				"Icon displayed in the outline (unselected) variant; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'selectedIcon',
 			type: 'IconName | Snippet',
 			description:
-				'Icon displayed when the item is selected (filled variant). See `astryx docs icons` for valid semantic names.'
+				"Icon displayed when the item is selected (filled variant); pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'isSelected',

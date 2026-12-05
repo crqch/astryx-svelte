@@ -52,7 +52,7 @@ export default {
 			name: 'config.comparators',
 			type: 'Partial<Record<TSortKey, TableSortComparator<T>>>',
 			description:
-				'Ascending comparators per sort key; the hook flips the result for descending. Keys without one compare numbers numerically, compare other values as strings with a numeric collator in the active InternationalizationProvider locale, and put null, undefined and NaN last in ascending order and first in descending.'
+				'Ascending comparators per sort key (arrays such as tags need one: they have no sort text); the hook flips the result for descending. Keys without one compare numbers numerically, compare other values as strings with a numeric collator in the active InternationalizationProvider locale, and put null, undefined, NaN and an Invalid Date last in ascending order and first in descending. Arrays and plain objects have no sort text: they compare as equal to each other and sort before text in ascending order, so give a key such as tags a comparator. A Date sorts by its time.'
 		},
 		{
 			name: 'config.allowUnsortedState',
@@ -84,7 +84,8 @@ export default {
 		{
 			name: 'sortConfig',
 			type: 'UseTableSortableConfig<TSortKey>',
-			description: 'Pass to useTableSortable(sortConfig) and give the resulting plugin to Table.'
+			description:
+				'Pass to useTableSortable<Row, TSortKey>(sortConfig), with the same type arguments as this hook (TypeScript cannot infer the row type there), and give the resulting plugin to Table.'
 		},
 		{
 			name: 'applySort',
@@ -104,7 +105,7 @@ export default {
 			{
 				guidance: true,
 				description:
-					'Add a comparator for values whose order is not their string or number value, such as a status rank.'
+					'Add a comparator for values whose order is not their string or number value, such as a status rank, and for arrays such as tags, which otherwise have no sort text.'
 			},
 			{
 				guidance: false,

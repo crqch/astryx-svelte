@@ -82,6 +82,7 @@
 	import type { SpacingStep } from '../../internal/types.js';
 	import type { SpacingToken } from '../../internal/container.stylex.js';
 	import LayerContentBoundary from '../layer/layer-content-boundary.svelte';
+	import LayoutContainerScope from '../layout/layout-container-scope.svelte';
 	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
 	import { useMediaQuery } from '../../hooks/use-media-query.svelte.js';
 	import { useScrollableArea } from '../../hooks/use-scrollable-area.svelte.js';
@@ -438,6 +439,7 @@
 	);
 	const theme = themeProps('bottom-sheet');
 	const handleBarAttrs = bottomSheetHandleBarAttrs();
+	const handleTheme = themeProps('bottom-sheet-handle');
 	const bodyAttrs = $derived(bottomSheetBodyAttrs(height === 'tall'));
 	const effectivePadding = $derived(padding ?? 4);
 	const usesThemePadding = $derived(padding == null);
@@ -504,7 +506,8 @@
 		because the stylex half happens to be empty.
 	-->
 	<div
-		class={handleBarAttrs.class}
+		{...handleTheme}
+		class={cx(handleTheme.class, handleBarAttrs.class)}
 		{...gestures.handleProps}
 		style={mergeStyle(handleBarAttrs.style, gestures.handleProps.style)}
 		aria-hidden="true"
@@ -512,7 +515,9 @@
 	<div {...bodyProps}>
 		<div {...contentProps}>
 			<LayerContentBoundary>
-				{@render children()}
+				<LayoutContainerScope container="bottom-sheet">
+					{@render children()}
+				</LayoutContainerScope>
 			</LayerContentBoundary>
 		</div>
 	</div>

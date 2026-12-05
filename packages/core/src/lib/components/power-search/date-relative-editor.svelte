@@ -11,14 +11,10 @@
 <script lang="ts">
 	import Selector from '../selector/selector.svelte';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
+	import { buildSheetRelativeDateOptions } from './power-search-sheet-text.js';
 
 	/**
 	 * Ported from `DateRelativeEditor` in Astryx's `PowerSearchValueEditor.tsx`.
-	 *
-	 * The option table is generated, not authored, and its labels are **not
-	 * translated** — upstream builds `` `${amount} ${unit} ago` `` in English
-	 * while every other string in the file goes through `t()`. Transcribed as-is;
-	 * translating them here would invent 24 catalog keys upstream does not have.
 	 *
 	 * One of the three editors that pass `shouldSave = true`, so choosing an
 	 * option applies the filter without a further click on Apply.
@@ -32,33 +28,7 @@
 		filterValue?.type === 'date_relative' ? filterValue.value : undefined
 	);
 
-	const options = $derived.by(() => {
-		const result: { value: string; label: string }[] = [];
-		const units = [
-			{ unit: 'day', plural: 'days' },
-			{ unit: 'week', plural: 'weeks' },
-			{ unit: 'month', plural: 'months' }
-		];
-		for (const { unit, plural } of units) {
-			const amounts =
-				unit === 'day' ? [1, 3, 7, 14, 30] : unit === 'week' ? [1, 2, 4] : [1, 3, 6, 12];
-			for (const amount of amounts) {
-				if (operatorValue.isPastAllowed !== false) {
-					result.push({
-						value: `${amount}${unit[0]}_ago`,
-						label: `${amount} ${amount === 1 ? unit : plural} ago`
-					});
-				}
-				if (operatorValue.isFutureAllowed !== false) {
-					result.push({
-						value: `${amount}${unit[0]}_from_now`,
-						label: `${amount} ${amount === 1 ? unit : plural} from now`
-					});
-				}
-			}
-		}
-		return result;
-	});
+	const options = $derived(buildSheetRelativeDateOptions(operatorValue, t));
 </script>
 
 <Selector

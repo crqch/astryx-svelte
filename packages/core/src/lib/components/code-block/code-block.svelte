@@ -188,8 +188,11 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
-	import { useClipboard } from '../../hooks/use-clipboard.svelte.js';
+	import { useClipboardCopy } from '../../hooks/use-clipboard.svelte.js';
+	import { scrollEdgeFadeStyles } from '../../hooks/scroll-edge-fade.svelte.js';
+	import { useScrollableArea } from '../../hooks/use-scrollable-area.svelte.js';
 	import Icon from '../icon/icon.svelte';
 	import IconButton from '../icon-button/icon-button.svelte';
 	import SyntaxTheme from '../../theme/syntax/syntax-theme.svelte';
@@ -204,7 +207,7 @@
 	import { applyHighlightRangesChunked } from './highlight-ranges.js';
 	import {
 		codeBlockCodeAttrs,
-		codeBlockCodeWrapperAttrs,
+		codeBlockCodeWrapperXstyle,
 		codeBlockCollapseChevronAttrs,
 		codeBlockCollapseChevronExpandedStyle,
 		codeBlockCollapseChevronIconStyle,
@@ -220,7 +223,7 @@
 		codeBlockLineChunkAttrs,
 		codeBlockLineContentAttrs,
 		codeBlockRootAttrs,
-		codeBlockViewportAttrs
+		codeBlockViewportFocusXstyle
 	} from './code-block.stylex.js';
 	import { rtlMirrorAttrs } from '../../utils/rtl.stylex.js';
 
@@ -258,12 +261,20 @@
 		...rest
 	}: CodeBlockProps = $props();
 
+	if (process.env.NODE_ENV !== 'production' && typeof code !== 'string') {
+		throw devPropError(
+			'CodeBlock',
+			'code',
+			'must be a string, for example <CodeBlock code="const a = 1;" language="ts" />. CodeBlock does not read children.'
+		);
+	}
+
 	const t = useTranslator();
 
 	// The copied flag, its 2s reset timer and the polite announcement all live in
 	// the shared hook now (#4867) — CodeBlock and TimestampHoverCard were running
 	// two copies of the same state machine.
-	const clipboard = useClipboard(() => ({ announce: t('@astryx.codeBlock.copied') }));
+	const clipboard = useClipboardCopy(() => ({ announce: t('@astryx.codeBlock.copied') }));
 
 	let isCollapsed = $state(false);
 
@@ -361,6 +372,15 @@
 	const languageLabel = $derived(hasLanguageLabel && language !== 'plaintext' ? language : null);
 	const showHeader = $derived(title != null || languageLabel != null);
 	const canCollapse = $derived(isCollapsible && lines.length >= collapsibleThreshold);
+	const scrollable = useScrollableArea(() => ({
+		axis: 'both',
+		stickyContainment: 'always',
+		keyboardAccess: {
+			owner: 'viewport',
+			role: 'group',
+			label: languageLabel ?? t('@astryx.codeBlock.code')
+		}
+	}));
 	const chunks = $derived(buildChunks(lines));
 	const isChunked = $derived(lines.length >= LINE_CHUNK_THRESHOLD);
 
@@ -444,9 +464,8 @@
 	const chevronMirrorAttrs = rtlMirrorAttrs();
 	const collapseGridAttrs = $derived(codeBlockCollapseGridAttrs(isCollapsed));
 	const collapseInnerAttrs = codeBlockCollapseInnerAttrs();
-	const viewportAttrs = codeBlockViewportAttrs();
 	const cornerClusterAttrs = $derived(codeBlockCornerClusterAttrs(size));
-	const codeWrapperAttrs = $derived(codeBlockCodeWrapperAttrs(showHeader && !hasLineNumbers));
+	const codeWrapperXstyle = $derived(codeBlockCodeWrapperXstyle(showHeader && !hasLineNumbers));
 	const codeAttrs = $derived(codeBlockCodeAttrs(size, isWrapped, hasLineNumbers, maxLineDigits));
 	const lineChunkAttrs = codeBlockLineChunkAttrs();
 	const lineContentAttrs = codeBlockLineContentAttrs();
@@ -498,7 +517,7 @@
 		class={codeBlockLineAttrs(hasLineNumbers, highlightSet?.has(i + 1) ?? false).class}
 		style={codeBlockLineAttrs(hasLineNumbers, highlightSet?.has(i + 1) ?? false).style}
 	>
-		<span class={lineContentAttrs.class} style={lineContentAttrs.style}
+		<span dir="auto" class={lineContentAttrs.class} style={lineContentAttrs.style}
 			>{#each buildSpanLine(line, tokenLines[i] ?? []) as part, p (p)}{#if part.type === null}{part.text}{:else}<span
 						class="astryx-token-{part.type} xds-token-{part.type}">{part.text}</span
 					>{/if}{/each}</span
@@ -507,18 +526,13 @@
 {/snippet}
 
 <!--
-	Range mode keeps the line's text as a bare text node so
-	`applyHighlightRangesChunked` can map token offsets onto it — no wrapper. The
-	number `::before` is a pseudo-element, so it never becomes a child node here.
+	Range mode keeps each line's text as the only child of one content span,
+	so `applyHighlightRangesChunked` can map token offsets onto that text node.
+	The span carries `dir="auto"`, and the number `::before` is a pseudo-element
+	so it never becomes a child node here.
 
-	`applyLineRanges` bails unless `lineDiv.firstChild` is a Text node, so **the
-	expression below must stay the div's only child, never gaining a wrapper or
-	an element sibling**, and **this snippet must stay declared at the top level**.
-	Being top-level is what keeps it out of the `<pre>`'s preserve-whitespace mode,
-	so Svelte's ordinary trimming collapses the indentation to a single text
-	placeholder (verified: the div compiles to `<div> </div>`). Moving it inside
-	the `<pre>` literal would render the indentation and break range-mode colour
-	silently.
+	`applyLineRanges` reads `first.firstChild` from `lineDiv`, so **the text
+	must stay the content span's only child with no surrounding whitespace**.
 -->
 {#snippet rangeLine(line: string, i: number)}
 	<div
@@ -526,7 +540,9 @@
 		class={codeBlockLineAttrs(hasLineNumbers, highlightSet?.has(i + 1) ?? false).class}
 		style={codeBlockLineAttrs(hasLineNumbers, highlightSet?.has(i + 1) ?? false).style}
 	>
-		{line || '\u200b'}
+		<span dir="auto" class={lineContentAttrs.class} style={lineContentAttrs.style}
+			>{line || '\u200b'}</span
+		>
 	</div>
 {/snippet}
 
@@ -553,21 +569,20 @@
 {/snippet}
 
 {#snippet codeBody()}
+	{@const viewportProps = scrollable.getViewportProps({
+		dir: 'ltr',
+		style: scrollStyle,
+		xstyle: [codeBlockViewportFocusXstyle, scrollEdgeFadeStyles(scrollable.state.inline)]
+	})}
+	{@const contentProps = scrollable.getContentProps({
+		xstyle: codeWrapperXstyle
+	})}
 	<!--
-		The scroll container is keyboard-focusable so keyboard users can scroll long
-		or wide code that overflows the viewport. Uses role="group" (not "region")
-		so multiple code blocks on a page don't create duplicate same-named
-		landmarks (axe: landmark-unique).
+		The scroll container uses role="group" (not "region") so multiple code
+		blocks on a page don't create duplicate same-named landmarks.
 	-->
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div
-		tabindex={0}
-		role="group"
-		aria-label={languageLabel ?? t('@astryx.codeBlock.code')}
-		class={viewportAttrs.class}
-		style={mergeStyle(viewportAttrs.style, scrollStyle)}
-	>
-		<div class={codeWrapperAttrs.class} style={codeWrapperAttrs.style}>
+	<div {...viewportProps}>
+		<div {...contentProps}>
 			<code bind:this={codeEl} class={codeAttrs.class} style={codeAttrs.style}
 				>{#if useSpans}{@render chunkList(spanLine)}{:else}{@render chunkList(rangeLine)}{/if}</code
 			>

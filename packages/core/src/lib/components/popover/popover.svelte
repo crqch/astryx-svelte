@@ -582,7 +582,11 @@
 		if (button) {
 			button.setAttribute('aria-haspopup', hasPopup);
 			button.setAttribute('aria-expanded', String(expanded));
-			button.setAttribute('aria-controls', controls);
+			if (expanded) {
+				button.setAttribute('aria-controls', controls);
+			} else {
+				button.removeAttribute('aria-controls');
+			}
 		}
 	});
 

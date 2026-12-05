@@ -34,7 +34,8 @@ const styles = stylex.create({
 	// Only the size moves in the compact variant — the title's weight and colour
 	// are the same, so a level change stays a semantic change and not a visual one.
 	titleCompact: {
-		fontSize: typeScaleVars['--text-label-size']
+		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading']
 	},
 	description: {
 		margin: 0,
@@ -45,7 +46,8 @@ const styles = stylex.create({
 		color: colorVars['--color-text-secondary']
 	},
 	descriptionCompact: {
-		fontSize: typeScaleVars['--text-supporting-size']
+		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading']
 	},
 	textGroup: {
 		display: 'flex',

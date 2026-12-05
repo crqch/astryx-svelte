@@ -116,6 +116,13 @@ function registerSpinnerVars(): void {
 registerSpinnerVars();
 
 const styles = stylex.create({
+	// A theme's spinner picture takes the whole box, in the ring's grid cell.
+	themeSpinner: {
+		display: 'block',
+		gridArea: '1 / 1',
+		width: '100%',
+		height: '100%'
+	},
 	wrapper: {
 		display: 'inline-flex',
 		flexDirection: 'column',
@@ -344,6 +351,9 @@ export function spinnerRingAttrs(): SvelteStyleAttrs {
 
 /** The rotor's frame, composed with `spinnerRotorStyles.turn` at its call site. */
 export const spinnerRotorFrameStyle: StyleArg = styles.rotor;
+
+/** The theme indicator slot style, filling the spinner's box. */
+export const spinnerThemeIndicatorStyle: StyleArg = styles.themeSpinner;
 
 export function spinnerTrackAttrs(shade: SpinnerShade): SvelteStyleAttrs {
 	return sx(styles.circle, styles.track, trackOpacityStyles[shade]);

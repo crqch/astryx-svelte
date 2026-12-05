@@ -282,6 +282,8 @@ export { default as StatusDot } from './components/status-dot/status-dot.svelte'
 export { default as Stepper } from './components/stepper/stepper.svelte';
 export { default as Step } from './components/stepper/step.svelte';
 export { useStepperContext } from './components/stepper/stepper-context.svelte.js';
+export { createSwipe } from './components/swipe/index.js';
+export type { CreateSwipeOptions, Swipe, SwipeAction } from './components/swipe/index.js';
 export { default as Switch } from './components/switch/switch.svelte';
 export { default as Tab } from './components/tab-list/tab.svelte';
 export { default as TabList } from './components/tab-list/tab-list.svelte';

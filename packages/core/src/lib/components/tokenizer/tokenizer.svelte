@@ -300,7 +300,10 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { useAnnounce } from '../../hooks/use-announce.js';
 	import { useAdaptivePresentation } from '../../hooks/use-adaptive-presentation.svelte.js';
-	import { warnOnce } from '../../utils/dev-warning.js';
+	import { useInputStatusIcon } from '../../hooks/use-input-status-icon.svelte.js';
+	import { isStatusButtonPress } from '../../hooks/status-button-press.js';
+	import InputStatusIcon from '../../hooks/input-status-icon.svelte';
+	import { devPropError, warnOnce } from '../../utils/dev-warning.js';
 	import { hasInteractiveAncestor } from '../../hooks/use-clickable-container.svelte.js';
 	import { useEndLaneReserve } from './use-end-lane-reserve.svelte.js';
 	import type { SheetDraftChange } from '../../internal/sheet-draft.js';
@@ -317,6 +320,7 @@
 		tokenizerSheetTriggerAttrs,
 		tokenizerSheetTriggerPlaceholderAttrs,
 		tokenizerStartIconAttrs,
+		tokenizerStatusIconSlotAttrs,
 		tokenizerTokenAttrs,
 		tokenizerTokenStyle,
 		tokenizerWrapperAttrs
@@ -390,6 +394,14 @@
 		...rest
 	}: TokenizerProps<T> = $props();
 
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(value)) {
+		throw devPropError(
+			'Tokenizer',
+			'value',
+			'must be an array of the selected items, for example value={selected} with onChange={setSelected} and useState([]).'
+		);
+	}
+
 	const t = useTranslator();
 	const resolveSize = useSize();
 	const size = $derived(resolveSize(sizeProp, 'md'));
@@ -401,8 +413,10 @@
 	const inputId = `${uid}-input`;
 	const descriptionId = `${uid}-description`;
 	const statusMessageId = `${uid}-status`;
+	const fieldLabelId = `${uid}-field-label`;
 	const layerId = `${uid}-layer`;
 	const tooltipId = `${uid}-tooltip`;
+	const statusTooltipId = `${uid}-status-tip`;
 
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let wrapperEl = $state<HTMLDivElement | null>(null);
@@ -410,6 +424,7 @@
 	let sheetFieldEl = $state<HTMLDivElement | null>(null);
 	let sheetTriggerEl = $state<HTMLButtonElement | null>(null);
 	let sheetLaneEl = $state<HTMLDivElement | null>(null);
+	let sheetStatusIconEl = $state<HTMLSpanElement | null>(null);
 	let baseTypeahead = $state<BaseTypeaheadHandle | null>(null);
 
 	// `adaptive` resolves through the policy the selection controls share. An
@@ -557,8 +572,8 @@
 				onFocusProp?.(e as FocusEvent & { currentTarget: EventTarget & HTMLDivElement });
 			}
 			// Redirect to the input so the user doesn't have to tab through
-			// every token remove button.
-			if (e.target !== inputEl) {
+			// every token remove button. The status info-tip keeps focus too.
+			if (e.target !== inputEl && !isStatusButtonPress(e.target, statusIcon.describedBy)) {
 				inputEl?.focus();
 			}
 		}
@@ -715,8 +730,11 @@
 		}
 	}
 
-	/** Click the wrapper to focus the input. */
-	function handleWrapperClick(): void {
+	/** Click the wrapper to focus the input. A click on the status info-tip leaves focus on it. */
+	function handleWrapperClick(event: MouseEvent): void {
+		if (isStatusButtonPress(event.target, statusIcon.describedBy)) {
+			return;
+		}
 		if (!isDisabled) {
 			if (isLayerMode) {
 				// The input always lives in the popover. Show it and focus.
@@ -729,6 +747,20 @@
 				inputEl?.focus();
 			}
 		}
+	}
+
+	/**
+	 * The collapsed placeholder is the field's tab stop. Its own focus opens
+	 * the field and moves focus to the input, as a click does. A focused token
+	 * inside it keeps focus.
+	 */
+	function handlePlaceholderFocus(event: FocusEvent & { currentTarget: HTMLDivElement }): void {
+		if (event.target !== event.currentTarget || isDisabled) {
+			return;
+		}
+		layer.show();
+		isFocusedWithin = true;
+		inputEl?.focus();
 	}
 
 	// ---- sheet presentation ----
@@ -793,9 +825,11 @@
 		if (trigger == null || !(target instanceof Element)) {
 			return;
 		}
+		const isInLane = sheetLaneEl?.contains(target) === true;
+		const isOnStatusIcon = sheetStatusIconEl?.contains(target) === true;
 		if (
 			trigger.contains(target) ||
-			sheetLaneEl?.contains(target) ||
+			(isInLane && !isOnStatusIcon) ||
 			hasInteractiveAncestor(target, event.currentTarget)
 		) {
 			return;
@@ -859,10 +893,17 @@
 	// Focus that returns from the field's own sheet clears the presentation
 	// latch above, so the sheet unmounts only after its exit has completed.
 
+	const statusIcon = useInputStatusIcon(() => ({
+		id: statusTooltipId,
+		status,
+		statusVariant
+	}));
+
 	const ariaDescribedBy = $derived(
 		[
 			description ? descriptionId : null,
-			status?.message ? statusMessageId : null,
+			statusVariant !== 'tooltip' && status?.message ? statusMessageId : null,
+			statusIcon.describedBy,
 			showsDisabledMessage ? disabledMessageTooltip.describedBy : null
 		]
 			.filter(Boolean)
@@ -941,7 +982,7 @@
 	});
 
 	const hasClearButton = $derived(hasClear && value.length > 0 && !isDisabled);
-	const hasStaticEndLane = $derived(Boolean(endContent || hasClearButton));
+	const hasStaticEndLane = $derived(Boolean(endContent || hasClearButton) || statusIcon.hasIcon);
 	// Wherever a search can run beside tokens: enabled and below maxEntries.
 	const hasBusySlot = $derived(value.length > 0 && !isDisabled && !isAtMax);
 	const showsEndLane = $derived(isLaneBusy || hasBusySlot || hasStaticEndLane);
@@ -983,6 +1024,7 @@
 	);
 	const startIconAttrs = $derived(tokenizerStartIconAttrs(value.length > 0));
 	const endSectionAttrs = $derived(tokenizerEndSectionAttrs(size));
+	const statusIconSlotAttrs = tokenizerStatusIconSlotAttrs();
 	const overflowTextAttrs = tokenizerOverflowTextAttrs();
 	const tokenAttrs = tokenizerTokenAttrs();
 	const sheetFieldAttrs = $derived(
@@ -1093,7 +1135,7 @@
 
 {#snippet overflowIndicator(items: OverflowItem<T>[])}
 	<span class={overflowTextAttrs.class} style={overflowTextAttrs.style}>
-		+{items.length} more
+		{t('@astryx.tokenizer.overflowCount', { count: items.length })}
 	</span>
 {/snippet}
 
@@ -1122,7 +1164,7 @@
 	<div
 		bind:this={wrapperEl}
 		{@attach attachInlineWrapper}
-		{@attach disabledMessageTooltip.attachTrigger}
+		{@attach (el) => (!isLayerMode ? disabledMessageTooltip.attachTrigger(el) : undefined)}
 		role="group"
 		aria-label={label}
 		onclick={handleWrapperClick}
@@ -1207,6 +1249,9 @@
 						}}
 					/>
 				{/if}
+				{#if statusIcon.hasIcon}
+					<InputStatusIcon {statusIcon} />
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -1263,14 +1308,23 @@
 				<Token label={item.label} {size} {isDisabled} xstyle={sheetTokenStyle} />
 			{/if}
 		{/each}
-		{#if endContent}
+		{#if endContent || statusIcon.hasIcon}
 			<div
 				bind:this={sheetLaneEl}
 				{@attach attachEndLane}
 				class={endSectionAttrs.class}
 				style={endSectionAttrs.style}
 			>
-				{@render endContent()}
+				{#if endContent}{@render endContent()}{/if}
+				<span
+					bind:this={sheetStatusIconEl}
+					class={statusIconSlotAttrs.class}
+					style={statusIconSlotAttrs.style}
+				>
+					{#if statusIcon.hasIcon}
+						<InputStatusIcon {statusIcon} />
+					{/if}
+				</span>
 			</div>
 		{/if}
 	</div>
@@ -1320,7 +1374,14 @@
 	{:else if isLayerMode}
 		<div
 			{@attach attachPlaceholder}
+			{@attach disabledMessageTooltip.attachTrigger}
 			onclick={handleWrapperClick}
+			onfocus={handlePlaceholderFocus}
+			role="group"
+			aria-labelledby={fieldLabelId}
+			aria-describedby={ariaDescribedBy}
+			aria-disabled={isDisabled || undefined}
+			tabindex={isFocusedWithin ? -1 : 0}
 			{...theme}
 			class={cx(theme.class, placeholderAttrs.class)}
 			style={placeholderAttrs.style}
@@ -1358,6 +1419,7 @@
 	{isLabelHidden}
 	{description}
 	inputID={inputId}
+	labelID={tokenOverflowBehavior === 'unfocusedLayer' ? fieldLabelId : undefined}
 	descriptionID={description ? descriptionId : undefined}
 	{isOptional}
 	{isRequired}

@@ -31,7 +31,7 @@ export default {
 		},
 		{
 			name: 'options.orientation',
-			type: "'horizontal' | 'vertical' | 'both'",
+			type: "'both' | 'horizontal' | 'vertical'",
 			description:
 				'Which arrow-key axis the composite navigates, controlling which arrow icons the hint shows (← → for horizontal, ↑ ↓ for vertical, all four for both).',
 			default: "'horizontal'"

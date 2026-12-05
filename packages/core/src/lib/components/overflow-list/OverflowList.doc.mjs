@@ -75,6 +75,11 @@ export default {
 				guidance: false,
 				description:
 					'Use OverflowList for a vertical stack; horizontal multi-row wrap is supported via maxRows, but items still flow left-to-right, not top-to-bottom.'
+			},
+			{
+				guidance: false,
+				description:
+					'Render a count-only indicator when people need the collapsed items: make the indicator a control, such as a dropdown menu, so keyboard and screen reader users can reach them.'
 			}
 		]
 	},
@@ -98,13 +103,13 @@ export default {
 		},
 		{
 			name: 'onOverflowChange',
-			type: '(overflowItems: OverflowItem[]) => void',
+			type: '(overflowItems: OverflowItem<T>[]) => void',
 			description:
 				'Called whenever the collapsed set changes: with the collapsed items once something collapses, and with an empty array once the row widens back out. Membership and order changes report even when the count stays the same; unrelated re-renders and callback identity changes do not. Silent while nothing overflows, including on mount. Use stable React keys for dynamic items.'
 		},
 		{
 			name: 'gap',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description:
 				'Gap between items as a spacing token step (0, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10).',
 			default: '2'

@@ -58,6 +58,7 @@
 		breadcrumbButtonAttrs,
 		breadcrumbChevronStyle,
 		breadcrumbMenuAttrs,
+		breadcrumbMenuOffset,
 		breadcrumbMenuPopoverXstyle
 	} from './breadcrumb-item.stylex.js';
 
@@ -202,7 +203,13 @@
 	<Icon icon="chevronDown" size="xsm" color="inherit" xstyle={breadcrumbChevronStyle} />
 </button>
 
-<PopoverLayer {popover} placement="below" alignment="start" xstyle={layerXstyle}>
+<PopoverLayer
+	{popover}
+	placement="below"
+	alignment="start"
+	offset={breadcrumbMenuOffset}
+	xstyle={layerXstyle}
+>
 	<div
 		{@attach list.attachList}
 		id={menuId}

@@ -115,6 +115,7 @@ export interface DerivedVar {
 	 * `--_textarea-inline-padding` var and land nowhere else.
 	 */
 	replaces?: boolean;
+	corners?: boolean;
 }
 
 export interface ThemingDoc {

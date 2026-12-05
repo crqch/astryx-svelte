@@ -46,7 +46,7 @@ export default {
 			name: 'description',
 			type: 'string',
 			description:
-				"Secondary content below the label. String or ReactNode. Exposed as the checkbox's accessible description through aria-describedby, so assistive technology can tell it is the explanation for that choice."
+				'Secondary content below the label: a string shows on one line and the row cuts long text with an ellipsis, so for full text pass a node, for example description={<Text type="supporting">…</Text>}. String or ReactNode. The description is the checkbox\'s accessible description through aria-describedby, so assistive technology can tell it is the explanation for that choice.'
 		},
 		{
 			name: 'endContent',

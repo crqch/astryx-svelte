@@ -309,6 +309,11 @@
 		ownsFocus: false
 	}));
 
+	const collapsedAccessibleLabel = $derived(
+		typeof rest['aria-label'] === 'string' && rest['aria-label'].trim() !== ''
+			? rest['aria-label']
+			: label
+	);
 	const theme = $derived(
 		themeProps('side-nav-item', {
 			size,
@@ -438,7 +443,7 @@
 			onclick={menuHover.triggerProps.onclick}
 			onmouseenter={menuHover.triggerProps.onmouseenter}
 			onmouseleave={menuHover.triggerProps.onmouseleave}
-			aria-label={label}
+			aria-label={collapsedAccessibleLabel}
 			data-testid={testId}
 			{...pressable}
 			{...popover.triggerProps}
@@ -480,7 +485,7 @@
 				...rest,
 				'aria-current': isSelected ? 'page' : undefined,
 				'aria-disabled': isDisabled || undefined,
-				'aria-label': label,
+				'aria-label': collapsedAccessibleLabel,
 				'data-testid': testId,
 				...pressable,
 				...collapsedItemAttrs

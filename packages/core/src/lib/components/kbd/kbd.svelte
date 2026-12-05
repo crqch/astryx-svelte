@@ -16,6 +16,7 @@
 <script lang="ts">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { detectMac, getKeyDisplay, getKeyLabel, parseKeys } from './kbd-keys.js';
 	import { kbdKeyAttrs, kbdWrapperAttrs } from './kbd.stylex.js';
 
@@ -25,6 +26,14 @@
 	 * Platform-aware: `mod` shows ⌘ on macOS and Ctrl elsewhere.
 	 */
 	const { keys, xstyle, class: className, style: styleProp, ...rest }: KbdProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && typeof keys !== 'string') {
+		throw devPropError(
+			'Kbd',
+			'keys',
+			'must be a string of keys joined by "+", for example <Kbd keys="mod+k" />. Kbd does not read children.'
+		);
+	}
 
 	// Starts false so the server and the first client pass agree; the real
 	// platform lands in an effect, after hydration. Upstream reaches for
@@ -46,6 +55,7 @@
 	const wrapper = $derived(kbdWrapperAttrs(xstyle));
 	const key = kbdKeyAttrs();
 	const theme = themeProps('kbd');
+	const kbdKeyTheme = themeProps('kbd-key');
 </script>
 
 <span
@@ -59,7 +69,12 @@
 	<!-- Keyed by index, not by name: a repeated key ("a+a") is legal input, and
 	     keying by the name would make Svelte throw on the duplicate. -->
 	{#each parts as part, index (index)}
-		<kbd class={key.class} style={key.style} aria-hidden="true">
+		<kbd
+			{...kbdKeyTheme}
+			class={cx(kbdKeyTheme.class, key.class)}
+			style={key.style}
+			aria-hidden="true"
+		>
 			{getKeyDisplay(part, isMac)}
 		</kbd>
 	{/each}

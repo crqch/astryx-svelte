@@ -8,18 +8,21 @@ History lives in [`ledger/`](./ledger). Deviations from upstream live in [`debts
 
 ## Current goal
 
-**Full parity with Astryx `0.7.16`**, across every package except three. Set 2026-08-20 against
+**Full parity with Astryx `0.7.17`**, across every package except three. Set 2026-08-20 against
 `0.4.5`, replacing "track each upstream release and cut a matching version" — that goal was about
 staying level with upstream's _movement_; this one is about closing the distance that predates it.
 **Re-target it in the same batch the pin moves**: a goal naming a version this port no longer
 tracks is the same defect as a suite header stating a count against the wrong tag, and it went
 unnoticed for a whole release. Moved to `0.5.0` on 2026-08-25 (batch 032), to `0.5.2` on
-2026-08-31 (batch 040), to `0.7.13` on 2026-11-11, and to `0.7.16` on 2026-11-14 (batch 045).
-Each move widened the distance rather than closing it: `0.7.16` rewrites `Lightbox` around a
-caption band and a gesture-driven zoom stage, adds the forced-colors surface edges and the touch
-press paint shared by the selection controls, adds Table's windowing and infinite-scroll plugins,
-and carries the largest test delta this port has tracked. All seven theme build oracles are green
-against 0.7.16. The size of the remaining surface is in [`status.md`](./status.md), not here.
+2026-08-31 (batch 040), to `0.7.13` on 2026-11-11, to `0.7.16` on 2026-11-14 (batch 045), and to
+`0.7.17` on 2026-12-04 (batch 046). Each move widened the distance rather than closing it: `0.7.17`
+adds the composable `Swipe` subsystem (`./Swipe`, wired onto `Item` and `List`), `themePalette` seed
+generation (`./palette`), mobile soft-keyboard viewport riding across text fields and bars, page
+links (`getPageHref`) and focus preservation in `Pagination`, unread width-point layout in
+`AppShell`, finger-scale alerts and phone widths in `AlertDialog`, cut-label keyboard-focus
+tooltips across buttons/tabs/table headers, container-derived `--radius-chat` defaults, and body
+leading tokens across `Theme` and typography controls. All eight theme packages build green against
+`0.7.17`. The size of the remaining surface is in [`status.md`](./status.md), not here.
 
 Out of scope, by decision: **`lab`, `charts` and `vega`**. Four of `lab`'s components
 (`CodeEditor`, `RichTextEditor`, `ThreeD`, `Sankey`) wrap React-only libraries with no drop-in
@@ -112,9 +115,9 @@ them.
          inversion of upstream's `.`/`./built`: the symbol sets on `.` match name for name, so
          nothing is unreachable, but a consumer following upstream's docs to `/built` gets nothing.
          Record the inversion or add the subpath
-   - [ ] **Retire the `tailwind-theme.css` debt** — its `retires:` condition was met by `ea4c84f`;
-         `packages/core/package.json` ships the subpath and the file is in the tarball, while the
-         entry still says "nothing here corresponds"
+   - [x] **Retire the `tailwind-theme.css` debt** — its `retires:` condition was met by `ea4c84f`;
+         `packages/core/package.json` ships the subpath, the file is in the tarball, and the retired
+         debt entry was removed from `port/debts.md`.
    - [ ] A latent hole, not a defect today: the lint rule keeping tests out of `src/lib` matches
          `*.{test,spec}.{js,ts}` only, so a fixture `.svelte` misfiled under `src/lib` would be
          caught by neither it nor `package.json`'s `files` denylist. Every fixture is correctly
@@ -240,8 +243,13 @@ deviation, not a task.
 
 ### Tests
 
-### Both style oracles are green against the 0.7.16 pin
+### Both style oracles are green against the 0.7.17 pin
 
+- [x] **Finish the 0.7.17 class-oracle re-baseline.** `test:parity` reports **0 mismatches** over
+      the shared style keys and inline call sites across `Swipe`, `palette`, `keyboard`, and all
+      component clusters (`AppShell`, `AlertDialog`, `Banner`, `Button`, `Card`, `Chat`,
+      `CodeBlock`, `Dialog`, `DropdownMenu`, `OverflowList`, `Pagination`, `PowerSearch`, `Slider`,
+      `Stepper`, `Table`, `Toast`, `Tokenizer`, `Toolbar`, `TopNav`, etc.).
 - [x] **Finish the 0.7.16 class-oracle re-baseline.** `test:parity` reports **0 mismatches** over
       the shared style keys and inline call sites. The re-baseline closed the 1,036-report list by
       porting the subsystem the reports named, not by adding claims: PowerSearch/Tokenizer sheet

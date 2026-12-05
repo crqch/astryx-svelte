@@ -79,6 +79,7 @@
 	import Text from '../text/text.svelte';
 	import { cx, mergeStyle, sx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { useThemeIndicator } from '../indicator/use-theme-indicator.svelte.js';
 	import {
 		ARC_FRACTION,
 		BOX_SIZE,
@@ -87,6 +88,7 @@
 		spinnerAttrs,
 		spinnerRingAttrs,
 		spinnerRotorFrameStyle,
+		spinnerThemeIndicatorStyle,
 		spinnerTrackAttrs,
 		spinnerWrapperAttrs
 	} from './spinner.stylex.js';
@@ -134,9 +136,11 @@
 	const track = $derived(spinnerTrackAttrs(shade));
 	const arc = spinnerArcAttrs();
 	const theme = $derived(themeProps('spinner', { size, shade }));
+	const themeSpinner = useThemeIndicator('spinner');
 </script>
 
 {#snippet spinner()}
+	{@const ThemeSpinner = themeSpinner.current}
 	<span
 		role="status"
 		aria-label={namedByVisibleLabel ? undefined : resolvedAriaLabel}
@@ -157,34 +161,38 @@
 			`width:var(${BOX_SIZE}, ${frameSize}px);height:var(${BOX_SIZE}, ${frameSize}px)`
 		)}
 	>
-		<!--
-			The track is zero-sized by attribute. With no stylesheet, the rotor's
-			arc alone fills the box, instead of two discs side by side. `ring`
-			sizes both to the box.
-		-->
-		<svg width={0} height={0} aria-hidden="true" class={ring.class} style={ring.style}>
-			<circle
-				cx="50%"
-				cy="50%"
-				r={metrics.diameter / 2}
-				stroke-width={metrics.border}
-				class={track.class}
-				style={track.style}
-			></circle>
-		</svg>
-		<span {@attach syncRotationPhase} aria-hidden="true" class={rotor.class} style={rotor.style}>
-			<svg width={frameSize} height={frameSize} class={ring.class} style={ring.style}>
+		{#if ThemeSpinner}
+			<ThemeSpinner state="busy" xstyle={spinnerThemeIndicatorStyle} />
+		{:else}
+			<!--
+				The track is zero-sized by attribute. With no stylesheet, the rotor's
+				arc alone fills the box, instead of two discs side by side. `ring`
+				sizes both to the box.
+			-->
+			<svg width={0} height={0} aria-hidden="true" class={ring.class} style={ring.style}>
 				<circle
 					cx="50%"
 					cy="50%"
 					r={metrics.diameter / 2}
 					stroke-width={metrics.border}
-					stroke-dasharray="{arcLength} {circumference - arcLength}"
-					class={arc.class}
-					style={arc.style}
+					class={track.class}
+					style={track.style}
 				></circle>
 			</svg>
-		</span>
+			<span {@attach syncRotationPhase} aria-hidden="true" class={rotor.class} style={rotor.style}>
+				<svg width={frameSize} height={frameSize} class={ring.class} style={ring.style}>
+					<circle
+						cx="50%"
+						cy="50%"
+						r={metrics.diameter / 2}
+						stroke-width={metrics.border}
+						stroke-dasharray="{arcLength} {circumference - arcLength}"
+						class={arc.class}
+						style={arc.style}
+					></circle>
+				</svg>
+			</span>
+		{/if}
 	</span>
 {/snippet}
 

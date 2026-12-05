@@ -21,6 +21,13 @@ export interface DialogContextValue {
 	 * points at a missing id.
 	 */
 	titleId: string;
+	/**
+	 * Sets the dialog's default name from its header title: `true` when the
+	 * title mounts, `false` when it unmounts. With no argument, the dialog
+	 * looks for the title again. A caller's `aria-label` or `aria-labelledby`
+	 * wins either way.
+	 */
+	syncDefaultName?: (isTitleMounted?: boolean) => void;
 }
 
 const dialogContext = new Context<() => DialogContextValue>('astryx.dialog');

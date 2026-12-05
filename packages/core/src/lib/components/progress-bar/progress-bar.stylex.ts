@@ -98,6 +98,19 @@ const styles = stylex.create({
 		position: 'relative',
 		width: '100%'
 	},
+	// A disabled bar dims its track and fill as Slider and Switch dim a disabled
+	// track. Marks stay at full opacity because a mark can take focus, and its
+	// focus ring must keep its contrast. Forced colors replace the fill color,
+	// so a GrayText outline marks the disabled fill there.
+	trackDisabled: {
+		opacity: 0.5
+	},
+	fillDisabled: {
+		outlineColor: {
+			default: null,
+			'@media (forced-colors: active)': 'GrayText'
+		}
+	},
 	// The semantic rail holds only the fill and clips it to the rounded rail:
 	// the determinate fill slides in from the inline-start side and the
 	// indeterminate one overshoots both ends. Marks live outside the track (in
@@ -291,53 +304,52 @@ const variantStyles = stylex.create({
 	accent: {
 		backgroundColor: colorVars['--color-accent']
 	},
+	// A status fill takes the status text role, which every theme sets to read
+	// on its surfaces. The bright status roles fall to about 1:1 on a light
+	// track in some themes; the text roles reach 3:1 on the track in every
+	// bundled theme and mode.
 	success: {
-		backgroundColor: colorVars['--color-success']
+		backgroundColor: colorVars['--color-text-success']
 	},
 	warning: {
-		backgroundColor: colorVars['--color-warning']
+		backgroundColor: colorVars['--color-text-warning']
 	},
 	error: {
-		backgroundColor: colorVars['--color-error']
+		backgroundColor: colorVars['--color-text-error']
 	},
+	// The secondary text role reaches 3:1 on the default track. A theme whose
+	// dark track sits closer to it maps a lighter stop. The disabled text role
+	// does not reach 3:1: it is the track's own color in some themes. A
+	// disabled bar takes the same fill and dims its track (`trackDisabled`).
 	neutral: {
-		backgroundColor: colorVars['--color-text-disabled']
+		backgroundColor: colorVars['--color-text-secondary']
 	},
 	disabled: {
-		backgroundColor: colorVars['--color-text-disabled']
+		backgroundColor: colorVars['--color-text-secondary']
 	}
 });
 
-// A mark sitting inside the filled area is drawn *on* the bar, so it takes the
-// on-colour that pairs with the fill's own variant colour — the same pairing
-// Badge uses for solid semantic backgrounds.
-//
-// `neutral` and `disabled` both fill with the muted `--color-text-disabled`
-// grey, which carries no semantic weight and has no dedicated on-token, so they
-// fall back to a plain foreground. They pick different ones: a `neutral` bar is
-// live, so its mark keeps the full-contrast `--color-text-primary` a mark uses
-// out on the track; a `disabled` bar is deliberately low-emphasis — its own
-// label and value text drop to muted colours — so its mark steps down to
-// `--color-text-secondary` rather than becoming the loudest thing on a
-// greyed-out component.
+// A mark on the accent fill takes `--color-on-accent`. Every other fill is a
+// text role, which a theme sets to read on its surface, so a mark on it takes
+// the surface color.
 const markOnFillStyles = stylex.create({
 	accent: {
 		backgroundColor: colorVars['--color-on-accent']
 	},
 	success: {
-		backgroundColor: colorVars['--color-on-success']
+		backgroundColor: colorVars['--color-background-surface']
 	},
 	warning: {
-		backgroundColor: colorVars['--color-on-warning']
+		backgroundColor: colorVars['--color-background-surface']
 	},
 	error: {
-		backgroundColor: colorVars['--color-on-error']
+		backgroundColor: colorVars['--color-background-surface']
 	},
 	neutral: {
-		backgroundColor: colorVars['--color-text-primary']
+		backgroundColor: colorVars['--color-background-surface']
 	},
 	disabled: {
-		backgroundColor: colorVars['--color-text-secondary']
+		backgroundColor: colorVars['--color-background-surface']
 	}
 });
 
@@ -419,8 +431,8 @@ export function progressBarTrackContainerAttrs(): SvelteStyleAttrs {
 	return sx(styles.trackContainer);
 }
 
-export function progressBarTrackAttrs(): SvelteStyleAttrs {
-	return sx(styles.track);
+export function progressBarTrackAttrs(isDisabled: boolean): SvelteStyleAttrs {
+	return sx(styles.track, isDisabled && styles.trackDisabled);
 }
 
 /**
@@ -447,11 +459,13 @@ export function progressBarMarkAttrs(
 export function progressBarFillAttrs(
 	variant: ProgressBarFillVariant,
 	isIndeterminate: boolean,
-	isEmpty: boolean
+	isEmpty: boolean,
+	isDisabled: boolean
 ): SvelteStyleAttrs {
 	return sx(
 		isIndeterminate ? styles.indeterminateFill : styles.fill,
 		isEmpty && styles.fillEmpty,
-		variantStyles[variant as keyof typeof variantStyles]
+		variantStyles[variant as keyof typeof variantStyles],
+		isDisabled && styles.fillDisabled
 	);
 }

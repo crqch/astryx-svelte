@@ -63,7 +63,8 @@ export default {
 		derived: [
 			{
 				property: 'borderRadius',
-				vars: ['--_dropdown-menu-radius']
+				vars: ['--_dropdown-menu-radius'],
+				corners: true
 			},
 			{
 				property: 'padding',
@@ -172,6 +173,11 @@ export default {
 				guidance: true,
 				description:
 					'Keep menu items concise and action-oriented so users can scan options quickly.'
+			},
+			{
+				guidance: true,
+				description:
+					'Let the menu return focus on close: to its trigger, or to a stand-in when the trigger is gone (a BottomSheet presentation keeps the sheet return). There is no option to turn this off; to send focus elsewhere, focus that element in onOpenChange.'
 			},
 			{
 				guidance: true,

@@ -269,11 +269,15 @@
 	// Upstream's `useFieldInputStyling`: root styling is stripped with a
 	// development warning, and the `container*` props reach the Field box only
 	// where one renders. The getters keep the FormLayout decision reactive.
-	const field = useFieldInputStyling('FileInput', rest, {
-		containerXstyle,
-		containerClassName,
-		containerStyle
-	});
+	const field = useFieldInputStyling(
+		'FileInput',
+		() => rest,
+		() => ({
+			containerXstyle,
+			containerClassName,
+			containerStyle
+		})
+	);
 	const fieldRest = $derived(field.rest());
 	const fieldContainer = $derived(field.container());
 

@@ -54,6 +54,13 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 const PRESSED_ON: string = '[data-astryx-press="on"]';
 
 /**
+ * The button's own popup is open. A press does not scale it then, so the
+ * popup anchors to the button at rest. A disclosure button, with no popup,
+ * keeps its press.
+ */
+const POPUP_OPEN: string = '[aria-expanded="true"][aria-haspopup]:not([aria-haspopup="false"])';
+
+/**
  * Base button styles.
  *
  * Pseudo-classes are nested within properties per StyleX's recommendation, which
@@ -96,7 +103,11 @@ const styles = stylex.create({
 			default: 'pointer',
 			':is(:disabled,[aria-disabled="true"])': 'default'
 		},
-		transitionProperty: 'background-image, background-color, color, opacity, transform',
+		transitionProperty: {
+			default: 'background-image, background-color, color, opacity, transform',
+			// The press scale goes at once as the popup opens.
+			[POPUP_OPEN]: 'background-image, background-color, color, opacity'
+		},
 		transitionDuration: {
 			default: durationVars['--duration-fast'],
 			'@media (prefers-reduced-motion: reduce)': '0s'
@@ -109,7 +120,7 @@ const styles = stylex.create({
 			// A mouse press. Under a coarse pointer `:active` is not a press (it
 			// paints on the touch and outlives a scroll), so the touch press model
 			// writes `data-astryx-press` instead; see interaction-overlay.stylex.ts.
-			':active:where(:not(:disabled,[aria-disabled="true"]))': {
+			[`:active:where(:not(:disabled,[aria-disabled="true"],${POPUP_OPEN}))`]: {
 				default: 'scale(0.98)',
 				'@media (pointer: coarse)': 'scale(1)',
 				// Under reduced motion a press never scales the button. The overlay
@@ -117,7 +128,7 @@ const styles = stylex.create({
 				'@media (prefers-reduced-motion: reduce) and (pointer: coarse)': 'scale(1)',
 				'@media (prefers-reduced-motion: reduce) and (not (pointer: coarse))': 'scale(1)'
 			},
-			[PRESSED_ON]: {
+			[`${PRESSED_ON}:not(${POPUP_OPEN})`]: {
 				default: 'scale(0.98)',
 				'@media (prefers-reduced-motion: reduce) and (pointer: coarse)': 'scale(1)',
 				'@media (prefers-reduced-motion: reduce) and (not (pointer: coarse))': 'scale(1)'
@@ -133,7 +144,7 @@ const styles = stylex.create({
 	pressableTracked: {
 		transform: {
 			default: 'scale(1)',
-			[PRESSED_ON]: {
+			[`${PRESSED_ON}:not(${POPUP_OPEN})`]: {
 				default: 'scale(0.98)',
 				'@media (prefers-reduced-motion: reduce) and (pointer: coarse)': 'scale(1)',
 				'@media (prefers-reduced-motion: reduce) and (not (pointer: coarse))': 'scale(1)'
@@ -255,9 +266,13 @@ const iconOnlySizeStyles = stylex.create({
  * focuses in its own negative colour.
  */
 const variants = stylex.create({
+	// Primary and destructive pass their colour pair to their content. A neutral
+	// Badge there paints the pair inverted, so it keeps the pair's contrast.
 	primary: {
 		backgroundColor: colorVars['--color-accent'],
-		color: colorVars['--color-on-accent']
+		color: colorVars['--color-on-accent'],
+		'--_button-fill': colorVars['--color-accent'],
+		'--_button-on-fill': colorVars['--color-on-accent']
 	},
 	secondary: {
 		backgroundColor: colorVars['--color-neutral'],
@@ -270,6 +285,8 @@ const variants = stylex.create({
 	destructive: {
 		backgroundColor: colorVars['--color-error'],
 		color: colorVars['--color-on-error'],
+		'--_button-fill': colorVars['--color-error'],
+		'--_button-on-fill': colorVars['--color-on-error'],
 		// Forced colors replace the fill with ButtonFace; the solid-variant edge
 		// (`forcedColorsEdge`) keeps the destructive fill's shape visible, in this
 		// color. A border, not an outline, leaves the shared focus ring intact.

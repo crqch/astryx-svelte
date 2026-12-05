@@ -1,4 +1,5 @@
 import { Context } from '../../internal/context.js';
+import type { StyleArg } from '../../internal/sx.js';
 
 /**
  * Ported from Astryx's `TopNav/TopNavRenderContext.ts`.
@@ -32,4 +33,27 @@ export function setTopNavRenderMode(get: () => TopNavRenderMode): void {
  */
 export function useTopNavRenderMode(): () => TopNavRenderMode {
 	return TopNavRenderContext.getOr(() => 'default');
+}
+
+/**
+ * Until AppShell reads the window, its server-rendered full bar can be
+ * showing on a phone. AppShell then hands the full bar the rule that hides
+ * its start and center content below the breakpoint, as its mobile bar does.
+ * `null` everywhere else.
+ */
+export const TopNavUnreadRegionContext = new Context<() => StyleArg | null>(
+	'astryx.topNavUnreadRegion'
+);
+
+/** Stands in for React's `<TopNavUnreadRegionContext value={…}>`. */
+export function setTopNavUnreadRegionStyle(get: () => StyleArg | null): void {
+	TopNavUnreadRegionContext.set(get);
+}
+
+/**
+ * Read the rule the full bar's start and center regions take until AppShell
+ * reads the window.
+ */
+export function useTopNavUnreadRegionStyle(): () => StyleArg | null {
+	return TopNavUnreadRegionContext.getOr(() => null);
 }

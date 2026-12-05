@@ -7,6 +7,7 @@ import {
 	inputStatusHoverShadowStyles,
 	inputWrapperStyles
 } from '$lib/components/field/input-styles.stylex.js';
+import { inputDisabledFocusStyles } from '$lib/components/field/input-disabled-focus.stylex.js';
 import DateInput from '$lib/components/date-input/date-input.svelte';
 import DateRangeInput from '$lib/components/date-range-input/date-range-input.svelte';
 import DateTimeInput from '$lib/components/date-time-input/date-time-input.svelte';
@@ -96,18 +97,28 @@ const options = [
 const disabledClasses = sx(inputWrapperStyles.disabled).class.split(' ').filter(Boolean);
 
 /**
+ * The `:focus-within` focus ring restored on disabled `TimeInput` /
+ * `DateRangeInput` / `DateTimeInput` wrappers shares the `:focus-within`
+ * `boxShadow` atomic class with `inputStatusHoverShadowStyles.error`. Exclude it
+ * as well so only the `:hover:not(:focus-within)` error ring remains.
+ */
+const withinRingClasses = sx(inputDisabledFocusStyles.withinRing).class.split(' ').filter(Boolean);
+
+/**
  * The atomic classes that belong to the error hover ring **and to nothing else**.
  *
  * Both `inputStatusHoverShadowStyles.error` and `inputWrapperStyles.disabled`
- * declare `boxShadow: 'none'` for the unconditional case, and StyleX hashes a
- * declaration, not its source — so they share that class exactly. Looking for it
- * would report a ring on every disabled wrapper in the package. What identifies
- * the ring is its `:hover:not(:focus-within)` declaration, which nothing else in
- * these lists emits.
+ * declare `boxShadow: 'none'` for the unconditional case, and
+ * `inputDisabledFocusStyles.withinRing` shares the `:focus-within` inset
+ * shadow, so StyleX shares those classes. What identifies the ring is its
+ * `:hover:not(:focus-within)` declaration, which nothing else in these lists
+ * emits.
  */
 const errorRingClasses = sx(inputStatusHoverShadowStyles.error)
 	.class.split(' ')
-	.filter((name) => name !== '' && !disabledClasses.includes(name));
+	.filter(
+		(name) => name !== '' && !disabledClasses.includes(name) && !withinRingClasses.includes(name)
+	);
 
 function wrapperIn(container: HTMLElement, selector: string): HTMLElement {
 	const el = container.querySelector(selector);

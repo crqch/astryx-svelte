@@ -13,6 +13,7 @@ import {
 import { progressBar, registerProgressBarTable } from '$lib/motion/uikit/progressBar.js';
 import { timing } from '$lib/motion/uikit/timing.js';
 import { TOUCH_QUERY } from '$lib/utils/touch-queries.js';
+import { cssIn } from './forced-colors.js';
 // Upstream reads its own source with `node:fs`; the browser project has neither
 // `fs` nor `__dirname`, and Vite's `?raw` hands over the same bytes. The
 // precedent is `mobile-nav-entry-animation.svelte.test.ts`.
@@ -564,10 +565,9 @@ describe('ProgressBar', () => {
 			expect(screen.container.querySelector(MARK)).toHaveAttribute('data-variant', 'disabled');
 		});
 
-		it('keeps one plain foreground on both sides for neutral and disabled bars', async () => {
-			// The neutral/disabled fill is the muted grey — it carries no semantic
-			// weight and has no on-token, so a mark on it takes the same plain
-			// foreground it would have out on the track.
+		it('gives a neutral or disabled bar a surface-colored mark on the fill', async () => {
+			// The neutral/disabled fill is the secondary text color, so a mark on it
+			// takes the surface color, not the foreground it has on the track.
 			for (const props of [{ variant: 'neutral' } as const, { isDisabled: true } as const]) {
 				const screen = await render(ProgressBar, {
 					props: {
@@ -583,17 +583,17 @@ describe('ProgressBar', () => {
 				const marks = screen.container.querySelectorAll<HTMLElement>(MARK);
 				expect(marks[0]).toHaveAttribute('data-placement', 'fill');
 				expect(marks[1]).toHaveAttribute('data-placement', 'track');
-				expect(styleClasses(marks[0])).toBe(styleClasses(marks[1]));
-				screen.unmount();
+				expect(styleClasses(marks[0])).not.toBe(styleClasses(marks[1]));
+				expect(cssIn(marks[0])).toContain('--color-background-surface');
+				await screen.unmount();
 			}
 		});
 
-		it("dims a disabled bar's marks below a live one's", async () => {
+		it("dims a disabled bar's track marks below a live one's", async () => {
 			// A disabled bar is deliberately low-emphasis (its label and value text
-			// drop to muted colours), so its marks step down to the secondary
-			// foreground on both sides rather than shouting over the greyed-out bar.
-			// A live neutral bar — same muted grey fill — keeps the full-contrast
-			// primary foreground.
+			// drop to muted colours), so its marks on the track step down to the
+			// secondary foreground. On the fill, both take the surface color, which
+			// reads on the shared fill.
 			const MARKS = [
 				{ value: 20, label: 'On fill' },
 				{ value: 90, label: 'On track' }
@@ -604,7 +604,7 @@ describe('ProgressBar', () => {
 			const live = Array.from(liveScreen.container.querySelectorAll<HTMLElement>(MARK)).map(
 				styleClasses
 			);
-			liveScreen.unmount();
+			await liveScreen.unmount();
 
 			const offScreen = await render(ProgressBar, {
 				props: { value: 60, isDisabled: true, label: 'B', marks: MARKS }
@@ -613,7 +613,7 @@ describe('ProgressBar', () => {
 				styleClasses
 			);
 
-			expect(off[0]).not.toBe(live[0]);
+			expect(off[0]).toBe(live[0]);
 			expect(off[1]).not.toBe(live[1]);
 		});
 

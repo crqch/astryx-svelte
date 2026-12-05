@@ -122,10 +122,14 @@ describe('CodeBlock <pre> whitespace', () => {
 		const lines = screen.container.querySelectorAll('[data-line]');
 		expect(lines.length).toBe(2);
 		for (const line of lines) {
-			// `applyLineRanges` bails unless `firstChild` is a Text node — a stray
-			// whitespace text node or a wrapper element silently kills all colour.
-			expect(line.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+			// v0.7.17 wraps each range-mode line in `<span dir="auto">` inside `[data-line]`;
+			// `applyLineRanges` traverses into that span's single `Text` child.
 			expect(line.childNodes.length).toBe(1);
+			const content = line.firstElementChild;
+			expect(content).toBeInstanceOf(HTMLSpanElement);
+			expect(content).toHaveAttribute('dir', 'auto');
+			expect(content?.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+			expect(content?.childNodes.length).toBe(1);
 		}
 		expect(rawText(lines[0])).toBe('const x = 1;');
 		expect(rawText(lines[1])).toBe('const y = 2;');

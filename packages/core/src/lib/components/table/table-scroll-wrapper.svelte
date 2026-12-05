@@ -2,7 +2,13 @@
 	import { cx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
-	import { tableScrollWrapperAttrs } from './table-scroll-wrapper.stylex.js';
+	import {
+		useScrollableArea,
+		type ScrollableElementProps
+	} from '../../hooks/use-scrollable-area.svelte.js';
+	import { scrollEdgeFadeStyles } from '../../hooks/scroll-edge-fade.svelte.js';
+	import { TableNameContext } from './table-name-context.svelte.js';
+	import { tableScrollWrapperXstyle } from './table-scroll-wrapper.stylex.js';
 	import type { TableScrollWrapperProps } from './table-types.js';
 
 	/**
@@ -10,9 +16,6 @@
 	 * `scrollWrapper`, ported from the private `TableScrollWrapper` in Astryx's
 	 * `Table/Table.tsx`. Module-private upstream, so it is not on the barrel here
 	 * either.
-	 *
-	 * Upstream destructures `ref` out of `htmlProps` to place it on the element;
-	 * an attachment needs no such extraction — it rides the same spread.
 	 */
 	const {
 		children,
@@ -23,29 +26,58 @@
 	}: TableScrollWrapperProps = $props();
 
 	const t = useTranslator();
+	const tableName = TableNameContext.getOr(() => null);
+	const nameValue = $derived(tableName());
+	const labelledBy = $derived(nameValue?.labelledBy);
+	const label = $derived(
+		labelledBy != null ? undefined : (nameValue?.label ?? t('@astryx.table.label'))
+	);
+
+	const scrollArea = useScrollableArea(() => ({
+		axis: 'inline',
+		keyboardAccess: { owner: 'content' },
+		overscroll: 'contain'
+	}));
 
 	const theme = themeProps('table-scroll-wrapper');
-	const attrs = $derived(tableScrollWrapperAttrs(pluginStyles));
+
+	const viewportProps = $derived.by(() => {
+		const {
+			class: pluginClassName,
+			style: pluginStyle,
+			...restHtmlProps
+		} = (htmlProps ?? {}) as Record<string, unknown>;
+		const hasScrollable =
+			scrollArea.state.inline.isScrollable || scrollArea.state.block.isScrollable;
+		const fadeStyle = scrollEdgeFadeStyles(scrollArea.state.inline);
+		return scrollArea.getViewportProps<HTMLDivElement>({
+			role: 'group',
+			'aria-label': label,
+			// A plugin's explicit name stays authoritative (Table FR1).
+			'aria-labelledby': restHtmlProps['aria-label'] == null ? labelledBy : undefined,
+			...(hasScrollable ? { tabindex: 0 } : {}),
+			// Reads the corner its container publishes (scrollWrapperStyles).
+			'data-container-corner': '',
+			...(restHtmlProps as ScrollableElementProps<HTMLDivElement>),
+			xstyle: tableScrollWrapperXstyle(pluginStyles, false, fadeStyle),
+			class: cx(theme.class, pluginClassName as string | undefined),
+			style: pluginStyle as string | undefined
+		});
+	});
+
+	// The table's direct parent never scrolls: the wrapper is the one viewport.
+	// An inline style keeps an unlayered host rule from making the inner box scroll.
+	const contentProps = $derived(
+		scrollArea.getContentProps<HTMLDivElement>({
+			style: 'overflow: visible'
+		})
+	);
 </script>
 
-<!--
-	Keyboard-focusable so keyboard users can scroll a horizontally overflowing
-	table. Uses role="group" (not "region") so multiple tables on a page don't
-	create duplicate same-named landmarks (axe: landmark-unique). Callers may
-	override role/aria-label via htmlProps.
--->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div
-	tabindex="0"
-	role="group"
-	aria-label={t('@astryx.table.label')}
-	data-container-corner=""
-	{...htmlProps}
-	{...theme}
-	class={cx(theme.class, attrs.class)}
-	style={attrs.style}
->
-	{#if beforeTable}{@render beforeTable()}{/if}
-	{@render children()}
-	{#if afterTable}{@render afterTable()}{/if}
+<div {...viewportProps}>
+	<div {...contentProps}>
+		{#if beforeTable}{@render beforeTable()}{/if}
+		{@render children()}
+		{#if afterTable}{@render afterTable()}{/if}
+	</div>
 </div>

@@ -42,6 +42,7 @@
 			description: spec.description,
 			href: spec.href,
 			onclick: spec.onclick,
+			hasCloseOnSelect: spec.hasCloseOnSelect,
 			icon: spec.icon ? iconSnippet : undefined
 		}));
 	}

@@ -63,7 +63,7 @@
 	import { cx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { devWarn } from '../../utils/dev-warning.js';
-	import { endResizeAt, getCollapseControls, getEffectiveMaxPx } from './use-resizable.svelte.js';
+	import { endResizeAt, getCollapseControls, getEffectiveMaxPx } from './resizable-model.js';
 	import { regionOfProps, registerResizeHandle } from './resizable-pane.js';
 	import {
 		resizeHandleAttrs,
@@ -196,6 +196,17 @@
 
 	function handleKeyDown(event: KeyboardEvent): void {
 		if (isDisabled || !resizable) {
+			return;
+		}
+		// Only the key map acts: a plain key, or Shift with an arrow. Other
+		// modified keys belong to the browser (history navigation, scrolling to
+		// the top or bottom) and to app shortcuts, so they pass through.
+		if (
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			(event.shiftKey && !event.key.startsWith('Arrow'))
+		) {
 			return;
 		}
 		const step = event.shiftKey ? KEYBOARD_LARGE_STEP : KEYBOARD_STEP;

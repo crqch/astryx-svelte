@@ -9,13 +9,10 @@ import {
 	typeScaleVars
 } from '../../styles/tokens.stylex.js';
 import { focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
+import { focusWithinOwner } from '../../private-attributes/focus-owner.stylex.js';
 import { interactionOverlayStyles } from '../../utils/interaction-overlay.stylex.js';
 import { rowPressLayerStyles } from '../../private-attributes/press.stylex.js';
-
-/** The travel a drag writes on the row root, in physical px (see use-swipe-action). */
-const SWIPE_TRAVEL = 'var(--_item-swipe-travel, 0px)';
-/** The settle clock, `0s` while the finger drives the row. */
-const SWIPE_DURATION = 'var(--_item-swipe-duration, 0s)';
+import { swipeHostStyles } from '../swipe/swipe-host.stylex.js';
 
 /**
  * Ported from Astryx's `Item/Item.tsx`.
@@ -24,7 +21,7 @@ const SWIPE_DURATION = 'var(--_item-swipe-duration, 0s)';
  * interactive variants do not overlay an absolutely-positioned hit target —
  * the label/description column *is* the button or anchor (`flex: 1`, `all:
  * unset`), sitting inline between the marker/start content and the end content,
- * with the row's `:has(:focus-visible)` outline painting when it takes focus.
+ * with the row's owner focus outline painting when it takes focus.
  */
 
 const styles = stylex.create({
@@ -206,19 +203,6 @@ const styles = stylex.create({
 		flex: '0 0 auto',
 		display: 'flex',
 		marginInlineStart: 'auto'
-	},
-	// Swipe actions. The root translates by the drag's travel and settles on
-	// the clock the gesture writes; `pan-y` lets the browser keep scrolling the
-	// list while the row owns horizontal movement, and `pinch-zoom` leaves a
-	// two-finger pinch that starts on the row to the browser, so the page stays
-	// zoomable (WCAG 1.4.4). The hover transition keeps its own clock beside
-	// the transform's.
-	swipeRoot: {
-		touchAction: 'pan-y pinch-zoom',
-		transform: `translate3d(${SWIPE_TRAVEL}, 0, 0)`,
-		transitionProperty: 'background-color, transform',
-		transitionDuration: `${durationVars['--duration-fast-min']}, ${SWIPE_DURATION}`,
-		transitionTimingFunction: `${easeVars['--ease-standard']}, ease-out`
 	}
 });
 
@@ -251,14 +235,17 @@ export interface ItemRootFlags {
 	isHighlighted: boolean;
 	isSelected: boolean;
 	isDisabled: boolean;
+	isDelegate: boolean;
 	/** A state fill (highlighted or selected) is already the row's background. */
 	hasStateFill: boolean;
 	/** A caller-provided `role` means a parent handles keyboard — skip the disabled dim. */
 	hasParentRole: boolean;
 	/** The caller's root component is itself the link, so the anchor paint is reset. */
 	isLinkRoot: boolean;
-	/** The row serves swipe actions, so it translates and is a stacking context. */
-	hasSwipe: boolean;
+	/** Root style from `createSwipe` attachment, when `swipe` serves this row. */
+	swipeRootStyle?: StyleArg;
+	/** Whether the deprecated `swipeActions` path serves this row. */
+	hasDeprecatedSwipe: boolean;
 }
 
 /** The item row. */
@@ -270,14 +257,19 @@ export function itemRootAttrs(
 		isHighlighted,
 		isSelected,
 		isDisabled,
+		isDelegate,
 		hasStateFill,
 		hasParentRole,
 		isLinkRoot,
-		hasSwipe
+		swipeRootStyle,
+		hasDeprecatedSwipe
 	}: ItemRootFlags,
 	xstyle: StyleArg
 ): SvelteStyleAttrs {
 	return sx(
+		// The row rings only for its own button or link. In delegation mode it
+		// rings for the nested control. Other controls ring themselves.
+		isDelegate ? focusOutlineStyles.focusWithin : focusWithinOwner,
 		styles.root,
 		densityStyles[density],
 		align === 'start' && styles.alignStart,
@@ -298,12 +290,12 @@ export function itemRootAttrs(
 		isInteractive &&
 			hasStateFill &&
 			(isSelected ? rowPressLayerStyles.cellOnImage : rowPressLayerStyles.cellOnImagePressOnly),
-		isInteractive && focusOutlineStyles.focusWithin,
 		isLinkRoot && styles.linkRoot,
 		isHighlighted && styles.highlighted,
 		isSelected && styles.selected,
 		isDisabled && !hasParentRole && styles.disabled,
-		hasSwipe && styles.swipeRoot,
+		swipeRootStyle,
+		hasDeprecatedSwipe && swipeHostStyles.root,
 		xstyle
 	);
 }

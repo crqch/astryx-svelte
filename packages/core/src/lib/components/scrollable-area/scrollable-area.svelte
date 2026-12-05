@@ -61,6 +61,7 @@
 	import { cx } from '../../internal/sx.js';
 	import { useScrollableArea } from '../../hooks/use-scrollable-area.svelte.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { containerBlockBleedStyles } from '../../internal/container-block-bleed.stylex.js';
 	import {
 		containerPaddingBlockEndVarStyles,
 		containerPaddingBlockStartVarStyles,
@@ -172,7 +173,8 @@
 				paddingBlockStart != null && paddingBlockStartStyles[paddingBlockStart],
 				paddingBlockStart != null && containerPaddingBlockStartVarStyles[paddingBlockStart],
 				paddingBlockEnd != null && paddingBlockEndStyles[paddingBlockEnd],
-				paddingBlockEnd != null && containerPaddingBlockEndVarStyles[paddingBlockEnd]
+				paddingBlockEnd != null && containerPaddingBlockEndVarStyles[paddingBlockEnd],
+				containerBlockBleedStyles.publish
 			]
 		})
 	);

@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleArg } from '../../internal/sx.js';
 import { focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
 import { menuPressLitRowStyle } from '../../private-attributes/menu-press-lit.stylex.js';
+import { menuRowCornerStyles } from './menu-row-corners.stylex.js';
 import {
 	colorVars,
 	focusVars,
@@ -19,9 +20,9 @@ const menuItemStyles = stylex.create({
 		width: '100%',
 		paddingBlock: spacingVars['--spacing-2'],
 		paddingInline: spacingVars['--spacing-2'],
-		borderRadius: `max(0px, calc(var(--_dropdown-menu-radius, ${spacingVars['--spacing-2']}) - var(--_dropdown-menu-padding, ${spacingVars['--spacing-1']})))`,
 		fontFamily: typographyVars['--font-family-body'],
 		fontSize: typeScaleVars['--text-label-size'],
+		lineHeight: typeScaleVars['--text-label-leading'],
 		color: colorVars['--color-text-primary'],
 		// Focus is the *sole* highlight source: `focusMenuItemOnHover` moves focus
 		// to the pointed-at row, so a `:hover` background here would leave the
@@ -91,6 +92,7 @@ export function dropdownMenuItemXstyle(
 	return [
 		focusOutlineStyles.focusVisible,
 		menuItemStyles.root,
+		menuRowCornerStyles.root,
 		menuPressLitRowStyle,
 		itemSizeStyles[size],
 		isDestructive && menuItemStyles.destructive,

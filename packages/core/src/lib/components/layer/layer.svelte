@@ -176,7 +176,9 @@
 					(p.layer as ContextLayerReturn).anchorId,
 					p.positioning ?? 'anchor',
 					p.placement ?? 'above',
-					p.alignment ?? 'center'
+					p.alignment ?? 'center',
+					p.layer.keepsAnchorClear,
+					p.offset
 				)
 	);
 

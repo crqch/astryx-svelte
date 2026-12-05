@@ -27,6 +27,8 @@ import {
 } from '../../utils/input-stream.js';
 import { isDocument, isElement, isHTMLElement, isNode } from '../../utils/node-type.js';
 import { realmValue, sharedKey } from '../../utils/shared-realm.js';
+import { FOCUSABLE_SELECTOR } from '../../internal/focusable-selector.js';
+import { hasLayerRootWithin, isLayerRoot } from '../../private-attributes/layer-root.stylex.js';
 
 /**
  * What a hold does. `'viewport'` and `'layer'` add one shield over the whole
@@ -123,6 +125,24 @@ export function isInHeldLayer(target: Node | null): boolean {
 }
 
 /**
+ * Whether `target` is inside another layer that sits inside `layer`, such as
+ * the toast viewport an open modal hosts. A dismissal holds only its own
+ * layer's content.
+ */
+function isInNestedLayer(target: Node, layer: Node): boolean {
+	for (
+		let node: Node | null = target;
+		node != null && node !== layer;
+		node = parentAcrossShadow(node)
+	) {
+		if (isElement(node) && isLayerRoot(node)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Whether the gesture host holds `target` away for the current pointer. A
  * dismissing layer holds every pointer. A presenting layer holds every
  * pointer but a mouse, which keeps today's behavior. The host asks this for
@@ -144,10 +164,13 @@ export function holdsTouch(target: Node): boolean {
 	for (let node: Node | null = target; node != null; node = parentAcrossShadow(node)) {
 		const state = isElement(node) ? held.get(node) : undefined;
 		if (state != null) {
-			if (state.layer > 0) {
+			const isNested = state.layer > 0 && isInNestedLayer(target, node);
+			if (state.layer > 0 && !isNested) {
 				return true;
 			}
-			isHeld = true;
+			if (!isNested || state.viewport > 0 || state.surface > 0) {
+				isHeld = true;
+			}
 		}
 	}
 	return isHeld && !isMouseLast(doc);
@@ -447,6 +470,8 @@ export function holdInput(layer: Element, { until, scope }: InputHoldOptions): (
 		state.shield.style.pointerEvents = 'auto';
 		if (state.layer === 1) {
 			state.inertContent = makeContentInert(layer, state.shield);
+			// Once modalOutlet lands (toast-viewport.svelte), notifyTopLayerEntry() runs here
+			// so a layer inside this one goes back into the top layer above the shield.
 		}
 	}
 	if (raisesFullShield) {
@@ -602,7 +627,10 @@ function createPressHold(doc: Document): PressHold | null {
 			if (state == null) {
 				continue;
 			}
-			if (state.viewport > 0 || state.layer > 0) {
+			if (
+				state.viewport > 0 ||
+				(state.layer > 0 && !(isNode(target) && isInNestedLayer(target, layer)))
+			) {
 				return true;
 			}
 			if (state.surface > 0 && isNode(target) && containsAlongFlatTree(layer, target)) {
@@ -839,21 +867,45 @@ function createPressHold(doc: Document): PressHold | null {
 }
 
 /**
- * Makes the layer's content inert, except the shield, and moves focus out of
- * it. An element that turns inert while focused keeps its focus and its key
- * activation. Enter and Space still click such a button until the engine's
- * focus fixup runs, if it runs. Blurring it leaves focus on the document, as
- * that fixup does. The layer element itself stays live. An inert subtree is
- * no hit target, so the shield inside the layer still catches every hit.
+ * Whether `element` is a live region with nothing focusable in it. It takes
+ * no input, and inert would drop the words written to it, so a hold leaves it
+ * live.
+ */
+function isTextLiveRegion(element: Element): boolean {
+	const live = element.getAttribute('aria-live');
+	const isLive =
+		live != null
+			? live !== 'off'
+			: ['status', 'alert', 'log'].includes(element.getAttribute('role') ?? '');
+	return (
+		isLive &&
+		!element.matches(FOCUSABLE_SELECTOR) &&
+		element.querySelector(FOCUSABLE_SELECTOR) == null
+	);
+}
+
+/**
+ * Makes the layer's content inert and moves focus out of it. The shield, a
+ * child live region with nothing focusable, and another layer inside this one
+ * stay live. An element that holds another layer stays live, and its other
+ * children go inert, because inert content has no live descendant.
  */
 function makeContentInert(layer: Element, shield: Element): Map<Element, boolean> {
 	const content = new Map<Element, boolean>();
-	for (const child of layer.children) {
-		if (child !== shield) {
+	const makeInertAround = (parent: Element, isLayer: boolean) => {
+		for (const child of parent.children) {
+			if (child === shield || isLayerRoot(child) || (isLayer && isTextLiveRegion(child))) {
+				continue;
+			}
+			if (hasLayerRootWithin(child)) {
+				makeInertAround(child, false);
+				continue;
+			}
 			content.set(child, child.hasAttribute('inert'));
 			child.setAttribute('inert', '');
 		}
-	}
+	};
+	makeInertAround(layer, true);
 	const focused = deepActiveElement(layer.ownerDocument);
 	if (
 		isHTMLElement(focused) &&

@@ -128,14 +128,17 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useTranslator } from '../../i18n/index.js';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { observeResize, unobserveResize } from '../../internal/shared-resize-observer.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { attachScrollKeyboardDelegation } from '../../hooks/scroll-keyboard-delegation.js';
+	import { useIsHydrating } from '../../hooks/use-is-hydrating.svelte.js';
 	import { useMediaQuery } from '../../hooks/use-media-query.svelte.js';
 	import Layout from '../layout/layout.svelte';
+	import { LayoutContainerContext } from '../layout/layout-container-context.svelte.js';
 	import LayoutContent from '../layout/layout-content.svelte';
 	import LayoutHeader from '../layout/layout-header.svelte';
 	import LayoutPanel from '../layout/layout-panel.svelte';
@@ -143,8 +146,14 @@
 	import SideNavRenderScope from '../side-nav/side-nav-render-scope.svelte';
 	import TopNavMobileContentScope from '../top-nav/top-nav-mobile-content-scope.svelte';
 	import TopNavRenderScope from '../top-nav/top-nav-render-scope.svelte';
+	import TopNavUnreadRegionScope from '../top-nav/top-nav-unread-region-scope.svelte';
 	import { setAppShellMobileContext } from './app-shell-mobile-context.svelte.js';
 	import { observeMainOverflow } from './observe-main-overflow.js';
+	import {
+		DEFAULT_WIDTH_BREAKPOINTS,
+		UNREAD_STYLES,
+		unreadWidthPoint
+	} from './unread-width-point.js';
 	import {
 		appShellAutoMobileTopBarAttrs,
 		appShellAutoTopBarAttrs,
@@ -162,13 +171,6 @@
 		appShellSkipLinkAttrs,
 		appShellStickyFallbackBg
 	} from './app-shell.stylex.js';
-
-	const BREAKPOINT_VALUES: Record<AppShellBreakpoint, number> = {
-		sm: 640,
-		md: 768,
-		lg: 1024,
-		none: 0
-	};
 
 	const MAIN_CONTENT_ID = 'astryx-app-shell-main';
 
@@ -247,14 +249,21 @@
 	const mobileNavIsControlled = $derived(mobileNavConfig?.isOpen !== undefined);
 	const sideNavBreakpoint = $derived<AppShellBreakpoint>(mobileNavConfig?.breakpoint ?? 'md');
 
+	// Clear any ancestor LayoutContainerContext (e.g. a shell inside a card).
+	LayoutContainerContext.set(() => null);
+
 	// =========================================================================
 	// Mobile nav open state (controlled + uncontrolled)
 	// =========================================================================
-	const breakpointQuery = $derived(
-		sideNavBreakpoint === 'none'
-			? '(max-width: 0px)'
-			: `(max-width: ${BREAKPOINT_VALUES[sideNavBreakpoint]}px)`
+	const breakpointWidth = $derived(
+		sideNavBreakpoint === 'none' ? null : DEFAULT_WIDTH_BREAKPOINTS[sideNavBreakpoint]
 	);
+	const breakpointQuery = $derived(`(width < ${breakpointWidth ?? 0}px)`);
+	const isMobileOnServer = $derived(
+		breakpointWidth != null && mobileNavConfig?.defaultIsMobile === true
+	);
+	const isHydrating = useIsHydrating();
+	const hasReadWindow = $derived(!isHydrating());
 	// `serverDefault` is the SSR hint: it is what the server renders. It does not
 	// survive hydration the way upstream's `getServerSnapshot` argument does —
 	// `useMediaQuery`'s `$effect.pre` takes the live reading before the template
@@ -262,9 +271,9 @@
 	// than hydrating it. See the hook for why that is the better trade here.
 	const belowBreakpoint = useMediaQuery(
 		() => breakpointQuery,
-		mobileNavConfig?.defaultIsMobile ?? false
+		untrack(() => (mobileNavConfig?.defaultIsMobile ?? false) && sideNavBreakpoint !== 'none')
 	);
-	const isBelowBreakpoint = $derived(belowBreakpoint.matches);
+	const isBelowBreakpoint = $derived(!hasReadWindow ? isMobileOnServer : belowBreakpoint.matches);
 
 	let uncontrolledMobileOpen = $state(false);
 	const isMobileNavOpen = $derived(mobileNavConfig?.isOpen ?? uncontrolledMobileOpen);
@@ -472,6 +481,12 @@
 	});
 
 	const showSideNavInline = $derived(hasSideNav && !isBelowBreakpoint);
+	const unreadPoint = $derived(
+		unreadWidthPoint(!hasReadWindow, sideNavBreakpoint, breakpointWidth)
+	);
+	const unreadStyles = $derived(
+		showSideNavInline && unreadPoint != null ? UNREAD_STYLES[unreadPoint] : undefined
+	);
 	const shouldRenderConfigContent = $derived(
 		mobileNavEnabled && mobileNavConfigContent != null && isBelowBreakpoint
 	);
@@ -481,10 +496,14 @@
 	const showAutoMobileTopBar = $derived(
 		!mobileNavDisabled && mobileNavHasToggle && isBelowBreakpoint && !hasTopNav && hasSideNav
 	);
+	const topNavTakesMobileBar = $derived(!mobileNavDisabled && mobileNavSnippet == null);
 	// Below the breakpoint TopNav takes mobile-bar mode; above it, or with a
 	// caller-supplied drawer, it renders normally.
-	const isTopNavMobileBar = $derived(
-		isBelowBreakpoint && !mobileNavDisabled && mobileNavSnippet == null
+	const isTopNavMobileBar = $derived(isBelowBreakpoint && topNavTakesMobileBar);
+	const unreadTopNavRegion = $derived(
+		!isBelowBreakpoint && topNavTakesMobileBar && unreadPoint != null
+			? UNREAD_STYLES[unreadPoint].topNavRegion
+			: null
 	);
 	const shouldRenderAutoDrawer = $derived(
 		isBelowBreakpoint && !mobileNavDisabled && mobileNavSnippet == null && !mobileNavConfigContent
@@ -521,11 +540,11 @@
 	);
 	const sideNavStickyAttrs = appShellSideNavStickyAttrs();
 	const sideNavPanelStyle = $derived(
-		appShellSideNavPanelStyle(navAreaStyle, stickyBgStyle, isAuto)
+		appShellSideNavPanelStyle(navAreaStyle, stickyBgStyle, isAuto, unreadStyles?.sideNav)
 	);
 	const elevatedWrapperAttrs = appShellElevatedContentWrapperAttrs();
 	const contentWrapperAttrs = appShellContentWrapperAttrs();
-	const elevatedBackdropAttrs = appShellElevatedBackdropAttrs();
+	const elevatedBackdropAttrs = $derived(appShellElevatedBackdropAttrs(unreadStyles?.corner));
 	const autoMobileTopBarAttrs = appShellAutoMobileTopBarAttrs();
 	const mainStyle = $derived(
 		appShellMainStyle(contentAreaStyle, drawsMainFocusRing, shouldElevateWithCorner)
@@ -560,7 +579,10 @@
 					</TopNavRenderScope>
 				</TopNavMobileContentScope>
 			{:else}
-				{@render topNav()}
+				<!-- Always present on this branch, so reading the window keeps the bar mounted. -->
+				<TopNavUnreadRegionScope style={unreadTopNavRegion}>
+					{@render topNav()}
+				</TopNavUnreadRegionScope>
 			{/if}
 		{/if}
 	</LayoutHeader>

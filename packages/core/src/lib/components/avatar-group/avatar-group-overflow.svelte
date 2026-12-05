@@ -38,6 +38,7 @@
 		class: className,
 		style: styleProp,
 		xstyle,
+		'aria-label': ariaLabel,
 		...rest
 	}: AvatarGroupOverflowProps = $props();
 
@@ -62,9 +63,13 @@
 	// `total - visibleCount`, which goes negative whenever the list is shorter
 	// than the slice. Clamping keeps that from rendering "+-3".
 	const safeCount = $derived(Math.max(0, count));
+	// A caller's non-empty aria-label names the indicator; the count is the
+	// fallback. A caller's aria-labelledby wins over both in the browser.
 	// The `{count, number}` argument means `en` renders a grouping separator
 	// ("4,912 more"), which the raw template literal never did.
-	const label = $derived(t('@astryx.avatarGroup.overflow', { count: safeCount }));
+	const label = $derived(
+		(ariaLabel as string | undefined) || t('@astryx.avatarGroup.overflow', { count: safeCount })
+	);
 	// `size` and `shape` are the documented theming axes on this target
 	// (`AvatarGroup.doc.mjs` declares `visualProps: ['size', 'shape']`), so both
 	// have to reach `themeProps` — and both arrive through the group context,

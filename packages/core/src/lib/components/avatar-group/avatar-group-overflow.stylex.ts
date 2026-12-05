@@ -86,7 +86,8 @@ const dynamicStyles = stylex.create({
 		// which is the 12px legibility floor. At xsm the bare ratio computes 7px,
 		// where the glyph stroke is thinner than a pixel and never reaches its
 		// own text colour (measured 1.63:1 against a 4.5:1 requirement).
-		fontSize: `max(${typeScaleVars['--text-supporting-size']}, ${s * OVERFLOW_FONT_RATIO}px)`
+		fontSize: `max(${typeScaleVars['--text-supporting-size']}, ${s * OVERFLOW_FONT_RATIO}px)`,
+		lineHeight: typeScaleVars['--text-supporting-leading']
 	}),
 	overlap: (offset: number) => ({
 		'--_avatar-group-overlap': `${offset}px`

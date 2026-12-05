@@ -46,6 +46,9 @@ const stoneSyntax = defineSyntaxTheme({
  * typography and motion stay as configs so the shared generator derives the
  * same sizes, leadings and durations.
  */
+/** The color modes stone draws: light and dark. */
+export const colorModes = ['light', 'dark'] as const;
+
 export const stoneTheme = defineTheme({
 	name: 'stone',
 
@@ -211,6 +214,7 @@ export const stoneTheme = defineTheme({
 		'--radius-element': '0.5rem',
 		'--radius-container': '0.75rem',
 		'--radius-page': '1.5rem',
+		'--radius-chat': '28px',
 		'--radius-full': '9999px',
 		'--shadow-low': '0 2px 4px #25252a0d, 0 4px 8px #25252a1a',
 		'--shadow-med': '0 2px 4px #25252a0d, 0 4px 12px #25252a1a',
@@ -378,30 +382,36 @@ export const stoneTheme = defineTheme({
 		},
 		'progress-bar-fill': {
 			'variant:accent': {
-				backgroundColor: 'light-dark(#d3e4fc, #9aadc7)'
+				backgroundColor: 'light-dark(#516074, #b6c8e1)'
 			},
 			'variant:success': {
-				backgroundColor: 'light-dark(#d2eccf, #90ba8a)'
+				backgroundColor: 'var(--color-success)'
 			},
 			'variant:warning': {
-				backgroundColor: 'light-dark(#f4e1b7, #c2af6e)'
+				backgroundColor: 'var(--color-warning)'
 			},
 			'variant:error': {
-				backgroundColor: 'light-dark(#fbdad4, #c6a29c)'
+				backgroundColor: 'var(--color-error)'
+			},
+			'variant:neutral': {
+				backgroundColor: 'light-dark(var(--color-text-secondary), #c6c6cf)'
+			},
+			'variant:disabled': {
+				backgroundColor: 'light-dark(var(--color-text-secondary), #c6c6cf)'
 			}
 		},
 		'progress-bar-mark': {
 			'placement:fill+variant:accent': {
-				backgroundColor: 'var(--color-on-light)'
+				backgroundColor: 'light-dark(#ffffff, var(--color-on-light))'
 			},
 			'placement:fill+variant:success': {
-				backgroundColor: 'var(--color-on-light)'
+				backgroundColor: 'var(--color-on-success)'
 			},
 			'placement:fill+variant:warning': {
-				backgroundColor: 'var(--color-on-light)'
+				backgroundColor: 'var(--color-on-warning)'
 			},
 			'placement:fill+variant:error': {
-				backgroundColor: 'var(--color-on-light)'
+				backgroundColor: 'var(--color-on-error)'
 			}
 		},
 		'progress-bar-track': {
@@ -590,6 +600,39 @@ export const stoneTheme = defineTheme({
 		card: {
 			base: {
 				padding: 'var(--spacing-3)'
+			},
+			'variant:muted': {
+				'--color-text-secondary': 'light-dark(#525259, #c6c6cf)'
+			},
+			'variant:blue': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
+			},
+			'variant:cyan': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
+			},
+			'variant:gray': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
+			},
+			'variant:green': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
+			},
+			'variant:orange': {
+				'--color-text-secondary': 'light-dark(#525259, #e2e2e8)'
+			},
+			'variant:pink': {
+				'--color-text-secondary': 'light-dark(#525259, #e2e2e8)'
+			},
+			'variant:purple': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
+			},
+			'variant:red': {
+				'--color-text-secondary': 'light-dark(#525259, #e2e2e8)'
+			},
+			'variant:teal': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
+			},
+			'variant:yellow': {
+				'--color-text-secondary': 'light-dark(#525259, #f0f0f9)'
 			}
 		},
 		section: {

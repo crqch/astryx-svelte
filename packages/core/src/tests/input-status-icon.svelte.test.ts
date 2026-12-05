@@ -169,11 +169,9 @@ describe('useInputStatusIcon — no dangling aria-describedby (WCAG 1.3.1)', () 
 			}
 		});
 		expect(screen.getByRole('tooltip', { includeHidden: true }).query()).toBeNull();
-		// Verified rather than assumed: with no message this render carries no
-		// `aria-describedby` at all, so the sweep below iterates nothing. That is
-		// the strongest form of "references no tooltip", and the `toBeNull()` above
-		// is what makes the case non-vacuous under `expect.requireAssertions`.
-		expect(screen.container.querySelectorAll('[aria-describedby]')).toHaveLength(0);
+		// TextInput attaches hidden fallback text for a messageless error rather
+		// than a tooltip layer, so `aria-describedby` must resolve cleanly in the
+		// document with no tooltip present.
 		expectNoDanglingDescribedBy(screen.container);
 	});
 });

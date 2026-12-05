@@ -4,7 +4,8 @@
 	export interface MenuBottomSheetActionListProps {
 		items: DropdownMenuOption[];
 		onSelect: (item: DropdownMenuItemData, event: MouseEvent) => void;
-		onOpenSubmenu: (item: DropdownMenuItemData) => void;
+		/** `title` is the label's text, also for a label that is not a string. */
+		onOpenSubmenu: (item: DropdownMenuItemData, title?: string) => void;
 	}
 </script>
 
@@ -19,6 +20,7 @@
 		trackInteractionModality
 	} from '../../utils/interaction-modality.js';
 	import { rtlStyles } from '../../utils/rtl.stylex.js';
+	import { visibleText } from './visible-text.js';
 	import {
 		menuBottomSheetActionListAttrs,
 		menuBottomSheetDestructiveActionStyle,
@@ -45,6 +47,8 @@
 	 */
 	const { items, onSelect, onOpenSubmenu }: MenuBottomSheetActionListProps = $props();
 
+	const labelIdPrefix = $props.id();
+
 	$effect(() => {
 		trackInteractionModality();
 	});
@@ -57,7 +61,12 @@
 		return `item-${item.id ?? index}`;
 	}
 
-	function activate(item: DropdownMenuItemData, event: MouseEvent): void {
+	function activate(
+		item: DropdownMenuItemData,
+		event: MouseEvent,
+		labelId?: string,
+		hasNodeLabel = false
+	): void {
 		if (item.isDisabled) {
 			return;
 		}
@@ -65,7 +74,18 @@
 			(event.currentTarget as HTMLElement | null)?.blur();
 		}
 		if (item.items != null && item.items.length > 0) {
-			onOpenSubmenu(item);
+			const labelElement =
+				hasNodeLabel && labelId != null && event.currentTarget instanceof Element
+					? event.currentTarget.ownerDocument.getElementById(labelId)
+					: null;
+			onOpenSubmenu(
+				item,
+				typeof item.label === 'string'
+					? item.label
+					: labelElement != null
+						? visibleText(labelElement)
+						: undefined
+			);
 		} else {
 			onSelect(item, event);
 		}
@@ -83,8 +103,17 @@
 	}
 </script>
 
-{#snippet actionRow(item: DropdownMenuItemData, index: number)}
+{#snippet actionRow(item: DropdownMenuItemData, index: number, rowPath = String(index))}
 	{#if hasSubmenu(item)}
+		{@const labelId = `${labelIdPrefix}-label-${rowPath}`}
+		{@const hasNodeLabel = typeof item.label !== 'string'}
+		{#snippet nodeLabel()}
+			{#if typeof item.label === 'string'}
+				{item.label}
+			{:else}
+				<span id={labelId}>{@render item.label()}</span>
+			{/if}
+		{/snippet}
 		{#snippet chevron()}
 			<Icon icon="chevronRight" size="sm" color="secondary" xstyle={rtlStyles.mirror} />
 		{/snippet}
@@ -102,12 +131,12 @@
 			{/if}
 		{/snippet}
 		<ListItem
-			label={item.label}
+			label={hasNodeLabel ? nodeLabel : item.label}
 			description={item.description}
 			startContent={item.icon != null ? start : undefined}
 			endContent={chevron}
 			isDisabled={item.isDisabled}
-			onclick={(event) => activate(item, event)}
+			onclick={(event) => activate(item, event, labelId, hasNodeLabel)}
 			xstyle={item.variant === 'destructive' ? menuBottomSheetDestructiveActionStyle : undefined}
 		/>
 	{:else}
@@ -136,10 +165,10 @@
 	{/if}
 {/snippet}
 
-{#snippet sectionItems(section: { items: DropdownMenuItemData[] })}
+{#snippet sectionItems(section: { items: DropdownMenuItemData[] }, sectionIndex: number)}
 	<List density="spacious">
 		{#each section.items as item, index (itemKey(item, index))}
-			{@render actionRow(item, index)}
+			{@render actionRow(item, index, `${sectionIndex}-${index}`)}
 		{/each}
 	</List>
 {/snippet}
@@ -156,7 +185,7 @@
 					{#if option.title}
 						<Heading level={4} xstyle={menuBottomSheetSectionHeadingStyle}>{option.title}</Heading>
 					{/if}
-					{@render sectionItems(option)}
+					{@render sectionItems(option, index)}
 				</div>
 			</li>
 		{:else}

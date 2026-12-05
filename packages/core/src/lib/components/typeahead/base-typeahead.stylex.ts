@@ -139,6 +139,7 @@ const styles = stylex.create({
 		padding: spacingVars['--spacing-3'],
 		textAlign: 'center',
 		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading'],
 		color: colorVars['--color-text-secondary']
 	},
 	loadingSpinner: {

@@ -905,14 +905,14 @@ describe('Timestamp', () => {
 			await expect.element(screen.getByTestId('ts')).not.toHaveAttribute('tabindex');
 		});
 
-		it('keeps the full absolute aria-label while the hover card is attached', async () => {
+		it('includes the visible text followed by the full absolute date in aria-label while the hover card is attached', async () => {
 			const screen = await render(Timestamp, {
 				props: { value: Date.now() / 1000 - 3600, format: 'relative', 'data-testid': 'ts' }
 			});
-			const label = tsIn(screen.container).getAttribute('aria-label');
-			expect(label).toBeTruthy();
-			// The label is the full absolute string, not the relative text.
-			expect(label).not.toContain('ago');
+			const time = tsIn(screen.container);
+			const label = time.getAttribute('aria-label') ?? '';
+			expect(label.startsWith(`${time.textContent ?? ''}, `)).toBe(true);
+			expect(label).toMatch(/\d{4}/);
 		});
 	});
 
@@ -1408,8 +1408,9 @@ describe('Timestamp', () => {
 					.formatToParts(date)
 					.find((p) => p.type === 'timeZoneName')?.value ?? '';
 			const [line] = formatTooltipLines(date, [{ format: 'full' }], 'en');
-			expect(tsIn(screen.container).getAttribute('aria-label')).toBe(
-				line.value.replace(tzPart('short'), tzPart('long'))
+			const time = tsIn(screen.container);
+			expect(time.getAttribute('aria-label')).toBe(
+				`${time.textContent ?? ''}, ${line.value.replace(tzPart('short'), tzPart('long'))}`
 			);
 		});
 	});
@@ -1460,6 +1461,24 @@ describe('Timestamp calendar systems', () => {
 		expect(text).toBe(formatInstant(INSTANT, 'date_time', 'en', { calendar: 'persian' }));
 		expect(text).toContain('Aban');
 		expect(text).toMatch(/\d:\d\d/);
+	});
+
+	it('names a standalone relative timestamp with its visible text followed by the full date', async () => {
+		const twoHoursAgo = '2026-03-25T10:00:00Z';
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-03-25T12:00:00Z'));
+		try {
+			const screen = await render(Timestamp, {
+				props: { value: twoHoursAgo, format: 'relative', hasTooltip: false, 'data-testid': 'ts' }
+			});
+			const time = tsIn(screen.container);
+			const label = time.getAttribute('aria-label') ?? '';
+			expect(time.textContent).toBe('2 hours ago');
+			expect(label.startsWith('2 hours ago, ')).toBe(true);
+			expect(label).toContain('2026');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('keeps system_date Gregorian ISO under a provider calendar', async () => {

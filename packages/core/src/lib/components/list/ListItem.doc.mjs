@@ -27,7 +27,7 @@ export default {
 			name: 'description',
 			type: 'string | Snippet',
 			description:
-				'Secondary content below the label. A plain string gets single-line truncation automatically; a ReactNode lets child components control their own wrapping and line-clamp behavior.'
+				'Secondary content below the label: a plain string shows on one line and the row cuts long text with an ellipsis, so for full text pass a node, for example description={<Text type="supporting">…</Text>}. A node controls its own wrapping and line clamp.'
 		},
 		{
 			name: 'startContent',
@@ -48,7 +48,7 @@ export default {
 			name: 'interactiveRef',
 			type: '() => HTMLElement | null',
 			description:
-				"Ref to a nested control (e.g. a checkbox in startContent) that owns the item's keyboard access and action. The row becomes an enlarged click/tap target that delegates surface clicks to it (useClickableContainer) and renders no invisible button/anchor, so the row adds no second tab stop (WCAG 4.1.2). Mutually exclusive with onClick/href; those are ignored when set."
+				"Ref to a nested control (e.g. a checkbox in startContent) that owns the item's keyboard access and action. The row becomes an enlarged click/tap target that delegates surface clicks to it (useClickableContainer) and renders no invisible button/anchor, so the row adds no second tab stop (WCAG 4.1.2). Mutually exclusive with onClick/href; those are ignored when set. While the row is selected it writes aria-current on the control unless the control has its own; do not set the row's value on the control yourself."
 		},
 		{
 			name: 'href',
@@ -86,7 +86,7 @@ export default {
 			name: 'isSelected',
 			type: 'boolean',
 			description:
-				'Selected state; marks the item as the current one with aria-current="true" (a list item cannot carry aria-selected).',
+				'Selected state; marks the item as the current one with aria-current="true" (a list item cannot carry aria-selected). On a row with onClick or href, the marker sits on the row\'s button or link, which takes focus; on a row with interactiveRef, on the control it delegates to.',
 			default: 'false'
 		},
 		{
@@ -96,15 +96,22 @@ export default {
 				"The row's item key, a string or a number from the data (the shape Table's idKey returns). It is the row's identity for the list's animated layout (List animatedLayout): with a handle, the list matches rows by it to animate inserts, removals and moves, and a row without one changes at once. In a reorderable List (List reorderable), it is the key the reorderable object's onReorder reports and isReorderable is asked about, and a row without one has no reorder handle and keeps its place. Separate from React's key."
 		},
 		{
-			name: 'swipeActions',
-			type: '{leading?: ItemSwipeAction[]; trailing?: ItemSwipeAction[]}',
+			name: 'swipe',
+			type: 'Swipe',
 			description:
-				"Swipe actions for touch, passed through to Item unchanged: the verbs a sideways drag uncovers on each side, each `{id?, label, icon?, onActivate, isDisabled?, variant?: 'neutral' | 'accent' | 'destructive', hasRemoval?}`. See Item.swipeActions; List clips its rows in the inline axis for them."
+				"Swipe actions for touch, made by createSwipe({leading?, trailing?, swipeBehavior?}) and passed to Item with this row's itemKey added: the verbs a sideways drag uncovers on each side, each `{id, label, icon?, onActivate({id, itemKey}), isDisabled?, variant?: ItemSwipeActionVariant, hasRemoval?}`, where `itemKey` is this row's. One definition at module scope serves every row. See Item.swipe; List clips its rows in the inline axis for them. A verb reachable only by swipe is unreachable by keyboard and by mouse, so give each entry a second home in the row."
+		},
+		{
+			name: 'swipeActions',
+			type: 'ItemSwipeActions',
+			description:
+				"Deprecated (DEP-0017): pass swipe={createSwipe({leading, trailing})} instead. Each entry is `{id?, label, icon?, onActivate, isDisabled?, variant?: 'neutral' | 'accent' | 'destructive', hasRemoval?}`. Passed through to Item unchanged; astryx upgrade rewrites static uses."
 		},
 		{
 			name: 'swipeBehavior',
 			type: "'reveal' | 'commit'",
-			description: 'What a swipe does, passed through to Item unchanged. See Item.swipeBehavior.',
+			description:
+				"Deprecated (DEP-0017): pass swipeBehavior in createSwipe's options instead. Passed through to Item unchanged; astryx upgrade rewrites static uses.",
 			default: "'reveal'"
 		}
 	]

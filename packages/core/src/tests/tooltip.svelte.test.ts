@@ -562,3 +562,66 @@ describe('Tooltip', () => {
 		});
 	});
 });
+
+describe('script focus after a pointer press that focused nothing', () => {
+	beforeEach(() => {
+		__resetInteractionModalityForTest();
+	});
+
+	function focusByScript(element: HTMLElement) {
+		const realMatches = element.matches.bind(element);
+		vi.spyOn(element, 'matches').mockImplementation((selector: string) =>
+			selector === ':focus-visible' ? true : realMatches(selector)
+		);
+		element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+	}
+
+	it.each([
+		['mouse', 'mouse'],
+		['finger', 'touch']
+	])(
+		'opens nothing on a button trigger after a %s press on the page',
+		async (_label, pointerType) => {
+			const onOpenChange = vi.fn();
+			const screen = await render(Tooltip, {
+				props: { content: 'Save', onOpenChange, delay: 0 }
+			});
+			const trigger = await triggerIn(screen.container);
+			document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType, bubbles: true }));
+			focusByScript(trigger);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(onOpenChange).not.toHaveBeenCalledWith(true);
+		}
+	);
+
+	it('still opens on a text-field trigger, which a pointer press leaves focus-visible', async () => {
+		const onOpenChange = vi.fn();
+		const screen = await render(TooltipTouch, {
+			props: { content: 'Amount in euros', onOpenChange, delay: 0, trigger: 'input' }
+		});
+		const trigger = await triggerIn(screen.container, 'input');
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })
+		);
+		focusByScript(trigger);
+		await vi.waitFor(() => {
+			expect(onOpenChange).toHaveBeenCalledWith(true);
+		});
+	});
+
+	it('still opens on a button trigger when a key press came after the pointer press', async () => {
+		const onOpenChange = vi.fn();
+		const screen = await render(Tooltip, {
+			props: { content: 'Save', onOpenChange, delay: 0 }
+		});
+		const trigger = await triggerIn(screen.container);
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })
+		);
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+		focusByScript(trigger);
+		await vi.waitFor(() => {
+			expect(onOpenChange).toHaveBeenCalledWith(true);
+		});
+	});
+});

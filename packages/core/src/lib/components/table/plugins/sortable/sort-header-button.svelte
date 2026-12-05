@@ -17,7 +17,12 @@
 	import Icon from '../../../icon/icon.svelte';
 	import { useTranslator } from '../../../../i18n/use-translator.svelte.js';
 	import { buildAriaLabel, getNextDirection, resolveSortKey } from './sort-utils.js';
-	import { sortButtonAttrs, sortIconWrapperAttrs, sortRankAttrs } from './sortable.stylex.js';
+	import {
+		sortButtonAttrs,
+		sortIconWrapperAttrs,
+		sortLabelAttrs,
+		sortRankAttrs
+	} from './sortable.stylex.js';
 
 	/**
 	 * Ported from Astryx's `SortHeaderButton`.
@@ -48,6 +53,7 @@
 	const ariaLabel = $derived(buildAriaLabel(t, column, direction, rank, config().sort.length));
 
 	const buttonAttrs = $derived(sortButtonAttrs(column.align));
+	const labelAttrs = sortLabelAttrs();
 	const rankAttrs = sortRankAttrs();
 	const iconAttrs = $derived(sortIconWrapperAttrs(direction != null));
 
@@ -95,7 +101,7 @@
 	aria-label={ariaLabel}
 	onclick={handleClick}
 >
-	<span
+	<span class={labelAttrs.class} style={labelAttrs.style}
 		>{#if typeof inner === 'function'}{@render inner()}{:else}{inner ?? ''}{/if}</span
 	>
 	<span class={iconAttrs.class} style={iconAttrs.style}>

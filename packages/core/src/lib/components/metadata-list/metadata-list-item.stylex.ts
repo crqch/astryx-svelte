@@ -7,6 +7,8 @@ import {
 	typeScaleVars
 } from '../../styles/tokens.stylex.js';
 
+const VALUE_OVERFLOW_WRAP = 'break-word';
+
 const styles = stylex.create({
 	// Label (dt), inline — side by side with its value.
 	label: {
@@ -30,13 +32,14 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		minHeight: 24,
-		wordBreak: 'break-word'
+		overflowWrap: VALUE_OVERFLOW_WRAP
 	},
 	// Stacked layout — the pair wrapped in a column.
 	stackedWrapper: {
 		display: 'flex',
 		flexDirection: 'column',
-		gap: spacingVars['--spacing-0-5']
+		gap: spacingVars['--spacing-0-5'],
+		minWidth: 0
 	},
 	stackedLabel: {
 		color: colorVars['--color-text-secondary'],
@@ -47,7 +50,8 @@ const styles = stylex.create({
 		alignItems: 'center',
 		gap: spacingVars['--spacing-2'],
 		margin: 0,
-		padding: 0
+		padding: 0,
+		wordBreak: 'break-word'
 	},
 	stackedValue: {
 		color: colorVars['--color-text-primary'],
@@ -55,7 +59,7 @@ const styles = stylex.create({
 		lineHeight: typeScaleVars['--text-body-leading'],
 		margin: 0,
 		padding: 0,
-		wordBreak: 'break-word'
+		overflowWrap: VALUE_OVERFLOW_WRAP
 	},
 	iconWrapper: {
 		display: 'inline-flex',

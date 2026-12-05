@@ -22,7 +22,8 @@ export default {
 				states: ['mode', 'selected']
 			},
 			{
-				className: 'astryx-top-nav-heading'
+				className: 'astryx-top-nav-heading',
+				states: ['mode']
 			},
 			{
 				className: 'astryx-top-nav-mega-menu',

@@ -72,18 +72,25 @@
 		 * correct amount of space.
 		 */
 		overflowRenderer?: Snippet<[OverflowItem<T>[]]>;
+		/**
+		 * Called when the set of overflowing items changes, with each hidden item
+		 * and its original index. Runs after measurement and stays empty when all
+		 * items fit.
+		 */
+		onOverflowChange?: (overflowItems: OverflowItem<T>[]) => void;
 	}
 </script>
 
 <script lang="ts" generics="T">
+	import { untrack } from 'svelte';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
-	import { useOverflow } from '../../hooks/use-overflow.svelte.js';
+	import { useOverflowInternal } from '../../hooks/use-overflow.svelte.js';
 	import {
+		gapTokens,
 		overflowListContainerAttrs,
 		overflowListMeasureAttrs,
-		overflowListMeasureIndicatorAttrs,
-		spacingToPx
+		overflowListMeasureIndicatorAttrs
 	} from './overflow-list.stylex.js';
 
 	/**
@@ -112,26 +119,40 @@
 		collapseFrom = 'end',
 		behavior = 'observeSelf',
 		overflowRenderer,
+		onOverflowChange,
 		class: className,
 		style: styleProp,
 		xstyle,
 		...rest
 	}: OverflowListProps<T> = $props();
 
-	const overflow = useOverflow(
+	const observeParent = $derived(behavior === 'observeParent');
+	const isMultiRow = $derived(maxRows != null && maxRows > 1);
+
+	let measureEpoch = $state(0);
+	let measuredEpoch = $state(0);
+
+	// Only the multi-row path renders from `rowHeight` (it caps the container's
+	// height) and only single-row tracks inline bounds, so each path tracks only
+	// what it reads.
+	const overflow = useOverflowInternal(
 		() => items.length,
 		() => ({
-			gap: spacingToPx[gap],
 			minVisibleItems,
 			maxVisibleItems,
 			maxRows,
 			collapseFrom,
 			behavior
+		}),
+		() => ({
+			tracksRows: isMultiRow,
+			tracksInlineBounds: !isMultiRow,
+			gapToken: gapTokens[gap],
+			onMeasure: () => {
+				measuredEpoch = untrack(() => measureEpoch);
+			}
 		})
 	);
-
-	const observeParent = $derived(behavior === 'observeParent');
-	const isMultiRow = $derived(maxRows != null && maxRows > 1);
 
 	const allItems = $derived<OverflowItem<T>[]>(items.map((value, index) => ({ value, index })));
 
@@ -146,6 +167,44 @@
 			: allItems.slice(0, items.length - overflow.visibleCount)
 	);
 
+	$effect(() => {
+		if (!onOverflowChange) {
+			return;
+		}
+		for (let i = 0; i < items.length; i++) {
+			void items[i];
+		}
+		void gap;
+		void minVisibleItems;
+		void maxVisibleItems;
+		void maxRows;
+		void collapseFrom;
+		void behavior;
+		untrack(() => {
+			measureEpoch += 1;
+			overflow.remeasure();
+		});
+	});
+
+	let reportedItems: OverflowItem<T>[] = [];
+	$effect(() => {
+		if (!onOverflowChange || measuredEpoch !== measureEpoch) {
+			return;
+		}
+		const next = overflowItems;
+		if (
+			next.length === reportedItems.length &&
+			next.every(
+				(entry, index) =>
+					entry.index === reportedItems[index].index && entry.value === reportedItems[index].value
+			)
+		) {
+			return;
+		}
+		reportedItems = next;
+		untrack(() => onOverflowChange(next));
+	});
+
 	const measure = $derived(overflowListMeasureAttrs(gap));
 	const measureIndicator = overflowListMeasureIndicatorAttrs();
 	const theme = themeProps('overflow-list');
@@ -156,6 +215,7 @@
 			isMultiRow,
 			maxRows,
 			rowHeight: overflow.rowHeight,
+			inlineBounds: overflow.inlineBounds,
 			xstyle
 		})
 	);

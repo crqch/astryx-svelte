@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { sx, type SvelteStyleAttrs } from '../internal/sx.js';
-import { colorVars, typographyVars } from '../styles/tokens.stylex.js';
+import { colorVars, typeScaleVars, typographyVars } from '../styles/tokens.stylex.js';
 import type { ThemeMode } from './types.js';
 
 /**
@@ -17,7 +17,11 @@ const wrapperStyles = stylex.create({
 	base: {
 		display: 'contents',
 		color: colorVars['--color-text-primary'],
-		fontFamily: typographyVars['--font-family-body']
+		fontFamily: typographyVars['--font-family-body'],
+		// Text that only inherits its size and line height takes this theme's
+		// body size and body leading, a nested theme's own included.
+		fontSize: typeScaleVars['--text-body-size'],
+		lineHeight: typeScaleVars['--text-body-leading']
 	},
 	light: {
 		colorScheme: 'light'
@@ -35,13 +39,19 @@ const wrapperStyles = stylex.create({
 	}
 });
 
-export function themeWrapperAttrs(mode: ThemeMode, reducesMotion: boolean): SvelteStyleAttrs {
+export function themeWrapperAttrs(
+	mode: ThemeMode,
+	reducesMotion: boolean,
+	parentForces = false
+): SvelteStyleAttrs {
 	const colorSchemeStyle =
 		mode === 'dark'
 			? wrapperStyles.dark
 			: mode === 'light'
 				? wrapperStyles.light
-				: wrapperStyles.system;
+				: parentForces
+					? wrapperStyles.system
+					: null;
 
 	return sx(wrapperStyles.base, colorSchemeStyle, reducesMotion && wrapperStyles.reducedMotion);
 }

@@ -78,7 +78,7 @@ export default {
 			name: 'icon',
 			type: 'Snippet | IconName',
 			description:
-				'Icon to display before the label. See `astryx docs icons` for valid semantic names.'
+				"Icon to display before the label; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'label',

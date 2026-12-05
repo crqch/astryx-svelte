@@ -5,6 +5,10 @@ import { layerStructureReset } from './layer-structure-reset.stylex.js';
 import { layerTextReset } from './layer-text-reset.stylex.js';
 import { layerViewportInset } from './layer-viewport-inset.stylex.js';
 
+// The keyboard lift every block inset reads (`LAYER_LIFT_PROPERTY` in
+// layer-slide-rules.ts). StyleX resolves only constants defined in this file.
+const LIFT = 'var(--_astryx-layer-lift, 0px)';
+
 /**
  * The layer container's own styles, from Astryx's `Layer/useLayer.tsx`.
  *
@@ -109,31 +113,117 @@ const styles = stylex.create({
 			`calc(${layerViewportInset.maxBlockSizeFallback})`
 		)
 	},
-	// Alignment-axis gutter (spec:AST-059 FR1): a margin on the far viewport
-	// edge of the alignment axis — one on the anchor-facing edge would push an
-	// aligned layer off its anchor — or both edges for a centered layer. The
-	// flip tactic mirrors it with the area. The slide options carry both
-	// (see layerSlideRules.ts).
-	gutterInlineEnd: {
+	// Anchor geometry. Insets that call `anchor()` place an anchored layer
+	// against the viewport itself, so an option fits only where the layer stays
+	// on screen, even when the anchor runs past the viewport.
+	// Every block-start inset subtracts the keyboard lift and every block-end
+	// inset adds it. The flip tactics mirror insets, margins, and self
+	// alignment together; `getSelfAlignment` writes the self alignment inline.
+	//
+	// Placement axis: the inset on the anchor side meets the anchor's far edge
+	// and the other meets the viewport edge. The placement margins above hold
+	// the clearance and the gutter.
+	sideBelow: {
+		insetBlockStart: `calc(anchor(outside) - ${LIFT})`,
+		insetBlockEnd: `calc(${LIFT})`
+	},
+	sideAbove: {
+		insetBlockStart: `calc(0px - ${LIFT})`,
+		insetBlockEnd: `calc(anchor(outside) + ${LIFT})`
+	},
+	sideEnd: {
+		insetInlineStart: 'anchor(outside)',
+		insetInlineEnd: 0
+	},
+	sideStart: {
+		insetInlineStart: 0,
+		insetInlineEnd: 'anchor(outside)'
+	},
+	// Alignment axis of an aligned layer: the aligned inset meets the anchor's
+	// edge, held off the viewport edge by the gutter, and the far inset meets
+	// the viewport edge with the gutter as its margin. A margin on the aligned
+	// edge would push the layer off its anchor.
+	alignInlineStart: {
+		insetInlineStart: stylex.firstThatWorks(
+			`max(${layerViewportInset.gutterInline}, anchor(inside))`,
+			`max(${layerViewportInset.gutterInlineFallback}, anchor(inside))`
+		),
+		insetInlineEnd: 0,
 		marginInlineEnd: stylex.firstThatWorks(
 			`calc(${layerViewportInset.gutterInline})`,
 			`calc(${layerViewportInset.gutterInlineFallback})`
 		)
 	},
-	gutterInlineStart: {
+	alignInlineEnd: {
+		insetInlineStart: 0,
+		insetInlineEnd: stylex.firstThatWorks(
+			`max(${layerViewportInset.gutterInline}, anchor(inside))`,
+			`max(${layerViewportInset.gutterInlineFallback}, anchor(inside))`
+		),
 		marginInlineStart: stylex.firstThatWorks(
 			`calc(${layerViewportInset.gutterInline})`,
 			`calc(${layerViewportInset.gutterInlineFallback})`
 		)
 	},
-	gutterBlockEnd: {
+	alignBlockStart: {
+		insetBlockStart: stylex.firstThatWorks(
+			`calc(max(${layerViewportInset.gutterBlock}, anchor(inside)) - ${LIFT})`,
+			`calc(max(${layerViewportInset.gutterBlockFallback}, anchor(inside)) - ${LIFT})`
+		),
+		insetBlockEnd: `calc(${LIFT})`,
 		marginBlockEnd: stylex.firstThatWorks(
 			`calc(${layerViewportInset.gutterBlock})`,
 			`calc(${layerViewportInset.gutterBlockFallback})`
 		)
 	},
-	gutterBlockStart: {
+	alignBlockEnd: {
+		insetBlockStart: `calc(0px - ${LIFT})`,
+		insetBlockEnd: stylex.firstThatWorks(
+			`calc(max(${layerViewportInset.gutterBlock}, anchor(inside)) + ${LIFT})`,
+			`calc(max(${layerViewportInset.gutterBlockFallback}, anchor(inside)) + ${LIFT})`
+		),
 		marginBlockStart: stylex.firstThatWorks(
+			`calc(${layerViewportInset.gutterBlock})`,
+			`calc(${layerViewportInset.gutterBlockFallback})`
+		)
+	},
+	// While the anchor is out of view the aligned inset follows the anchor
+	// without the gutter's hold, so the layer keeps the position its flips give
+	// it instead of sliding to the edge.
+	heldInlineStart: {
+		insetInlineStart: 'anchor(inside)'
+	},
+	heldInlineEnd: {
+		insetInlineEnd: 'anchor(inside)'
+	},
+	heldBlockStart: {
+		insetBlockStart: `calc(anchor(inside) - ${LIFT})`
+	},
+	heldBlockEnd: {
+		insetBlockEnd: `calc(anchor(inside) + ${LIFT})`
+	},
+	// Alignment axis of a centered layer: both insets meet the viewport edges
+	// with the gutter as both margins.
+	centerInline: {
+		insetInlineStart: 0,
+		insetInlineEnd: 0,
+		marginInlineStart: stylex.firstThatWorks(
+			`calc(${layerViewportInset.gutterInline})`,
+			`calc(${layerViewportInset.gutterInlineFallback})`
+		),
+		marginInlineEnd: stylex.firstThatWorks(
+			`calc(${layerViewportInset.gutterInline})`,
+			`calc(${layerViewportInset.gutterInlineFallback})`
+		)
+	},
+	centerBlock: {
+		insetBlockStart: `calc(0px - ${LIFT})`,
+		insetBlockEnd: `calc(${LIFT})`,
+		marginBlockStart: stylex.firstThatWorks(
+			`calc(${layerViewportInset.gutterBlock})`,
+			`calc(${layerViewportInset.gutterBlockFallback})`
+		),
+		marginBlockEnd: stylex.firstThatWorks(
 			`calc(${layerViewportInset.gutterBlock})`,
 			`calc(${layerViewportInset.gutterBlockFallback})`
 		)
@@ -146,29 +236,45 @@ function toCssLength(value: number | string): string {
 }
 
 /**
- * The gutter styles for a placement/alignment pair: the far viewport edge of
- * the alignment axis, or both edges when centered (spec:AST-059 FR1).
+ * The anchor geometry for a placement/alignment pair: the placement-axis
+ * insets, then the alignment-axis insets and gutter. An aligned layer whose
+ * anchor is out of view follows the anchor without the gutter's hold.
  */
-function gutterStyles(
+function getAnchorGeometry(
 	placement: 'above' | 'below' | 'start' | 'end',
-	alignment: 'start' | 'center' | 'end'
-) {
-	if (placement === 'above' || placement === 'below') {
-		if (alignment === 'start') {
-			return [styles.gutterInlineEnd];
-		}
-		if (alignment === 'end') {
-			return [styles.gutterInlineStart];
-		}
-		return [styles.gutterInlineStart, styles.gutterInlineEnd];
+	alignment: 'start' | 'center' | 'end',
+	isAnchorInView: boolean
+): StyleArg[] {
+	const isBlockSide = placement === 'above' || placement === 'below';
+	const side =
+		placement === 'above'
+			? styles.sideAbove
+			: placement === 'below'
+				? styles.sideBelow
+				: placement === 'start'
+					? styles.sideStart
+					: styles.sideEnd;
+	if (alignment === 'center') {
+		return [side, isBlockSide ? styles.centerInline : styles.centerBlock];
 	}
-	if (alignment === 'start') {
-		return [styles.gutterBlockEnd];
-	}
-	if (alignment === 'end') {
-		return [styles.gutterBlockStart];
-	}
-	return [styles.gutterBlockStart, styles.gutterBlockEnd];
+	const isStart = alignment === 'start';
+	const aligned = isBlockSide
+		? isStart
+			? styles.alignInlineStart
+			: styles.alignInlineEnd
+		: isStart
+			? styles.alignBlockStart
+			: styles.alignBlockEnd;
+	const held = isAnchorInView
+		? null
+		: isBlockSide
+			? isStart
+				? styles.heldInlineStart
+				: styles.heldInlineEnd
+			: isStart
+				? styles.heldBlockStart
+				: styles.heldBlockEnd;
+	return held == null ? [side, aligned] : [side, aligned, held];
 }
 
 /**
@@ -176,7 +282,7 @@ function gutterStyles(
  *
  * Reproduces both of upstream's `stylex.props` calls: context mode combines
  * `base`, the keyboard cap, the anchor-clear scroll, the viewport fit and its
- * gutter with the caller's `xstyle`; fixed mode swaps all of that for `fixed`.
+ * geometry with the caller's `xstyle`; fixed mode swaps all of that for `fixed`.
  *
  * `offset` composes between the two, as upstream does: anchor mode only
  * (custom mode owns its own insets), and the axis follows the placement. The
@@ -190,7 +296,8 @@ export function layerAttrs(
 	positioning: 'anchor' | 'custom' = 'anchor',
 	placement: 'above' | 'below' | 'start' | 'end' = 'above',
 	alignment: 'start' | 'center' | 'end' = 'center',
-	keepsAnchorClear = false
+	keepsAnchorClear = false,
+	isAnchorInView = true
 ): SvelteStyleAttrs {
 	const clearance = offset ? toCssLength(offset) : null;
 	const offsetStyle =
@@ -214,7 +321,7 @@ export function layerAttrs(
 
 	const viewportStyles =
 		!isFixed && positioning === 'anchor'
-			? [styles.viewportFit, ...gutterStyles(placement, alignment)]
+			? [styles.viewportFit, ...getAnchorGeometry(placement, alignment, isAnchorInView)]
 			: null;
 
 	// The overlay root is not inside any padded container, so the inherited

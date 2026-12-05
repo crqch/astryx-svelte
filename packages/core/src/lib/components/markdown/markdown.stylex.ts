@@ -69,23 +69,18 @@ const cellAlignStyles = stylex.create({
 const markdownTableCellStyles = stylex.create({
 	cell: {
 		boxSizing: 'content-box',
-		maxWidth: 'none',
 		overflow: 'visible',
-		overflowWrap: 'break-word',
 		paddingBlock: spacingVars['--spacing-2'],
-		paddingInline: spacingVars['--spacing-2'],
-		wordBreak: 'normal'
+		paddingInline: spacingVars['--spacing-2']
 	},
 	headerCell: {
 		boxSizing: 'content-box',
-		maxWidth: 'none',
 		overflow: 'visible',
 		overflowWrap: 'break-word',
 		paddingBlock: spacingVars['--spacing-2'],
 		paddingInline: spacingVars['--spacing-2'],
 		textOverflow: 'clip',
-		whiteSpace: 'normal',
-		wordBreak: 'normal'
+		whiteSpace: 'normal'
 	},
 	// Inline Code sets `word-break: break-word` so a long token cannot widen a
 	// paragraph. Inside a table cell that same rule zeroes the token's
@@ -263,18 +258,6 @@ const styles = stylex.create({
 		'--container-padding-inline-end': '0px',
 		'--container-padding-block-start': '0px',
 		'--container-padding-block-end': '0px'
-	},
-	blockIndent: {
-		marginInline: `calc(-1 * ${spacingVars['--spacing-2']})`,
-		// Static Markdown lists never host swipe actions. Let outside counter ink
-		// paint through both ordered and unordered ancestors.
-		overflowInline: 'visible'
-	},
-	// Numbered document lists keep their ordinary text inset regardless of
-	// counter width, matching RichText's native outside markers.
-	markerGutter: {
-		marginInlineStart: `calc(-1 * (${spacingVars['--spacing-2']} + ${spacingVars['--spacing-4']}))`,
-		paddingInlineStart: spacingVars['--spacing-4']
 	},
 	// HR
 	hr: {
@@ -478,17 +461,6 @@ export function markdownTaskListWrapperAttrs(ctx: BlockStyleContext): SvelteStyl
 /** The wrapper `<div>` around a plain list. */
 export function markdownListWrapperAttrs(ctx: BlockStyleContext): SvelteStyleAttrs {
 	return sx(getElementSpacing(ctx.node, ctx.density), ...proseStyles(ctx), ...edgeStyles(ctx));
-}
-
-/** The negative inline margin both list flavours hand to `List`/`CheckboxList`. */
-export const markdownBlockIndentXstyle: StyleArg = styles.blockIndent;
-
-/**
- * The list's inset: the block indent, plus the marker gutter that keeps an
- * ordered list's ordinary text inset whatever the counter width.
- */
-export function markdownListIndentXstyle(ordered: boolean): StyleArg {
-	return [styles.blockIndent, ordered && styles.markerGutter];
 }
 
 /** The horizontal-scrolling `<div>` around a table. */

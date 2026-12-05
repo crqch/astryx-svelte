@@ -55,7 +55,8 @@ export default {
 		derived: [
 			{
 				property: 'borderRadius',
-				vars: ['--_card-radius']
+				vars: ['--_card-radius'],
+				corners: true
 			},
 			{
 				property: 'padding',
@@ -166,7 +167,7 @@ export default {
 		},
 		{
 			name: 'padding',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description:
 				"Internal padding using the spacing scale. Omit it and the card takes the theme's card padding rather than a step, so passing a step is a decision to override the theme, not a way to restate the default.",
 			default: "the theme's card padding (spacing step 4 with no theme)"

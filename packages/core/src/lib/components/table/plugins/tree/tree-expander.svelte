@@ -1,5 +1,7 @@
 <script lang="ts" module>
 	export interface TreeExpanderProps {
+		/** Row id for linking `aria-controls` to child rows. */
+		rowId: string;
 		/** Whether this row is currently expanded. */
 		isExpanded: boolean;
 		/** Toggle this row's expansion. */
@@ -11,6 +13,7 @@
 	import Icon from '../../../icon/icon.svelte';
 	import { useTranslator } from '../../../../i18n/index.js';
 	import { useTableContext } from '../../table-context.svelte.js';
+	import { useTreeDomLinks } from './tree-context.svelte.js';
 	import {
 		treeChevronIconCollapsedStyle,
 		treeChevronIconExpandedStyle,
@@ -24,9 +27,10 @@
 	 * `stopPropagation` (a row-level click handler from another plugin must not
 	 * also fire), both ARIA attributes and the two translator keys are upstream's.
 	 */
-	let { isExpanded, onToggle }: TreeExpanderProps = $props();
+	let { rowId, isExpanded, onToggle }: TreeExpanderProps = $props();
 
 	const t = useTranslator();
+	const links = useTreeDomLinks();
 
 	const tableContext = useTableContext();
 	const isCompact = $derived(tableContext?.().density === 'compact');
@@ -36,9 +40,27 @@
 		treeChevronIconStyle,
 		isExpanded ? treeChevronIconExpandedStyle : treeChevronIconCollapsedStyle
 	]);
+
+	function attachExpander(button: HTMLButtonElement): (() => void) | undefined {
+		if (!links) {
+			return undefined;
+		}
+		const id = rowId;
+		links.expanders.set(id, button);
+		const rowEl = button.closest('tr');
+		if (rowEl) {
+			links.syncRowAriaControls(rowEl);
+		}
+		return () => {
+			if (links.expanders.get(id) === button) {
+				links.expanders.delete(id);
+			}
+		};
+	}
 </script>
 
 <button
+	{@attach attachExpander}
 	type="button"
 	class={buttonAttrs.class}
 	style={buttonAttrs.style}

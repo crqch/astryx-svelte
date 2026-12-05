@@ -10,7 +10,7 @@ export default {
 	displayName: 'Chat Composer',
 	subComponentOf: 'Chat',
 	description:
-		'Layout shell for a chat composer. Arranges named slots (drawer, header, input, footer, send) with page-radius container, elevation, a keyboard-only editor focus ring, and concentric inner radius for child elements.',
+		'Layout shell for a chat composer. Arranges named slots (drawer, header, input, footer, send) with chat-radius container, elevation, a keyboard-only editor focus ring, and concentric inner radius for child elements.',
 	keywords: [
 		'chat',
 		'message',

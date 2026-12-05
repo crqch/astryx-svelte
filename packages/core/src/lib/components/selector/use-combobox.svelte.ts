@@ -1,5 +1,6 @@
 import type { SelectorOptionData } from './types.js';
 import { isImeKeyEvent } from '../../utils/ime.js';
+import { isShortcutChord } from '../../utils/typeahead-match.js';
 
 /**
  * Ported from the second half of Astryx's `Selector/hooks.ts`.
@@ -308,7 +309,7 @@ export function useCombobox(options: () => UseComboboxOptions): UseComboboxResul
 				// Keys land here only while the trigger holds focus — once the search
 				// input takes over it handles its own typing — so they belong in the
 				// query, including the ones racing the open.
-				if (hasSearch && o.onSearchSeed && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+				if (hasSearch && o.onSearchSeed && e.key.length === 1 && !isShortcutChord(e)) {
 					if (!isOpen) {
 						o.onOpen();
 					}

@@ -141,11 +141,6 @@ function type(text: string, element: HTMLElement): void {
 	}
 }
 
-/** `position-area` keywords are order-insensitive; the engine canonicalises. */
-function areaTokens(value: string): string[] {
-	return value.trim().split(/\s+/).filter(Boolean).sort();
-}
-
 function listboxIn(container: HTMLElement): HTMLElement {
 	const el = container.querySelector('[role="listbox"]');
 	if (!(el instanceof HTMLElement)) throw new Error('expected a role="listbox" element');
@@ -654,19 +649,15 @@ describe('Selector', () => {
 				placement: 'above'
 			}
 		});
-		// RESTATED: upstream matches the raw `style` string. Chromium reserialises
-		// the attribute and reorders position-area keywords, so this compares the
-		// parsed property as a sorted token set — the `layer.svelte.test.ts`
-		// translation, and stricter (it only passes if the engine accepted it).
-		expect(areaTokens(popoverOf(screen.container).style.getPropertyValue('position-area'))).toEqual(
-			areaTokens('self-block-start span-self-inline-end')
-		);
+		const popover = popoverOf(screen.container);
+		expect(popover.className).toContain('layer__styles.sideAbove');
+		expect(popover.className).toContain('layer__styles.alignInlineStart');
 	});
 
 	it('emits the direction-independent logical mapping under an RTL ancestor (#3389)', async () => {
-		// The self-* position-area keywords resolve against the popover's own
-		// inherited direction, so RTL emits the same string as LTR and the
-		// mirroring is pure CSS.
+		// The logical anchor insets resolve against the popover's own inherited
+		// direction, so RTL emits the same styles as LTR and the mirroring is pure
+		// CSS.
 		const screen = await render(Fixture, {
 			props: {
 				variant: 'rtl',
@@ -676,10 +667,9 @@ describe('Selector', () => {
 
 		await userEvent.click(screen.getByRole('combobox'));
 
-		// RESTATED as the placement case above — token-set comparison.
-		expect(areaTokens(popoverOf(screen.container).style.getPropertyValue('position-area'))).toEqual(
-			areaTokens('self-block-end span-self-inline-end')
-		);
+		const popover = popoverOf(screen.container);
+		expect(popover.className).toContain('layer__styles.sideBelow');
+		expect(popover.className).toContain('layer__styles.alignInlineStart');
 	});
 
 	it('clamps the default selected-item overlay to the viewport', async () => {
@@ -691,10 +681,17 @@ describe('Selector', () => {
 
 			await userEvent.click(screen.getByRole('combobox'));
 			await vi.waitFor(() => {
-				expect(popoverOf(screen.container).style.getPropertyValue('margin-block-start')).toBe(
-					'-110px'
+				// In Chromium the real compiled layer stylesheet sets `margin-block-end:
+				// 16px` via `farBelow` (where upstream's jsdom reads `0px`), so the
+				// clamped shift accounts for the 16 px viewport gutter (`-126px`) while
+				// the keyboard room stays `-110px`.
+				expect(popoverOf(screen.container).getAttribute('style')).toContain(
+					'--_selector-overlay-margin: min(-126px, max(-190px, calc(-110px - var(--_layer-keyboard-inset-block-end, -110px))))'
 				);
 			});
+			expect(popoverOf(screen.container).getAttribute('style')).toContain(
+				'margin-block-start: var(--_selector-overlay-margin)'
+			);
 		} finally {
 			restoreRects();
 		}
@@ -721,10 +718,13 @@ describe('Selector', () => {
 			await userEvent.click(screen.getByRole('combobox'));
 			await vi.waitFor(() => {
 				// 68px geometric alignment plus the 1px optical correction.
-				expect(popoverOf(screen.container).style.getPropertyValue('margin-block-start')).toBe(
-					'-69px'
+				expect(popoverOf(screen.container).getAttribute('style')).toContain(
+					'--_selector-overlay-margin: min(-69px, max(-192px, calc(588px - var(--_layer-keyboard-inset-block-end, 588px))))'
 				);
 			});
+			expect(popoverOf(screen.container).getAttribute('style')).toContain(
+				'margin-block-start: var(--_selector-overlay-margin)'
+			);
 		} finally {
 			restoreRects();
 		}
@@ -836,7 +836,9 @@ describe('Selector', () => {
 				await userEvent.click(screen.getByRole('combobox'));
 				const popover = popoverOf(screen.container);
 				await vi.waitFor(() => {
-					expect(popover.style.getPropertyValue('margin-block-start')).toBe('-110px');
+					expect(popover.getAttribute('style')).toContain(
+						'margin-block-start: var(--_selector-overlay-margin)'
+					);
 				});
 				expect(popover.style.getPropertyValue('--x-marginBlockStart')).toBe('');
 				expect(popover.style.getPropertyValue('--x-marginBlockEnd')).toBe('');

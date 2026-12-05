@@ -1,20 +1,14 @@
 /** PORTS: theme/expandRadiusScale.test.ts */
 
 import { describe, expect, it } from 'vitest';
+import { radiusDefaults } from '$lib/styles/tokens.stylex.js';
+import { defineTheme } from '$lib/theme/define-theme.js';
 import { expandRadiusScale } from '$lib/theme/expand-radius-scale.js';
+import { generateThemeRules } from '$lib/theme/generate-theme-rules.js';
+import { resolveThemeTokens } from '$lib/theme/tokens.js';
 
 /**
- * Astryx's `theme/expandRadiusScale.test.ts`, ported case for case — **6
- * upstream cases at the 0.5.0 pin, 6 here**, in upstream's order and under upstream's
- * titles. Nothing dropped, nothing added.
- *
- * A **server** project file (`*.test.ts`), as upstream's is: `expandRadiusScale`
- * is arithmetic over a config object with no DOM and no component in it.
- *
- * No translation beyond the import path. The module is upstream's line for line
- * — the port's only divergence is the `--radius-chat` comment, and the case
- * below that pins it (`applies multiplier`) asserts the same value upstream's
- * does.
+ * Astryx's `theme/expandRadiusScale.test.ts`, ported case for case.
  */
 describe('expandRadiusScale', () => {
 	it('generates default scale', () => {
@@ -24,7 +18,7 @@ describe('expandRadiusScale', () => {
 		expect(tokens['--radius-element']).toBe('8px');
 		expect(tokens['--radius-container']).toBe('12px');
 		expect(tokens['--radius-page']).toBe('28px');
-		expect(tokens['--radius-chat']).toBe('28px');
+		expect(tokens).not.toHaveProperty('--radius-chat');
 		expect(tokens['--radius-full']).toBe('9999px');
 	});
 
@@ -34,7 +28,6 @@ describe('expandRadiusScale', () => {
 		expect(tokens['--radius-element']).toBe('12px');
 		expect(tokens['--radius-container']).toBe('18px');
 		expect(tokens['--radius-page']).toBe('42px');
-		expect(tokens['--radius-chat']).toBe('42px');
 	});
 
 	it('multiplier 0 produces all zeros', () => {
@@ -44,7 +37,6 @@ describe('expandRadiusScale', () => {
 		expect(tokens['--radius-element']).toBe('0px');
 		expect(tokens['--radius-container']).toBe('0px');
 		expect(tokens['--radius-page']).toBe('0px');
-		expect(tokens['--radius-chat']).toBe('0px');
 		expect(tokens['--radius-full']).toBe('9999px');
 	});
 
@@ -68,5 +60,71 @@ describe('expandRadiusScale', () => {
 		expect(tokens['--radius-element']).toBe('12px');
 		expect(tokens['--radius-container']).toBe('18px');
 		expect(tokens['--radius-page']).toBe('42px');
+	});
+});
+
+describe('--radius-chat', () => {
+	const css = (config: Parameters<typeof defineTheme>[0]) =>
+		generateThemeRules(defineTheme(config)).join('\n');
+
+	it('defaults to the container radius', () => {
+		expect(radiusDefaults['--radius-chat']).toBe('var(--radius-container)');
+		expect(resolveThemeTokens(defineTheme({ name: 'ChatPlain' }), { mode: 'light' })).toMatchObject(
+			{ '--radius-chat': '12px' }
+		);
+	});
+
+	it('is declared again in a theme scope that sets --radius-container, so a nested theme follows its own value', () => {
+		const theme = defineTheme({
+			name: 'ChatContainer',
+			tokens: { '--radius-container': '18px' }
+		});
+		expect(css(theme)).toContain('--radius-chat: var(--radius-container);');
+		expect(resolveThemeTokens(theme, { mode: 'light' })).toMatchObject({
+			'--radius-chat': '18px'
+		});
+	});
+
+	it('follows the container of a radius scale, and a container the theme sets over the scale', () => {
+		const scaled = defineTheme({
+			name: 'ChatScale',
+			radius: { base: 4, multiplier: 1.5 }
+		});
+		expect(css(scaled)).toContain('--radius-chat: var(--radius-container);');
+		expect(resolveThemeTokens(scaled, { mode: 'light' })).toMatchObject({
+			'--radius-chat': '18px'
+		});
+
+		const container = defineTheme({
+			name: 'ChatScaleContainer',
+			radius: { base: 4, multiplier: 1.35 },
+			tokens: { '--radius-container': '8px' }
+		});
+		expect(css(container)).toContain('--radius-chat: var(--radius-container);');
+		expect(resolveThemeTokens(container, { mode: 'light' })).toMatchObject({
+			'--radius-container': '8px',
+			'--radius-chat': '8px'
+		});
+	});
+
+	it('keeps a value the theme sets or inherits, and is not declared by a theme with no radius', () => {
+		const base = defineTheme({
+			name: 'ChatPinned',
+			tokens: { '--radius-container': '12px', '--radius-chat': '28px' }
+		});
+		expect(css(base)).not.toContain('--radius-chat: var(--radius-container);');
+
+		const child = defineTheme({
+			name: 'ChatPinnedChild',
+			extends: base,
+			tokens: { '--radius-container': '8px' }
+		});
+		expect(css(child)).toContain('--radius-chat: 28px;');
+		expect(css(child)).not.toContain('--radius-chat: var(--radius-container);');
+		expect(resolveThemeTokens(child, { mode: 'light' })).toMatchObject({
+			'--radius-chat': '28px'
+		});
+
+		expect(css({ name: 'ChatNoRadius' })).not.toContain('--radius-chat');
 	});
 });

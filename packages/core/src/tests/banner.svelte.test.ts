@@ -697,4 +697,30 @@ describe('Banner', () => {
 
 		// Upstream's `endContent={false}` case is dropped — see the file header.
 	});
+
+	describe('v0.7.17 theme targets and header icon layout', () => {
+		it('places the default status icon directly in the header', async () => {
+			const screen = await render(Banner, { props: { status: 'info', title: 'Saved' } });
+			const header = screen.container.querySelector('.astryx-banner');
+			const icon = screen.container.querySelector('.astryx-banner-icon');
+			expect(icon?.parentElement).toBe(header);
+			expect(header?.firstElementChild).toBe(icon);
+			expect(icon).toHaveAttribute('aria-hidden', 'true');
+		});
+
+		it('carries banner-message on the text column and banner-title on the title', async () => {
+			const screen = await render(Banner, {
+				props: { status: 'warning', title: 'Heads up', description: 'Check the form.' }
+			});
+			const message = screen.container.querySelector('.astryx-banner-message');
+			const title = screen.container.querySelector('.astryx-banner-title');
+			const description = screen.container.querySelector('.astryx-banner-description');
+			expect(title).toHaveTextContent('Heads up');
+			expect(title?.parentElement).toBe(message);
+			expect(description?.parentElement).toBe(message);
+			expect(screen.container.querySelectorAll('.astryx-banner-message')).toHaveLength(1);
+			expect(screen.container.querySelectorAll('.astryx-banner-title')).toHaveLength(1);
+			expect(message?.textContent).toBe('Heads up Check the form.');
+		});
+	});
 });

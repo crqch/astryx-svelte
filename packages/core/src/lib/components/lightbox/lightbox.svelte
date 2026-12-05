@@ -48,6 +48,7 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { placeFitsBesideLastLine, wouldPlacePushBlock } from './caption-placement.js';
 	import type { Attachment } from 'svelte/attachments';
 	import Icon from '../icon/icon.svelte';
 	import IconButton from '../icon-button/icon-button.svelte';
@@ -198,6 +199,7 @@
 	// The caption's elements and measurements, for the current page.
 	let bandCaptionEl = $state<HTMLElement | null>(null);
 	let bandCaptionFlowEl = $state<HTMLElement | null>(null);
+	let bandCaptionPlaceEl = $state<HTMLSpanElement | null>(null);
 	let captionToggleEl = $state<HTMLElement | null>(null);
 	let captionBandEl = $state<HTMLElement | null>(null);
 
@@ -257,16 +259,25 @@
 	let captionShownLines = $state(0);
 	let captionToggleWidth = $state(0);
 	let isCaptionScrolling = $state(false);
+	let isCaptionPlaceOff = $state(false);
+	let captionPlaceOff = false;
+	let captionWidth = 0;
+	let cancelCaptionShrink: (() => void) | null = null;
 
 	// A new media item starts unzoomed and with its caption closed, before it
 	// paints.
 	$effect.pre(() => {
 		void itemKey;
+		cancelCaptionShrink?.();
+		cancelCaptionShrink = null;
 		isZoomed = false;
 		openCaptionIndex = null;
 		captionShownLines = 0;
 		captionToggleWidth = 0;
 		isCaptionScrolling = false;
+		isCaptionPlaceOff = false;
+		captionPlaceOff = false;
+		captionWidth = 0;
 	});
 
 	/**
@@ -492,8 +503,10 @@
 	}));
 	const hasCaptionBand = $derived(mediaArray.some((item) => hasCaptionOf(item)));
 	const hasCaptionToggle = $derived(captionTruncation.isTruncated || isCaptionOpen);
-	// Its place ends the caption's last line, unless the open caption scrolls.
-	const hasCaptionTogglePlace = $derived(hasCaptionToggle && !isCaptionScrolling);
+	// Its place ends the caption's last line, unless the open caption scrolls or a block pushed it down.
+	const hasCaptionTogglePlace = $derived(
+		hasCaptionToggle && !isCaptionScrolling && !(isCaptionOpen && isCaptionPlaceOff)
+	);
 
 	function hasCaptionOf(item: LightboxMedia | null | undefined): boolean {
 		return item?.caption != null && item.caption !== '';
@@ -520,8 +533,7 @@
 
 	/**
 	 * Reads the caption's laid-out size: how many lines it shows, and whether
-	 * the open caption scrolls. The truncation hook owns whether the clamp cuts
-	 * the text off.
+	 * the open caption scrolls.
 	 */
 	function measureCaption(): void {
 		const caption = bandCaptionEl;
@@ -530,11 +542,98 @@
 			isCaptionScrolling = false;
 			return;
 		}
+		const view = caption.ownerDocument.defaultView ?? window;
+		const wasShrinking = cancelCaptionShrink != null;
+		cancelCaptionShrink?.();
+		cancelCaptionShrink = null;
+
+		const line = metrics.line;
 		const contentHeight = caption.clientHeight - metrics.top - metrics.bottom;
-		const lineCount = Math.max(0, Math.round(contentHeight / metrics.line));
+		const lineCount = Math.max(0, Math.round(contentHeight / line));
+		const flow = bandCaptionFlowEl;
+		const place = bandCaptionPlaceEl;
+		const width = caption.clientWidth;
+		const hasNewWidth = width !== captionWidth;
+		const textLines =
+			flow != null ? Math.max(0, Math.round(flow.getBoundingClientRect().height / line)) : 0;
+
+		const isPlaceOff = isCaptionOpen && captionPlaceOff;
+		let linesWithPlaceOff: number | null = null;
+		if (isCaptionOpen && !isPlaceOff && flow != null && place != null) {
+			const placeBottom = place.getBoundingClientRect().bottom;
+			const blockBelowPlace =
+				place.getBoundingClientRect().height > 0
+					? Array.from(flow.querySelectorAll<HTMLElement>('*')).find(
+							(element) =>
+								element !== place &&
+								!/^(?:inline|contents|none)/.test(view.getComputedStyle(element).display) &&
+								Math.abs(element.getBoundingClientRect().top - placeBottom) <= 1
+						)
+					: undefined;
+			if (blockBelowPlace != null) {
+				const text = flow.ownerDocument.createRange();
+				text.setStartAfter(place);
+				text.setEndBefore(blockBelowPlace);
+				const textBox = text.getBoundingClientRect();
+				const textHeight = textBox.height > 0 ? textBox.bottom - textBox.top : 0;
+				const textBottom = textBox.height > 0 ? textBox.bottom : flow.getBoundingClientRect().top;
+				if (blockBelowPlace.getBoundingClientRect().top - textBottom > line / 2) {
+					const belowHeight =
+						flow.getBoundingClientRect().bottom - blockBelowPlace.getBoundingClientRect().top;
+					linesWithPlaceOff = Math.round(textHeight / line) + Math.round(belowHeight / line);
+				}
+			}
+		}
+		captionPlaceOff = isPlaceOff;
+		isCaptionPlaceOff = isPlaceOff;
+		if (linesWithPlaceOff != null) {
+			const lines = linesWithPlaceOff;
+			const frame = view.requestAnimationFrame(() => {
+				cancelCaptionShrink = null;
+				if (bandCaptionEl !== caption) {
+					return;
+				}
+				captionPlaceOff = true;
+				isCaptionPlaceOff = true;
+				captionShownLines = lines;
+			});
+			cancelCaptionShrink = () => view.cancelAnimationFrame(frame);
+			captionWidth = width;
+			isCaptionScrolling = caption.scrollHeight > caption.clientHeight + 1;
+			return;
+		}
 		captionShownLines = lineCount;
-		// The truncation hook measures the clamp; this reads the panel's own
-		// scroll state for the open caption's place and line count.
+		if (isCaptionOpen && flow != null && (hasNewWidth || wasShrinking)) {
+			const fit = textLines < lineCount ? placeFitsBesideLastLine(flow, line) : true;
+			const lines = fit === false && lineCount === textLines + 1 ? lineCount : textLines;
+			if (lines < lineCount) {
+				const frame = view.requestAnimationFrame(() => {
+					cancelCaptionShrink = null;
+					if (bandCaptionEl !== caption) {
+						return;
+					}
+					captionShownLines = lines;
+					if (fit == null) {
+						void tick().then(() => {
+							if (bandCaptionEl === caption) {
+								const nextMetrics = captionLineMetrics();
+								if (nextMetrics != null) {
+									captionShownLines = Math.max(
+										lines,
+										Math.round(
+											(caption.clientHeight - nextMetrics.top - nextMetrics.bottom) /
+												nextMetrics.line
+										)
+									);
+								}
+							}
+						});
+					}
+				});
+				cancelCaptionShrink = () => view.cancelAnimationFrame(frame);
+			}
+		}
+		captionWidth = width;
 		isCaptionScrolling = isCaptionOpen && caption.scrollHeight > caption.clientHeight + 1;
 	}
 
@@ -546,20 +645,35 @@
 		if (caption == null || flow == null || metrics == null) {
 			return;
 		}
+		const view = caption.ownerDocument.defaultView ?? window;
 		const toggleWidth = captionToggleEl?.offsetWidth ?? 0;
 		if (toggleWidth > 0) {
 			captionToggleWidth = toggleWidth;
 		}
-		const textLines = Math.max(0, Math.round(flow.getBoundingClientRect().height / metrics.line));
-		captionShownLines = Math.max(
-			textLines,
-			Math.round((caption.clientHeight - metrics.top - metrics.bottom) / metrics.line)
-		);
+		const flowBox = flow.getBoundingClientRect();
+		const lines = Math.max(0, Math.round(flowBox.height / metrics.line));
+		const place = bandCaptionPlaceEl;
+		const isPlaceOff =
+			place != null &&
+			toggleWidth > 0 &&
+			wouldPlacePushBlock(
+				flow,
+				place,
+				view,
+				flowBox.width - toggleWidth - parseFloat(view.getComputedStyle(place).marginInlineStart),
+				flowBox.top + lines * metrics.line,
+				metrics.line
+			);
+		captionPlaceOff = isPlaceOff;
+		isCaptionPlaceOff = isPlaceOff;
+		captionShownLines = lines;
 	}
 
 	async function toggleCaption(): Promise<void> {
 		if (isCaptionOpen) {
 			openCaptionIndex = null;
+			isCaptionPlaceOff = false;
+			captionPlaceOff = false;
 			await tick();
 			measureCaption();
 			return;
@@ -998,6 +1112,10 @@
 		() => bandCaptionFlowEl,
 		(el) => (bandCaptionFlowEl = el)
 	);
+	const attachCaptionPlace = attachCurrentPage(
+		() => bandCaptionPlaceEl,
+		(el) => (bandCaptionPlaceEl = el as HTMLSpanElement | null)
+	);
 	const attachCaptionToggle = attachCurrentPage(
 		() => captionToggleEl,
 		(el) => (captionToggleEl = el)
@@ -1275,12 +1393,22 @@
 																	class={lightboxCaptionTextAttrs(
 																		i === index && isCaptionOpen,
 																		i === index && hasCaptionToggle && isCaptionScrolling,
-																		captionToggleWidth
+																		captionToggleWidth,
+																		i === index &&
+																			hasCaptionToggle &&
+																			isCaptionOpen &&
+																			isCaptionPlaceOff &&
+																			!isCaptionScrolling
 																	).class}
 																	style={lightboxCaptionTextAttrs(
 																		i === index && isCaptionOpen,
 																		i === index && hasCaptionToggle && isCaptionScrolling,
-																		captionToggleWidth
+																		captionToggleWidth,
+																		i === index &&
+																			hasCaptionToggle &&
+																			isCaptionOpen &&
+																			isCaptionPlaceOff &&
+																			!isCaptionScrolling
 																	).style}
 																	{@attach i === index ? attachCaptionText : noAttach}
 																	{@attach i === index ? captionTruncation.attach : noAttach}
@@ -1291,6 +1419,7 @@
 																		{@attach i === index ? attachCaptionFlow : noAttach}
 																	>
 																		<span
+																			{@attach i === index ? attachCaptionPlace : noAttach}
 																			aria-hidden="true"
 																			class={lightboxCaptionTogglePlaceAttrs(
 																				i === index && hasCaptionTogglePlace,

@@ -5,6 +5,7 @@ import {
 	containerPaddingInlineVarStyles,
 	paddingStyles
 } from '../../internal/padding.stylex.js';
+import { containerBlockBleedStyles } from '../../internal/container-block-bleed.stylex.js';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import type { SizeValue, SpacingStep } from '../../internal/types.js';
 import { colorVars, spacingVars } from '../../styles/tokens.stylex.js';
@@ -84,6 +85,7 @@ export function layoutFooterInnerAttrs(padding: SpacingStep | undefined): Svelte
 		padding != null && paddingStyles[padding],
 		padding != null && containerPaddingInlineVarStyles[padding],
 		padding != null && containerPaddingBlockStartVarStyles[padding],
-		padding != null && containerPaddingBlockEndVarStyles[padding]
+		padding != null && containerPaddingBlockEndVarStyles[padding],
+		containerBlockBleedStyles.publish
 	);
 }

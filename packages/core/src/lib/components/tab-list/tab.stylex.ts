@@ -141,15 +141,18 @@ const styles = stylex.create({
 		flexShrink: 0
 	},
 	labelContainer: {
-		display: 'inline-grid'
+		display: 'inline-grid',
+		textAlign: 'center'
 	},
 	labelText: {
 		gridRowStart: 1,
-		gridColumnStart: 1
+		gridColumnStart: 1,
+		alignSelf: 'center'
 	},
 	labelSizer: {
 		gridRowStart: 1,
 		gridColumnStart: 1,
+		alignSelf: 'center',
 		visibility: 'hidden',
 		pointerEvents: 'none',
 		fontWeight: fontWeightVars['--font-weight-semibold']

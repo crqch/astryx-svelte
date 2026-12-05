@@ -2,6 +2,7 @@
 	import PowerSearchEditPopover from './power-search-edit-popover.svelte';
 	import type { PowerSearchEditorProps } from './types.js';
 	import { useInternalConfig } from './use-internal-config.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 
 	/**
 	 * Ported from Astryx's `PowerSearchFilterEditor.tsx`.
@@ -41,6 +42,14 @@
 		saveButtonLabel,
 		isReadOnly
 	}: PowerSearchEditorProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && configProp == null) {
+		throw devPropError(
+			'PowerSearchFilterEditor',
+			'config',
+			'is required: the same config as the PowerSearch it edits.'
+		);
+	}
 
 	const config = useInternalConfig(() => configProp);
 </script>

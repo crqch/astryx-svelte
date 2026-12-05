@@ -28,7 +28,7 @@ export default {
 			},
 			{
 				className: 'astryx-toggle-button',
-				states: ['isPressed'],
+				states: ['isPressed', 'grouped'],
 				visualProps: ['elevation']
 			}
 		]

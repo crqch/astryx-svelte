@@ -1,12 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
-import {
-	borderVars,
-	colorVars,
-	durationVars,
-	easeVars,
-	radiusVars
-} from '../../styles/tokens.stylex.js';
+import { borderVars, colorVars, durationVars, easeVars } from '../../styles/tokens.stylex.js';
 import { indicatorScope } from './indicator.markers.stylex.js';
 import type { IndicatorSize } from './types.js';
 
@@ -19,11 +13,9 @@ const styles = stylex.create({
 		flexShrink: 0,
 		borderWidth: borderVars['--border-width'],
 		borderStyle: 'solid',
-		// A circle, in tokens: --radius-full is the house "fully rounded" value
-		// (9999px) and renders pixel-identical to 50% on a square box, which the
-		// size styles below guarantee. Themeable through --radius-full, unlike a
-		// raw 50%.
-		borderRadius: radiusVars['--radius-full'],
+		// The circle marks a radio, so it ignores --radius-full.
+		// 50% draws a circle on the square box the size styles set.
+		borderRadius: '50%',
 		transitionProperty: 'background-color, border-color',
 		transitionDuration: {
 			default: durationVars['--duration-fast'],
@@ -77,7 +69,7 @@ const styles = stylex.create({
 		}
 	},
 	dot: {
-		borderRadius: radiusVars['--radius-full'],
+		borderRadius: '50%',
 		backgroundColor: {
 			default: colorVars['--color-on-accent'],
 			// Forced colors (Windows High Contrast) strips painted backgrounds,
@@ -100,14 +92,32 @@ const circleSizeStyles = stylex.create({
 	}
 });
 
+// The dot keeps its share of the circle, so a theme that sizes the circle
+// (`radio-indicator` width and height) gets a dot that stays centered inside
+// it.
+const share = (s: string) => `calc((100% + 2 * ${borderVars['--border-width']}) * ${s})`;
+const ROUND = '@supports (width: round(1px, 1px))';
+
 const dotSizeStyles = stylex.create({
 	sm: {
-		width: 8,
-		height: 8
+		width: {
+			default: share('8 / 20'),
+			[ROUND]: `round(${share('8 / 20')}, 1px)`
+		},
+		height: {
+			default: share('8 / 20'),
+			[ROUND]: `round(${share('8 / 20')}, 1px)`
+		}
 	},
 	md: {
-		width: 10,
-		height: 10
+		width: {
+			default: share('10 / 24'),
+			[ROUND]: `round(${share('10 / 24')}, 1px)`
+		},
+		height: {
+			default: share('10 / 24'),
+			[ROUND]: `round(${share('10 / 24')}, 1px)`
+		}
 	}
 });
 

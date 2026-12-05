@@ -12,6 +12,12 @@ export default {
 	keywords: ['popover', 'popup', 'dropdown', 'floating', 'anchor', 'dialog', 'overlay', 'flyout'],
 	params: [
 		{
+			name: 'anchorRef',
+			type: 'PopoverAnchorOption',
+			description:
+				'External ref to use as the popover anchor: the element the popover sits on when it is not the trigger. Any element with a CSS box works (an HTML element or an <svg> element; a shape inside an <svg> warns in development). The trigger keeps its toggle and ARIA; the anchor gets neither and is never a trigger. The ref is read on open, on each render of your component, and on each show(). To move an open popover, set anchorRef.current and call show(). A show() while the ref holds no element waits, and opens when the ref is next read and holds one. With no trigger attached, open it with show(). Omit it and the trigger is the anchor.'
+		},
+		{
 			name: 'onShow',
 			type: '() => void',
 			description: 'Callback fired when the popover becomes visible.'
@@ -20,7 +26,7 @@ export default {
 			name: 'onHide',
 			type: '() => void',
 			description:
-				'Callback fired when the popover is hidden. Use this to return focus to the trigger when needed.'
+				'Callback fired when the popover is hidden. Focus returns on its own as the popover closes, and there is no option to turn that off; to send focus somewhere else, focus that element here.'
 		},
 		{
 			name: 'xstyle',
@@ -167,6 +173,11 @@ export default {
 				guidance: true,
 				description:
 					'Prefer the Popover component for standard trigger-content pairs; use the hook for custom trigger patterns.'
+			},
+			{
+				guidance: true,
+				description:
+					'Do not add your own focus return: the hook returns focus as the popover closes, to the opener or a stand-in, and has no option to turn that off.'
 			},
 			{
 				guidance: true,

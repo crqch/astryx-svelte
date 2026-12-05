@@ -85,6 +85,7 @@
 		bannerEndAreaAttrs,
 		bannerHeaderAttrs,
 		bannerHeaderContentAttrs,
+		bannerIconStyle,
 		bannerIconWrapperAttrs,
 		bannerRootAttrs,
 		bannerStatusControlAttrs,
@@ -222,11 +223,14 @@
 	const headerAttrs = $derived(bannerHeaderAttrs(status, isSingleLine, isCard, showContent));
 	const iconTheme = $derived(themeProps('banner-icon', { status }));
 	const iconWrapperAttrs = bannerIconWrapperAttrs();
+	const messageTheme = themeProps('banner-message');
 	const headerContentAttrs = $derived(bannerHeaderContentAttrs(endContent != null));
+	const titleTheme = themeProps('banner-title');
 	const titleAttrs = bannerTitleAttrs();
 	const descriptionTheme = themeProps('banner-description');
 	const descriptionAttrs = bannerDescriptionAttrs();
 	const endAreaAttrs = bannerEndAreaAttrs();
+	const closeTheme = themeProps('banner-close');
 	const statusControlAttrs = $derived(bannerStatusControlAttrs(status));
 	const statusForegroundAttrs = $derived(bannerStatusForegroundAttrs(status));
 	const contentTheme = $derived(themeProps('banner-content', { container, status }));
@@ -313,10 +317,10 @@
 			style={headerAttrs.style}
 		>
 			<!--
-				The 'banner-icon' target rides on the element that paints: the default
-				<Icon> below, or this wrapper when a custom `icon` snippet is passed
-				(core never injects props into consumer markup, so overrides reach it
-				via inheritance). The wrapper itself stays layout-only.
+				The default Icon is a direct flex item. A theme that hides
+				'banner-icon' also removes its column gap. A custom `icon` snippet
+				gets a wrapper, because core never adds props to consumer markup;
+				overrides reach it through inheritance.
 			-->
 			{#if icon != null}
 				<div
@@ -327,37 +331,45 @@
 				>
 					{@render icon()}
 				</div>
-			{:else}
-				<div class={iconWrapperAttrs.class} style={iconWrapperAttrs.style} aria-hidden="true">
-					<!--
-						Applied to the status <Icon> itself rather than the wrapper, so the
-						element that paints the glyph is the element a theme targets — a
-						'banner-icon' 'status:X' colour override beats the Icon's own
-						variant from @layer astryx-theme (#4166).
-					-->
-					{#if defaultIconNames[status] != null}
-						<Icon
-							icon={defaultIconNames[status]}
-							size="md"
-							color={statusIconColor[status]}
-							{...iconTheme}
-						/>
-					{/if}
-				</div>
+			{:else if defaultIconNames[status] != null}
+				<!--
+					The target is on the glyph itself, so a 'banner-icon' 'status:X'
+					colour override beats the Icon's own variant.
+				-->
+				<Icon
+					icon={defaultIconNames[status]}
+					size="md"
+					color={statusIconColor[status]}
+					xstyle={bannerIconStyle}
+					{...iconTheme}
+				/>
 			{/if}
-			<div class={headerContentAttrs.class} style={headerContentAttrs.style}>
-				<div class={cx(titleAttrs.class, statusForegroundAttrs?.class)} style={titleAttrs.style}>
+			{#snippet titleBlock()}
+				<div
+					{...titleTheme}
+					class={cx(titleTheme.class, titleAttrs.class, statusForegroundAttrs?.class)}
+					style={titleAttrs.style}
+				>
 					{#if typeof title === 'function'}{@render title()}{:else}{title}{/if}
 				</div>
-				{#if hasDescription}
-					<div
-						{...descriptionTheme}
-						class={cx(descriptionTheme.class, descriptionAttrs.class, statusForegroundAttrs?.class)}
-						style={descriptionAttrs.style}
-					>
-						{#if typeof description === 'function'}{@render description()}{:else}{description}{/if}
-					</div>
-				{/if}
+			{/snippet}
+
+			{#snippet descriptionBlock()}
+				<div
+					{...descriptionTheme}
+					class={cx(descriptionTheme.class, descriptionAttrs.class, statusForegroundAttrs?.class)}
+					style={descriptionAttrs.style}
+				>
+					{#if typeof description === 'function'}{@render description()}{:else}{description}{/if}
+				</div>
+			{/snippet}
+
+			<div
+				{...messageTheme}
+				class={cx(messageTheme.class, headerContentAttrs.class)}
+				style={headerContentAttrs.style}
+			>
+				{#if hasDescription}{@render titleBlock()}{' '}{@render descriptionBlock()}{:else}{@render titleBlock()}{/if}
 			</div>
 			{#if showEndArea}
 				<div class={endAreaAttrs.class} style={endAreaAttrs.style}>
@@ -380,7 +392,7 @@
 						<Button
 							variant="ghost"
 							size="sm"
-							class={statusControlAttrs?.class}
+							class={cx(closeTheme.class, statusControlAttrs?.class)}
 							label={t('@astryx.banner.dismiss')}
 							tooltip={t('@astryx.banner.dismiss')}
 							icon={closeIcon}

@@ -43,6 +43,7 @@
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import {
 		citationIconAttrs,
 		citationIconWrapAttrs,
@@ -72,6 +73,14 @@
 		xstyle,
 		...rest
 	}: CitationProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && source == null) {
+		throw devPropError(
+			'Citation',
+			'source',
+			"is required, for example source={{title: 'Annual report', url: 'https://example.com/report'}}. Citation does not read children."
+		);
+	}
 
 	const t = useTranslator();
 

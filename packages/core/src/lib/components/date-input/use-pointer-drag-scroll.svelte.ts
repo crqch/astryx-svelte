@@ -39,6 +39,8 @@
  * schedule an update on each `pointermove` for no reason.
  */
 
+import { reducedMotionFade } from '../../motion/reduced-motion.js';
+
 /**
  * Movement below this stays a click. A mouse shifts a pixel or two under the
  * press of the button itself, and a wheel row is a click target.
@@ -170,10 +172,12 @@ export function usePointerDragScroll(
 			// The release lands mid-row. Glide to the nearest one and only then let
 			// snapping back on — restoring it here instead would jump the distance
 			// rather than travel it, and a jump is what this hook exists to avoid.
+			// Under Reduced Motion it lands on the row at once instead.
 			const rowHeight = firstRowHeight(node);
 			if (rowHeight > 0) {
 				const nearest = Math.round(node.scrollTop / rowHeight) * rowHeight;
-				node.scrollTo({ top: nearest, behavior: 'smooth' });
+				const behavior: ScrollBehavior = reducedMotionFade(node) == null ? 'smooth' : 'instant';
+				node.scrollTo({ top: nearest, behavior });
 			}
 			// `scrollend` is the honest signal; the timer covers browsers that do
 			// not fire it, and the case where the glide had nowhere to go.

@@ -75,7 +75,15 @@ describe('Grid', () => {
 			'Item 1',
 			'Item 2'
 		]);
-		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(250px, 1fr))');
+		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(min(100%, 250px), 1fr))');
+	});
+
+	it('lets an uncapped track shrink below minWidth in a narrow container', async () => {
+		const grid = await renderGrid(
+			{ columns: { minWidth: 360, repeat: 'fit' }, 'data-testid': 'grid' },
+			['Item 1', 'Item 2']
+		);
+		expect(templateColumns(grid)).toBe('repeat(auto-fit, minmax(min(100%, 360px), 1fr))');
 	});
 
 	it('renders with columns object max (count capped, tracks still fill)', async () => {
@@ -173,7 +181,7 @@ describe('Grid', () => {
 
 	it('uses auto-fill with a plain 1fr track when no max specified', async () => {
 		const grid = await renderGrid({ columns: { minWidth: 200 }, 'data-testid': 'grid' });
-		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(200px, 1fr))');
+		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(min(100%, 200px), 1fr))');
 		expect(grid.style.maxWidth).toBe('');
 	});
 
@@ -279,7 +287,7 @@ describe('Grid', () => {
 			'Item 1',
 			'Item 2'
 		]);
-		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(280px, 1fr))');
+		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(min(100%, 280px), 1fr))');
 	});
 
 	it('renders with columns={{minWidth, repeat: "fit"}} using auto-fit', async () => {
@@ -287,7 +295,7 @@ describe('Grid', () => {
 			{ columns: { minWidth: 280, repeat: 'fit' }, 'data-testid': 'grid' },
 			['Item 1', 'Item 2']
 		);
-		expect(templateColumns(grid)).toBe('repeat(auto-fit, minmax(280px, 1fr))');
+		expect(templateColumns(grid)).toBe('repeat(auto-fit, minmax(min(100%, 280px), 1fr))');
 	});
 
 	it('renders with columns={{minWidth, repeat: "fill"}} using auto-fill', async () => {
@@ -295,7 +303,7 @@ describe('Grid', () => {
 			{ columns: { minWidth: 280, repeat: 'fill' }, 'data-testid': 'grid' },
 			['Item 1', 'Item 2']
 		);
-		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(280px, 1fr))');
+		expect(templateColumns(grid)).toBe('repeat(auto-fill, minmax(min(100%, 280px), 1fr))');
 	});
 
 	it('renders with columns={{minWidth, max}} capping the count while filling', async () => {

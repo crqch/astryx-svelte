@@ -14,6 +14,14 @@
 		href?: string;
 		/** Callback when the item is clicked. */
 		onclick?: () => void;
+		/**
+		 * Whether a keyboard, finger or pen pick on the item closes the menu and
+		 * returns focus to the trigger (a mouse pick leaves it open). Set `false`
+		 * for an action that reports its result on the item itself, as with
+		 * DropdownMenuItem.
+		 * @default true
+		 */
+		hasCloseOnSelect?: boolean;
 	}
 
 	export interface TopNavMenuProps extends BaseProps<HTMLButtonElement> {
@@ -35,9 +43,11 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useMenuHover } from '../../internal/use-menu-hover.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { useListFocus } from '../../hooks/use-list-focus.svelte.js';
 	import { usePressFeedback } from '../../hooks/use-press-feedback.svelte.js';
 	import { useTypeahead } from '../../hooks/use-typeahead.js';
@@ -47,7 +57,7 @@
 	import LinkElement from '../link/link-element.svelte';
 	import PopoverLayer from '../popover/popover-layer.svelte';
 	import { usePopover } from '../popover/use-popover.svelte.js';
-	import { useTopNavSlot } from './top-nav-context.svelte.js';
+	import { pickCloses, useTopNavSlot } from './top-nav-context.svelte.js';
 	import {
 		topNavMenuChevronStyle,
 		topNavMenuContainerAttrs,
@@ -104,8 +114,19 @@
 		xstyle,
 		class: className,
 		style: styleProp,
+		onclick: onClickProp,
+		onmouseenter: onMouseEnterProp,
+		onmouseleave: onMouseLeaveProp,
 		...rest
 	}: TopNavMenuProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && !untrack(() => Array.isArray(items))) {
+		throw devPropError(
+			'TopNavMenu',
+			'items',
+			"must be an array of menu items, for example items={[{title: 'Docs', href: '/docs'}]}. TopNavMenu does not read children."
+		);
+	}
 
 	const menuId = $props.id();
 	const renderMode = useTopNavRenderMode();
@@ -226,6 +247,17 @@
 			style: drawerItemAttrs.style
 		};
 	}
+
+	function handleDesktopItemClick(item: TopNavMenuItemData, event: MouseEvent): void {
+		item.onclick?.();
+		// A keyboard, finger or pen pick ends the menu; a mouse pick leaves it open.
+		if (
+			item.hasCloseOnSelect !== false &&
+			pickCloses((event.currentTarget as Element | null) ?? null)
+		) {
+			menuHover.close();
+		}
+	}
 </script>
 
 {#if isMobileBar}
@@ -277,9 +309,24 @@
 		type="button"
 		{...popover.triggerProps}
 		popovertarget={menuHover.triggerProps.popovertarget}
-		onclick={menuHover.triggerProps.onclick}
-		onmouseenter={menuHover.triggerProps.onmouseenter}
-		onmouseleave={menuHover.triggerProps.onmouseleave}
+		onclick={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
+			onClickProp?.(e);
+			if (!e.defaultPrevented) {
+				menuHover.triggerProps.onclick(e);
+			}
+		}}
+		onmouseenter={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
+			onMouseEnterProp?.(e);
+			if (!e.defaultPrevented) {
+				menuHover.triggerProps.onmouseenter();
+			}
+		}}
+		onmouseleave={(e: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => {
+			onMouseLeaveProp?.(e);
+			if (!e.defaultPrevented) {
+				menuHover.triggerProps.onmouseleave();
+			}
+		}}
 		{...theme}
 		class={cx(theme.class, triggerAttrs.class, className)}
 		style={mergeStyle(triggerAttrs.style, styleProp as string | undefined)}
@@ -322,7 +369,7 @@
 						role="menuitem"
 						tabindex={-1}
 						href={item.href}
-						onclick={item.onclick}
+						onclick={(e) => handleDesktopItemClick(item, e)}
 						class={rowAttrs.class}
 						style={rowAttrs.style}
 					>
@@ -343,7 +390,7 @@
 					<div
 						role="menuitem"
 						tabindex={-1}
-						onclick={item.onclick}
+						onclick={(e) => handleDesktopItemClick(item, e)}
 						class={rowAttrs.class}
 						style={rowAttrs.style}
 					>

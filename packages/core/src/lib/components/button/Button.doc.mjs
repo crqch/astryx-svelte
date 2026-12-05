@@ -222,7 +222,7 @@ export default {
 			name: 'width',
 			type: 'string | number',
 			description:
-				"Width of the button. Numbers are treated as pixels, strings are used as-is (e.g., '100%' for a full-width button). By default the button sizes to its content, never grows past its container, and truncates its label with an ellipsis when a row is too narrow; icon-only buttons stay square."
+				"Width of the button. Numbers are treated as pixels, strings are used as-is (e.g., '100%' for a full-width button). By default the button sizes to its content, never grows past its container, and truncates its label with an ellipsis when a row is too narrow, showing the full label in a tooltip on keyboard focus; icon-only buttons stay square."
 		},
 		{
 			name: 'children',
@@ -261,6 +261,12 @@ export default {
 			name: 'as',
 			type: 'LinkComponentType',
 			description: 'Custom link component to use when href is provided (e.g. Next.js Link).'
+		},
+		{
+			name: 'ref',
+			type: 'HTMLButtonElement | null',
+			description:
+				"In link mode (with `href` and not disabled) the ref receives the link element, the anchor or the link component's element, although the type names `HTMLButtonElement`; otherwise it receives the button."
 		},
 		{
 			name: 'target',

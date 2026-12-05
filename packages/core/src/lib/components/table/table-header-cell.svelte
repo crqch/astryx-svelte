@@ -49,11 +49,12 @@
 </script>
 
 <script lang="ts">
-	import TableContextMenu from './table-context-menu.svelte';
+	import TableContextMenu, { hasTableContextActions } from './table-context-menu.svelte';
+	import { useCutTextOnKeyboardFocus } from '../text/cut-text-on-keyboard-focus.svelte.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useTableContext } from './table-context.svelte.js';
-	import { tableHeaderCellAttrs } from './table-header-cell.stylex.js';
+	import { tableHeaderCellAttrs, tableHeaderTriggerXstyle } from './table-header-cell.stylex.js';
 
 	/**
 	 * TableHeaderCell — a `<th>` wrapper for header cells.
@@ -80,18 +81,30 @@
 		class: className,
 		style: styleProp,
 		contextMenuActions,
+		onfocusin,
+		onfocusout,
+		onpointerdown,
 		'data-testid': testId,
 		...rest
 	}: TableHeaderCellProps = $props();
 
 	const tableContext = useTableContext();
 	const ctx = $derived(tableContext?.() ?? null);
+	const truncates = $derived(ctx?.textOverflow === 'truncate');
+	const hasContextMenu = $derived(hasTableContextActions(contextMenuActions));
+
+	let cellEl = $state<HTMLTableCellElement | null>(null);
+	const cutHeading = useCutTextOnKeyboardFocus(() => ({
+		anchor: cellEl,
+		isEnabled: truncates
+	}));
 
 	// Same theme hook as TableCell: `data-density` on the stable
 	// `astryx-table-header-cell` target. Upstream:
 	// `themeProps('table-header-cell', {density: ctx?.density})`.
 	const theme = $derived(themeProps('table-header-cell', { density: ctx?.density }));
-	const attrs = $derived(tableHeaderCellAttrs(ctx, xstyle));
+	const attrs = $derived(tableHeaderCellAttrs(ctx, xstyle, hasContextMenu));
+	const triggerXstyle = $derived(tableHeaderTriggerXstyle(ctx, hasContextMenu));
 </script>
 
 {#snippet headerContent()}
@@ -99,11 +112,33 @@
 {/snippet}
 
 <th
+	bind:this={cellEl}
 	{...rest}
 	data-testid={testId}
 	{...theme}
 	class={cx(theme.class, attrs.class, className)}
 	style={mergeStyle(attrs.style, styleProp as string | undefined)}
+	onfocusin={(e) => {
+		onfocusin?.(e);
+		cutHeading.onfocus(e);
+	}}
+	onfocusout={(e) => {
+		onfocusout?.(e);
+		cutHeading.onblur(e);
+	}}
+	onpointerdown={(e) => {
+		onpointerdown?.(e);
+		cutHeading.onpointerdown();
+	}}
 >
-	<TableContextMenu actions={contextMenuActions} children={headerContent} />
-</th>
+	<TableContextMenu
+		actions={contextMenuActions}
+		{triggerXstyle}
+		children={headerContent}
+	/>{#if cutHeading.cutText != null && cutHeading.Tooltip}{@const CutTooltip =
+			cutHeading.Tooltip}<CutTooltip
+			anchor={cellEl}
+			content={cutHeading.cutText}
+			onHide={cutHeading.hide}
+		/>{/if}</th
+>

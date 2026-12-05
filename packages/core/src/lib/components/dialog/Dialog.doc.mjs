@@ -57,7 +57,8 @@ export default {
 		derived: [
 			{
 				property: 'borderRadius',
-				vars: ['--_dialog-radius']
+				vars: ['--_dialog-radius'],
+				corners: true
 			},
 			{
 				property: 'padding',
@@ -69,6 +70,11 @@ export default {
 		description:
 			'Dialog displays a modal overlay that blocks interaction with the page until the user responds. Use it for delete confirmations, edit forms, terms acceptance, or any decision that should not be skipped.\n\nFor cases where you want to show a dialog without managing open state, use the `useImperativeDialog` hook: call `dialog.show(content)` and render `dialog.element` in your tree.',
 		bestPractices: [
+			{
+				guidance: false,
+				description:
+					"Don't add your own focus return or try to turn it off. When the dialog closes, focus goes back to the opener, or to the nearest control that stands in for it (a dialog opened from a menu row returns focus to the menu's trigger), never to the page. To send focus somewhere specific, focus that element after the dialog has closed: in an effect that runs once isOpen is false. The page outside an open dialog is inert, so a focus call in onOpenChange does nothing."
+			},
 			{
 				guidance: true,
 				description:
@@ -97,7 +103,7 @@ export default {
 			{
 				guidance: false,
 				description:
-					'Nest dialogs inside other dialogs; restructure the flow into steps within a single dialog instead.'
+					'Nest dialogs inside other dialogs; restructure the flow into steps within a single dialog instead. The one exception is an AlertDialog that confirms a destructive action: it asks one question, and Escape closes only the alert.'
 			},
 			{
 				guidance: false,
@@ -190,7 +196,7 @@ export default {
 		},
 		{
 			name: 'padding',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Internal padding of the dialog using the spacing scale step.'
 		},
 		{

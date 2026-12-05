@@ -1,10 +1,13 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { StyleArg } from '../../internal/sx.js';
-import { useFocusTrap } from '../../hooks/use-focus-trap.svelte.js';
+import { useFocusTrapInternal } from '../../hooks/use-focus-trap.svelte.js';
 import { useTranslator } from '../../i18n/use-translator.svelte.js';
-import { useLayer, type ContextLayerReturn } from '../layer/use-layer.svelte.js';
+import { useLayerInternal, type ContextLayerReturn } from '../layer/use-layer.svelte.js';
 import { devWarn } from '../../utils/dev-warning.js';
+import { isHTMLElement } from '../../utils/node-type.js';
+import { takesFocusAsIs } from '../../utils/focus-return.js';
+import { resolvePopoverAnchor, type PopoverAnchorOption } from './popover-anchor.js';
 
 /**
  * Popover dialogs with focus trapping, ported from Astryx's
@@ -48,6 +51,13 @@ import { devWarn } from '../../utils/dev-warning.js';
  */
 export interface UsePopoverOptions {
 	/**
+	 * External element (or ref object) to use as the popover anchor. When provided,
+	 * the popover sits on this element instead of the trigger. The trigger keeps its
+	 * toggle and ARIA attributes; the anchor gets neither, and it is never a trigger.
+	 */
+	anchorRef?: PopoverAnchorOption;
+
+	/**
 	 * SSR-stable unique id for the popover layer — the `aria-controls` target the
 	 * trigger points at. Pass `$props.id()` from the calling component; see
 	 * `useLayer` for why the hook cannot mint it itself. (Upstream has no `id`
@@ -59,8 +69,8 @@ export interface UsePopoverOptions {
 	onShow?: () => void;
 
 	/**
-	 * Callback fired when popover is hidden.
-	 * Use this to return focus to the trigger element.
+	 * Callback fired when popover is hidden. Focus returns on its own as the
+	 * popover closes; focus another element here to send focus there instead.
 	 */
 	onHide?: () => void;
 
@@ -183,6 +193,13 @@ interface InternalUsePopoverOptions extends UsePopoverOptions {
 	 * A close that plays out after the popover is hidden starts here.
 	 */
 	onCloseStart?: () => void;
+	/** Called when a `show()` starts or stops waiting for a valid anchor. */
+	onOpenPendingChange?: (isPending: boolean) => void;
+	/** Called after a scroll stop places the popover afresh. */
+	onPlacedAfresh?: () => void;
+	getRestoreFallback?: () => HTMLElement | null;
+	restoreFocusTo?: (element: HTMLElement) => void;
+	getOpener?: () => HTMLElement | null;
 }
 
 /**
@@ -268,6 +285,9 @@ export interface UsePopoverReturn {
 
 	/** The option `xstyle` — merged onto the content wrapper after the surface. */
 	readonly xstyle: StyleArg;
+
+	/** Whether an `anchorRef`-anchored popover currently has no valid anchor element. */
+	readonly isAnchorMissing: boolean;
 }
 
 /**
@@ -309,14 +329,29 @@ function usePopoverImplementation(options: () => InternalUsePopoverOptions): Use
 	const hasCloseButton = $derived(options().hasCloseButton ?? true);
 	const closeButtonLabel = $derived(options().closeButtonLabel ?? t('@astryx.popover.close'));
 
+	let triggerEl: HTMLElement | null = null;
+	let openerEl: HTMLElement | null = null;
+	let boundAnchor: Element | null | undefined = undefined;
+	let detachBoundTrigger: (() => void) | undefined;
+	let isAnchorMissing = $state(false);
+	let trapRef: ReturnType<typeof useFocusTrapInternal> | null = null;
+
+	const handleCloseStart = () => {
+		trapRef?.returnFocus();
+		options().onCloseStart?.();
+	};
+
 	// Core layer for popover positioning.
-	const layer = useLayer(() => ({
+	const layer = useLayerInternal(() => ({
 		mode: 'context',
 		id: options().id,
 		lightDismiss: options().hasLightDismiss ?? true,
 		onShow: options().onShow,
 		onHide: options().onHide,
-		onCloseStart: options().onCloseStart
+		onCloseStart: handleCloseStart,
+		onPlacedAfresh: options().onPlacedAfresh,
+		onOpenPendingChange: options().onOpenPendingChange,
+		waitsForAnchor: options().anchorRef !== undefined
 	}));
 
 	// Track whether to skip auto-focus for the current open event. Upstream's
@@ -327,13 +362,20 @@ function usePopoverImplementation(options: () => InternalUsePopoverOptions): Use
 	// dismiss is on (native popover="auto" closes on Escape regardless), so a
 	// host Dialog keeps deferring to this trap instead of double-dismissing.
 	// Note the `||`, not `&&`.
-	const trap = useFocusTrap(() => ({
+	const trap = useFocusTrapInternal(() => ({
 		isActive: layer.isOpen,
 		onEscape:
 			(options().hasEscapeDismiss ?? true) || (options().hasLightDismiss ?? true)
 				? layer.hide
-				: undefined
+				: undefined,
+		getRestoreTarget: () => openerEl,
+		getRestoreFallback: options().getRestoreFallback,
+		restoreFocusTo: options().restoreFocusTo,
+		getTrigger: () => triggerEl,
+		getAnchor: () => boundAnchor ?? null,
+		layerId: layer.id
 	}));
+	trapRef = trap;
 
 	// Upstream's `contentRef`: the focus-trap container, read by callers that
 	// need to tell focus still inside the popup from focus that moved away.
@@ -351,13 +393,81 @@ function usePopoverImplementation(options: () => InternalUsePopoverOptions): Use
 		};
 	};
 
-	// Auto-focus first element when popover opens (unless skipped). Upstream's
-	// effect is keyed `[layer.isOpen, hasAutoFocus, focusFirst]`; we track only
-	// `layer.isOpen` and read the rest untracked at the transition, so a stray
-	// option change does not re-fire it. `focusFirst` is stable. The one divergence:
-	// flipping `hasAutoFocus` false→true *while already open* re-fires upstream
-	// (stealing focus to the first element) but not here — React lists the dep out
-	// of stale-closure necessity, not intent, so declining to mirror it is deliberate.
+	function moveFocusOutOfHiddenSurface(): void {
+		const container = contentEl;
+		const active = container?.ownerDocument.activeElement ?? null;
+		if (container == null || active == null || !container.contains(active)) {
+			return;
+		}
+		const trigger = triggerEl;
+		trap.moveFocusOut([isHTMLElement(trigger) && takesFocusAsIs(trigger) ? trigger : null]);
+	}
+
+	function bindAnchor(): void {
+		const option = options().anchorRef;
+		if (option === undefined) {
+			return;
+		}
+		const element = resolvePopoverAnchor(option);
+		if (element !== boundAnchor) {
+			detachBoundTrigger?.();
+			detachBoundTrigger = undefined;
+			boundAnchor = element;
+			if (element != null) {
+				const cleanup = layer.attachTrigger(element as HTMLElement);
+				detachBoundTrigger = typeof cleanup === 'function' ? cleanup : undefined;
+			}
+		}
+		isAnchorMissing = element == null;
+		if (element == null) {
+			moveFocusOutOfHiddenSurface();
+		}
+	}
+
+	const attachTrigger: Attachment<HTMLElement> = (element) => {
+		triggerEl = element;
+		let detachLayer: (() => void) | undefined;
+		if (options().anchorRef === undefined) {
+			const cleanup = layer.attachTrigger(element);
+			detachLayer = typeof cleanup === 'function' ? cleanup : undefined;
+		}
+		return () => {
+			if (triggerEl === element) {
+				triggerEl = null;
+			}
+			detachLayer?.();
+		};
+	};
+
+	// Syncs the layer's CSS anchor with the element the caller's `anchorRef`
+	// holds.
+	$effect(() => {
+		const option = options().anchorRef;
+		if (option !== undefined) {
+			untrack(() => bindAnchor());
+			return;
+		}
+		untrack(() => {
+			if (boundAnchor !== undefined) {
+				detachBoundTrigger?.();
+				detachBoundTrigger = undefined;
+				boundAnchor = undefined;
+				isAnchorMissing = false;
+				if (triggerEl != null) {
+					const cleanup = layer.attachTrigger(triggerEl);
+					detachBoundTrigger = typeof cleanup === 'function' ? cleanup : undefined;
+				}
+			}
+		});
+	});
+
+	$effect(() => () => {
+		detachBoundTrigger?.();
+		detachBoundTrigger = undefined;
+		boundAnchor = undefined;
+	});
+
+	// Auto-focus first element when popover opens (unless skipped).
 	$effect(() => {
 		const isOpen = layer.isOpen;
 		untrack(() => {
@@ -374,7 +484,15 @@ function usePopoverImplementation(options: () => InternalUsePopoverOptions): Use
 	});
 
 	function show(showOptions?: { skipAutoFocus?: boolean }): void {
+		const doc = triggerEl?.ownerDocument ?? document;
+		const activeElement = doc.activeElement as HTMLElement | null;
+		const focused = options().getOpener?.() ?? activeElement;
+		// Initial focus can move inside before a controlled popover's sync runs
+		// show() again. That call keeps the element that opened the popover.
+		const opener = focused != null && contentEl?.contains(focused) === true ? openerEl : focused;
+		openerEl = opener != null && !contentEl?.contains(opener) ? opener : null;
 		skipAutoFocus = showOptions?.skipAutoFocus ?? false;
+		bindAnchor();
 		layer.show();
 	}
 
@@ -410,7 +528,7 @@ function usePopoverImplementation(options: () => InternalUsePopoverOptions): Use
 	});
 
 	return {
-		attachTrigger: layer.attachTrigger,
+		attachTrigger,
 		attachContent,
 		get contentRef() {
 			return contentEl;
@@ -458,6 +576,9 @@ function usePopoverImplementation(options: () => InternalUsePopoverOptions): Use
 		},
 		get xstyle() {
 			return options().xstyle;
+		},
+		get isAnchorMissing() {
+			return isAnchorMissing;
 		}
 	};
 }

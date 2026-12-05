@@ -1176,4 +1176,41 @@ describe('Stepper', () => {
 			expect(await isInstant(screen.getByTestId('b').element())).toBe(true);
 		});
 	});
+
+	describe('v0.7.17 theme targets and compact unavailable label', () => {
+		it('marks the active step, label, and indicator with data-selected', async () => {
+			const screen = await render(StepperProbe, {
+				props: {
+					activeStep: 1,
+					steps: [
+						{ step: 0, label: 'First', 'data-testid': 's0' },
+						{ step: 1, label: 'Second', 'data-testid': 's1' }
+					]
+				}
+			});
+			const s0 = screen.getByTestId('s0').element();
+			const s1 = screen.getByTestId('s1').element();
+			expect(s0).not.toHaveAttribute('data-selected');
+			expect(s1).toHaveAttribute('data-selected', 'selected');
+			expect(s1.querySelector('.astryx-step-label')).toHaveAttribute('data-selected', 'selected');
+			expect(s1.querySelector('.astryx-step-indicator')).toHaveAttribute(
+				'data-selected',
+				'selected'
+			);
+		});
+
+		it('includes unavailable text on disabled compact steps', async () => {
+			const screen = await render(StepperProbe, {
+				props: {
+					activeStep: 0,
+					horizontalOptions: { minimumStepWidth: 500, collapsedVariant: 'withLabelAndControls' },
+					steps: [
+						{ step: 0, label: 'One', 'data-testid': 'c0' },
+						{ step: 1, label: 'Two', isDisabled: true, 'data-testid': 'c1' }
+					]
+				}
+			});
+			await expect.element(screen.getByTestId('c1')).toHaveTextContent(/unavailable/);
+		});
+	});
 });

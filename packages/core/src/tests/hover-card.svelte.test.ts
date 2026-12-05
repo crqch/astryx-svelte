@@ -263,15 +263,18 @@ describe('HoverCard', () => {
 		expect(screen.container.querySelector('p')?.contains(layer)).toBe(false);
 
 		// Nothing about the theme is snapshotted onto the element. A layer's own
-		// private keyboard-cap properties ARE inline by design (Layer's runtime
-		// state, new at 0.7.13), so the check names what a snapshot would carry:
-		// every other custom property is theme or consumer state and must be
-		// inherited, not copied.
+		// runtime properties (keyboard caps and `--_astryx-layer-lift`) ARE inline
+		// by design (new at 0.7.13 / 0.7.17), so the check names what a snapshot
+		// would carry: every other custom property is theme or consumer state and
+		// must be inherited, not copied.
 		const inline = Array.from({ length: layer.style.length }, (_, i) => layer.style.item(i));
 		expect(inline.some((property) => property.startsWith('--x---_layer-keyboard-'))).toBe(true);
 		expect(
 			inline.filter(
-				(property) => property.startsWith('--') && !property.startsWith('--x---_layer-keyboard-')
+				(property) =>
+					property.startsWith('--') &&
+					!property.startsWith('--x---_layer-keyboard-') &&
+					property !== '--_astryx-layer-lift'
 			)
 		).toEqual([]);
 

@@ -124,6 +124,7 @@
 	import { trackInteractionModality } from '../../utils/interaction-modality.js';
 	import { TOUCH_QUERY } from '../../utils/touch-queries.js';
 	import { useFocusLeavingChange } from '../../utils/use-focus-leaving-change.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { focusVars } from '../../styles/tokens.stylex.js';
 	import TreeListItem from './tree-list-item.svelte';
 	import { treeListHeaderAttrs, treeListListAttrs, treeListRootAttrs } from './tree-list.stylex.js';
@@ -164,6 +165,14 @@
 		animatedLayout: animatedLayoutProp,
 		...rest
 	}: TreeListProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(items)) {
+		throw devPropError(
+			'TreeList',
+			'items',
+			"must be an array of items, for example items={[{id: 'docs', label: 'Docs'}]}. TreeList does not read children."
+		);
+	}
 
 	const headerId = $props.id();
 	// A header that renders nothing names nothing, so the tree keeps its own label.

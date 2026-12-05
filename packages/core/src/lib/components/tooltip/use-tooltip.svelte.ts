@@ -1,6 +1,8 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { StyleArg } from '../../internal/sx.js';
+import { getInteractionModality } from '../../utils/interaction-modality.js';
+import { NON_TEXT_INPUT_TYPES } from '../bottom-sheet/use-mobile-keyboard.svelte.js';
 import {
 	useLayer,
 	type ContextLayerReturn,
@@ -225,6 +227,18 @@ export interface TooltipReturn {
 }
 
 /**
+ * Whether `element` is a text field in any state: a text-like `<input>`, a
+ * `<textarea>` or an editable element, also when it is read-only, disabled
+ * or brings up no keyboard.
+ */
+function isTextField(element: HTMLElement): boolean {
+	if (element.localName === 'input') {
+		return !NON_TEXT_INPUT_TYPES.has((element.getAttribute('type') ?? 'text').toLowerCase());
+	}
+	return element.matches('textarea, [contenteditable]:not([contenteditable="false"])');
+}
+
+/**
  * Check if an element is naturally focusable
  */
 function isFocusable(element: HTMLElement): boolean {
@@ -431,6 +445,11 @@ export function useTooltip(options: () => TooltipOptions): TooltipReturn {
 		// Only show tooltip for keyboard focus (:focus-visible),
 		// not programmatic focus (e.g. dialog auto-focus, touch tap)
 		const target = e.target as HTMLElement;
+		// Browsers mark a pointer's focus on a text field focus-visible, so
+		// after a pointer press only a text field opens the tooltip.
+		if (!isTextField(target) && getInteractionModality(target) === 'pointer') {
+			return;
+		}
 		if (!target.matches(':focus-visible')) {
 			return;
 		}

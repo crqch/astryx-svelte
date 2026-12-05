@@ -218,6 +218,7 @@
 	import { themeProps } from '../../internal/theme-props.js';
 	import { slider as UIKIT_SLIDER } from '../../motion/uikit/slider.js';
 	import { TOUCH_QUERY } from '../../utils/touch-queries.js';
+	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import Field from '../field/field.svelte';
 	import TooltipLayer from '../tooltip/tooltip-layer.svelte';
 	import VisuallyHidden from '../visually-hidden/visually-hidden.svelte';
@@ -813,7 +814,11 @@
 	const rowTheme = $derived(
 		themeProps('slider', { orientation, disabled: isDisabled ? 'disabled' : null })
 	);
-	const rowAttrs = sliderRowAttrs();
+	const t = useTranslator();
+	const hasHorizontalMarkLabels = $derived(
+		isHorizontal && marks?.some((mark) => Boolean(mark.label)) === true
+	);
+	const rowAttrs = $derived(sliderRowAttrs(hasHorizontalMarkLabels));
 	// The control target sits on the track container, as upstream's does
 	// (`themeProps('slider-control')`), not on the row.
 	const controlTheme = $derived(
@@ -1035,7 +1040,7 @@
 		{/if}
 	</div>
 	{#if conveysRequired}
-		<VisuallyHidden id={requiredID}>Required</VisuallyHidden>
+		<VisuallyHidden id={requiredID}>{t('@astryx.slider.required')}</VisuallyHidden>
 	{/if}
 	{#if showsDisabledMessage && disabledMessage}
 		<TooltipLayer tooltip={disabledMessageTooltip}>{disabledMessage}</TooltipLayer>

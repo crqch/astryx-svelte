@@ -2,6 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import type { BaseProps } from '../../base-props.js';
 	import type { ItemAlign } from '../item/item.stylex.js';
+	import type { ItemSwipeActions, ItemSwipeBehavior } from '../item/item-swipe-types.js';
+	import type { Swipe } from '../swipe/swipe-host.js';
 
 	/**
 	 * `onclick` is omitted from `BaseProps` so the narrowed redeclaration below
@@ -63,13 +65,24 @@
 		 * about. A row without one has no reorder handle and keeps its place.
 		 */
 		itemKey?: string | number;
+		/** Swipe actions from `createSwipe`, passed to `Item` with this row's `itemKey` added. */
+		swipe?: Swipe;
+		/** @deprecated Pass `swipe` instead. */
+		swipeActions?: ItemSwipeActions;
+		/**
+		 * @deprecated Set it in `swipe` instead.
+		 * @default 'reveal'
+		 */
+		swipeBehavior?: ItemSwipeBehavior;
 	}
 </script>
 
 <script lang="ts">
 	import { cx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
-	import Item from '../item/item.svelte';
+	import { useTouchHitArea } from '../../utils/touch-hit-area.svelte.js';
+	import Item, { servesSwipeActions } from '../item/item.svelte';
+	import { swipeWithItemKey } from '../swipe/swipe-host.js';
 	import { setItemMarkerColumns } from '../item/item-marker-columns-context.svelte.js';
 	import { setItemLabelNeeded } from '../item/item-label-context.svelte.js';
 	import { setItemTrailing } from '../item/item-trailing-context.svelte.js';
@@ -77,7 +90,6 @@
 	import { useList } from './list-context.svelte.js';
 	import ListReorderHandle from './list-reorder-handle.svelte';
 	import ListReorderRowName from './list-reorder-row-name.svelte';
-	import { reorderRowStyle } from './list-reorder-handle.stylex.js';
 	import {
 		listItemXstyle,
 		markerCircleAttrs,
@@ -116,11 +128,19 @@
 		isDisabled = false,
 		isSelected = false,
 		itemKey,
+		swipe,
+		swipeActions,
+		swipeBehavior,
 		xstyle,
 		class: className,
 		style: styleProp,
 		...rest
 	}: ListItemProps = $props();
+
+	// The row's swipe, attached with its key for each action's `onActivate`.
+	// Kept per swipe value and key: an update that changes neither hands the
+	// row the same value. So an open row stays as it is.
+	const keyedSwipe = $derived(swipe == null ? undefined : swipeWithItemKey(swipe, itemKey));
 
 	// Optional by design: upstream's `use(ListContext)` is `null` outside a
 	// `<List>` and falls back to these same defaults, so a bare item renders.
@@ -149,6 +169,22 @@
 
 	// The row's element, which a row without a handle names for the reorder.
 	let rowEl = $state<HTMLElement | null>(null);
+	useTouchHitArea(
+		() => rowEl,
+		() => isTouchTarget
+	);
+	const isRaisedSwipeRow = $derived(
+		isInList &&
+			isTouchTarget &&
+			servesSwipeActions({
+				swipe,
+				swipeActions,
+				isDisabled,
+				isDelegate: interactiveRef != null,
+				isLinkRoot: false,
+				role: rest.role
+			})
+	);
 	// In a reorderable List: a trailing handle, or a row that stays put.
 	const reorder = $derived(ctx?.reorder ?? null);
 	const hasHandle = $derived(
@@ -242,6 +278,9 @@
 	{isDisabled}
 	{isSelected}
 	{density}
+	swipe={keyedSwipe}
+	{swipeActions}
+	{swipeBehavior}
 	xstyle={listItemXstyle({
 		hasMarkers,
 		isOrdered: listStyle === 'decimal',
@@ -250,6 +289,7 @@
 		hasPressDividers: hasDividers && isTouchTarget,
 		isTouchTarget,
 		isInList,
+		isRaisedSwipeRow,
 		edge,
 		hasReorderHandle: hasHandle,
 		xstyle

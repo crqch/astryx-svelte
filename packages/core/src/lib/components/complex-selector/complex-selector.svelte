@@ -137,6 +137,7 @@
 	import { createOptimistic } from '../../internal/optimistic.svelte.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import Field from '../field/field.svelte';
 	import { useFieldInputStyling } from '../field/field-parts.js';
@@ -232,15 +233,27 @@
 		...rest
 	}: ComplexSelectorProps<Value> = $props();
 
+	if (process.env.NODE_ENV !== 'production' && typeof children !== 'function') {
+		throw devPropError(
+			'ComplexSelector',
+			'children',
+			'must be a function that renders the picker, for example {(value, onChange, close) => <MyPicker value={value} onChange={onChange} />}.'
+		);
+	}
+
 	// Upstream's `useFieldInputStyling`: root styling is stripped with a
 	// development warning, and the `container*` props reach the Field box only
 	// where one renders. The getters keep the FormLayout/InputGroup decision
 	// reactive.
-	const field = useFieldInputStyling('ComplexSelector', rest, {
-		containerXstyle,
-		containerClassName,
-		containerStyle
-	});
+	const field = useFieldInputStyling(
+		'ComplexSelector',
+		() => rest,
+		() => ({
+			containerXstyle,
+			containerClassName,
+			containerStyle
+		})
+	);
 	const fieldRest = $derived(field.rest());
 	const fieldContainer = $derived(field.container());
 

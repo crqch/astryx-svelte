@@ -1,7 +1,16 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { addAnchorName, readAnchorNames, removeAnchorName } from './anchor-name.js';
+import { listenForGestures } from './gesture-counter.js';
 import { resolveLayerPortalTarget } from './layer-host.js';
+import {
+	LAYER_CLEARANCE_PROPERTY,
+	LAYER_LIFT_PROPERTY,
+	anchorClearAlignment,
+	ensureSlideRules,
+	getAnchorClearFallbacks,
+	slideRuleName
+} from './layer-slide-rules.js';
 
 /**
  * The core layer primitive, ported from Astryx's `Layer/useLayer.tsx`. Every
@@ -122,6 +131,22 @@ interface InternalContextLayerOptions extends ContextLayerOptions {
 	 * hidden starts here.
 	 */
 	onCloseStart?: () => void;
+	/**
+	 * Called with true when a `show()` that the layer accepted starts to wait
+	 * for a valid anchor, and with false when that wait ends.
+	 */
+	onOpenPendingChange?: (isPending: boolean) => void;
+	/**
+	 * The owner names an anchor that may not exist yet (usePopover's
+	 * `anchorRef`). A `show()` with no anchor element then waits until one
+	 * attaches, instead of opening at the page origin.
+	 */
+	waitsForAnchor?: boolean;
+	/**
+	 * Called after a scroll stop places the open layer afresh, so the browser
+	 * may have picked another option.
+	 */
+	onPlacedAfresh?: () => void;
 }
 
 /** The parts of the layer `<Layer>` needs — upstream's `render` closure. */
@@ -265,72 +290,42 @@ function readPortalWritingContext(element: HTMLElement, portalTarget: HTMLElemen
 }
 
 /**
- * Map logical placement/alignment to a CSS position-area value.
+ * Compute the `position-try-fallbacks` list for a placement. Chromium tries
+ * no more than five options after the layer's own position.
  *
- * Uses the self-* logical keyword family: the inline axis resolves against
- * the popover's own direction (inherited inline, or preserved when portaled),
- * so it mirrors in RTL without placement-specific JS. The block axis is
- * direction-neutral but must come from the same
- * keyword family — mixing physical `top` with `self-inline-*` produces an
- * invalid position-area (computes to `none`, which pins the popover to the
- * viewport corner because the base styles zero the UA margins).
- *
- * Note the plain logical family (`inline-start`, no `self-`) is NOT a
- * substitute: it resolves against the containing block — the page root for
- * a top-layer popover — so it ignores `direction` set on a subtree, which
- * is exactly #3389's repro.
- */
-function getPositionArea(
-	placement: LayerPlacement = 'above',
-	alignment: LayerAlignment = 'center'
-): string {
-	if (placement === 'above' || placement === 'below') {
-		const block = placement === 'above' ? 'self-block-start' : 'self-block-end';
-		if (alignment === 'start') {
-			return `${block} span-self-inline-end`;
-		}
-		if (alignment === 'end') {
-			return `${block} span-self-inline-start`;
-		}
-		return block; // center
-	}
-
-	const inline = placement === 'start' ? 'self-inline-start' : 'self-inline-end';
-	if (alignment === 'start') {
-		return `${inline} span-self-block-end`;
-	}
-	if (alignment === 'end') {
-		return `${inline} span-self-block-start`;
-	}
-	return inline; // center
-}
-
-/**
- * Compute the `position-try-fallbacks` list for a placement/alignment pair.
- *
- * Flips alone cannot rescue a centered layer — flipping along the alignment
- * axis maps center → center, so overflow on that axis renders clipped
- * (#3671). Centered alignments therefore append span-based fallbacks letting
- * the browser slide the layer along the alignment axis as a last resort
- * (same-side spans first). Flips already resolve non-centered alignments.
+ * Flips first; then the named slide options (`layer-slide-rules.ts`), same side
+ * of the trigger first, opposite side second. Accepts an optional second arg for
+ * backwards caller compatibility.
  */
 export function getPositionTryFallbacks(
 	placement: LayerPlacement = 'above',
-	alignment: LayerAlignment = 'center'
+	_alignment?: LayerAlignment
 ): string {
-	const flips = 'flip-block, flip-inline, flip-block flip-inline';
+	return `flip-block, flip-inline, flip-block flip-inline, ${slideRuleName(placement, 'same')}, ${slideRuleName(placement, 'opposite')}`;
+}
 
-	if (alignment !== 'center') {
-		return flips;
-	}
+/**
+ * The self alignment of an anchored layer, written inline because StyleX's
+ * types do not admit `anchor-center` or an overflow position.
+ */
+export function getSelfAlignment(
+	placement: LayerPlacement,
+	alignment: LayerAlignment,
+	isAnchorInView: boolean
+): { alignSelf: string; justifySelf: string } {
+	const isBlockSide = placement === 'above' || placement === 'below';
+	const towardAnchor = placement === 'above' || placement === 'start' ? 'self-end' : 'self-start';
+	const along =
+		alignment === 'center'
+			? 'anchor-center'
+			: `${isAnchorInView ? '' : 'unsafe '}self-${alignment}`;
+	return isBlockSide
+		? { alignSelf: towardAnchor, justifySelf: along }
+		: { justifySelf: towardAnchor, alignSelf: along };
+}
 
-	if (placement === 'above' || placement === 'below') {
-		const [same, opposite] = placement === 'above' ? ['top', 'bottom'] : ['bottom', 'top'];
-		return `${flips}, ${same} span-left, ${same} span-right, ${opposite} span-left, ${opposite} span-right`;
-	}
-
-	const [same, opposite] = placement === 'start' ? ['left', 'right'] : ['right', 'left'];
-	return `${flips}, ${same} span-top, ${same} span-bottom, ${opposite} span-top, ${opposite} span-bottom`;
+function toCssLength(value: number | string): string {
+	return typeof value === 'number' ? `${value}px` : value;
 }
 
 /**
@@ -340,19 +335,32 @@ export function getPositionTryFallbacks(
 export function contextPositionStyle(
 	anchorId: string,
 	positioning: 'anchor' | 'custom',
-	placement?: LayerPlacement,
-	alignment?: LayerAlignment
+	placement: LayerPlacement = 'above',
+	alignment: LayerAlignment = 'center',
+	keepsAnchorClear = false,
+	offset?: number | string,
+	isAnchorInView = true
 ): string {
 	// Consumer authors its own position styles via `style` — keep only the
 	// anchor wiring, derive nothing from placement.
 	if (positioning === 'custom') {
 		return `position-anchor:${anchorId}`;
 	}
-	return (
-		`position-anchor:${anchorId}` +
-		`;position-area:${getPositionArea(placement, alignment)}` +
-		`;position-try-fallbacks:${getPositionTryFallbacks(placement, alignment)}`
-	);
+	const clearFallbacks = keepsAnchorClear ? getAnchorClearFallbacks(placement) : '';
+	const fallbacks = clearFallbacks || getPositionTryFallbacks(placement);
+	const self = getSelfAlignment(placement, alignment, isAnchorInView);
+	const alignSelf = clearFallbacks ? anchorClearAlignment(placement) : self.alignSelf;
+	const parts = [
+		`${LAYER_LIFT_PROPERTY}:0px`,
+		`position-anchor:${anchorId}`,
+		`position-try-fallbacks:${fallbacks}`,
+		`align-self:${alignSelf}`,
+		`justify-self:${self.justifySelf}`
+	];
+	if (offset) {
+		parts.push(`${LAYER_CLEARANCE_PROPERTY}:${toCssLength(offset)}`);
+	}
+	return parts.join(';');
 }
 
 /**
@@ -378,6 +386,17 @@ export function contextPositionStyle(
 export function useLayer(options: () => ContextLayerOptions): ContextLayerReturn;
 export function useLayer(options: () => FixedLayerOptions): FixedLayerReturn;
 export function useLayer(
+	options: () => ContextLayerOptions | InternalContextLayerOptions | FixedLayerOptions
+): ContextLayerReturn | FixedLayerReturn {
+	return useLayerImplementation(options);
+}
+
+/** @internal For Popover and internal layers; not exported from the package barrel. */
+export function useLayerInternal(options: () => InternalContextLayerOptions): ContextLayerReturn {
+	return useLayerImplementation(options) as ContextLayerReturn;
+}
+
+function useLayerImplementation(
 	options: () => ContextLayerOptions | InternalContextLayerOptions | FixedLayerOptions
 ): ContextLayerReturn | FixedLayerReturn {
 	// Read once, untracked: a layer does not change positioning mode, and
@@ -413,6 +432,16 @@ export function useLayer(
 	// A show() that arrives before the container mounts is replayed when its
 	// popover attachment runs.
 	let pendingShow = false;
+	// A show() waiting for an anchor element when `waitsForAnchor` is set.
+	let pendingAnchorWait = false;
+
+	function setAnchorWait(pending: boolean): void {
+		if (pendingAnchorWait === pending) {
+			return;
+		}
+		pendingAnchorWait = pending;
+		(options() as InternalContextLayerOptions).onOpenPendingChange?.(pending);
+	}
 
 	// Rendered visibility for the no-Popover-API fallback; `undefined` whenever
 	// the API is present, so nothing is emitted on a supporting browser. See
@@ -497,6 +526,15 @@ export function useLayer(
 	}
 
 	function show(): void {
+		const waitsForAnchor =
+			mode === 'context' && (options() as InternalContextLayerOptions).waitsForAnchor === true;
+		if (mode === 'context' && !triggerEl && waitsForAnchor) {
+			if (!isOpen) {
+				setAnchorWait(true);
+			}
+			return;
+		}
+		setAnchorWait(false);
 		const candidate = popover;
 		const element = candidate && isCurrentContextPopover(candidate) ? candidate : null;
 		if (!element) {
@@ -512,6 +550,7 @@ export function useLayer(
 	}
 
 	function hide(): void {
+		setAnchorWait(false);
 		pendingShow = false;
 		if (isOpen) {
 			// A close that plays out after the layer is hidden starts here,
@@ -548,7 +587,18 @@ export function useLayer(
 	const attachTrigger: Attachment<HTMLElement> = (element) => {
 		const name = anchorId;
 		triggerEl = element;
+		// A trigger in another document (a frame, a pop-out window) has its
+		// presses counted there too, before its first press.
+		listenForGestures(element.ownerDocument);
 		addAnchorName(element, name);
+		if (pendingAnchorWait) {
+			queueMicrotask(() => {
+				if (triggerEl === element && pendingAnchorWait) {
+					setAnchorWait(false);
+					show();
+				}
+			});
+		}
 
 		// `anchor-name` lives in the element's *inline style*, and that element
 		// belongs to a caller's template. Svelte applies a changed `style`
@@ -620,6 +670,7 @@ export function useLayer(
 	 */
 	const attachPopover: Attachment<HTMLElement> = (element) => {
 		popover = element;
+		ensureSlideRules(element.ownerDocument);
 
 		// A hide the browser runs itself (light dismiss, `popover="auto"` stack
 		// eviction, an Escape its close watcher answers) never passes through

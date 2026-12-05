@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { BaseProps } from '../../base-props.js';
+	import type { LinkComponentType } from '../link/types.js';
 
 	/**
 	 * Extensible variant map for Pagination.
@@ -40,13 +41,35 @@
 		// --- Core (required) ---
 		/** Current page number (1-based). Page 1 is the first page. */
 		page: number;
-		/** Called when the page changes. */
+		/**
+		 * Called when the page changes. With `getPageHref` it also runs when a
+		 * page link is activated: use it there for state or analytics, and do not
+		 * navigate in it, because the link navigates.
+		 */
 		onChange: (page: number) => void;
 		/**
 		 * Async action on page change. Fires after `onChange`, and drives the
 		 * optimistic page indicator while it is in flight.
 		 */
 		changeAction?: (page: number) => void | Promise<void>;
+		/**
+		 * Returns the URL of a page. When set, the page number, previous, next,
+		 * first and last controls render as links to that URL, and `onChange`
+		 * still runs when one is activated. `pageSize` is the current page size
+		 * when `pageSize` or `pageSizeOptions` is set. The dots, the page box and
+		 * the page-size selector are not links. For a page-size choice, navigate in
+		 * `onPageSizeChange`, not in the `onChange(1)` that follows. When
+		 * `onChange` navigates for the dots or the page box, leave this unset in
+		 * the `dots` and `input` variants, or their arrow links navigate twice. In
+		 * cursor pagination, map the page before or after the current one to the
+		 * cursor's URL.
+		 */
+		getPageHref?: (page: number, pageSize?: number) => string;
+		/**
+		 * Custom link component for the links `getPageHref` makes. Overrides the
+		 * provider-level default set by `LinkProvider`.
+		 */
+		as?: LinkComponentType;
 
 		// --- Data shape (provide one) ---
 		/**
@@ -216,11 +239,11 @@
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import { sizeVars } from '../../styles/tokens.stylex.js';
 	import { rtlMirrorAttrs } from '../../utils/rtl.stylex.js';
-	import Button from '../button/button.svelte';
 	import Icon from '../icon/icon.svelte';
 	import NumberInput from '../number-input/number-input.svelte';
 	import Selector from '../selector/selector.svelte';
 	import Text from '../text/text.svelte';
+	import PaginationButton from './pagination-button.svelte';
 	import {
 		PAGE_SIZE_SELECTOR_WIDTH,
 		paginationActivePageStyle,
@@ -254,10 +277,12 @@
 		page,
 		onChange,
 		changeAction,
+		getPageHref,
+		as,
 		totalItems,
 		totalPages: totalPagesProp,
 		hasMore,
-		pageSize: pageSizeProp = 10,
+		pageSize: pageSizeProp,
 		pageSizeOptions,
 		onPageSizeChange,
 		variant = 'pages',
@@ -291,7 +316,14 @@
 	// Array.from({length: Infinity}) crashes the dots variant. Coerce to a
 	// positive integer; non-finite values fall back to the default.
 	const pageSize = $derived(
-		Number.isFinite(pageSizeProp) ? Math.max(1, Math.floor(pageSizeProp)) : 10
+		pageSizeProp != null && Number.isFinite(pageSizeProp)
+			? Math.max(1, Math.floor(pageSizeProp))
+			: 10
+	);
+	const hasPageSizeOptions = $derived(pageSizeOptions != null && pageSizeOptions.length > 0);
+	// A caller that sets no page size has none in its URLs.
+	const hrefPageSize = $derived(
+		pageSizeProp !== undefined || hasPageSizeOptions ? pageSize : undefined
 	);
 
 	// Prev/next stride. Same guard as pageSize: non-integer or < 1 falls back to
@@ -319,6 +351,17 @@
 	// in-flight target instead of stalling on the last committed page.
 	const optimistic = createOptimistic(() => page);
 	const optimisticPage = $derived(optimistic.current);
+	// A link click changes the page before the browser follows the link's URL.
+	// Previous and Next count from the page of the click until that click is
+	// over, so the browser follows the URL that was clicked.
+	let clickedFromPage = $state<number | null>(null);
+	const linkPage = $derived(clickedFromPage ?? optimisticPage);
+	const countFromCurrentPage = () => {
+		clickedFromPage = null;
+	};
+	let clickOverTimer: ReturnType<typeof setTimeout> | undefined;
+	// Releases the timer that waits for the click to be over on unmount.
+	$effect(() => () => clearTimeout(clickOverTimer));
 
 	// Roving-tabindex + arrow/Home/End keyboard nav for the dots variant, owned
 	// by the shared useListFocus primitive (mirrors SegmentedControl). It stamps a
@@ -395,28 +438,46 @@
 		return computedTotalPages != null ? Math.min(lower, computedTotalPages) : lower;
 	}
 
-	function handlePrevious(): void {
-		if (hasPrevious) {
-			handlePageChange(clampPage(optimisticPage - step));
-		}
+	function isModifiedClick(event: MouseEvent): boolean {
+		return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 	}
 
-	function handleNext(): void {
-		if (hasNext) {
-			handlePageChange(clampPage(optimisticPage + step));
-		}
+	/**
+	 * Whether a click on a page link navigates this document. A modifier key or
+	 * a `target` other than `_self` opens the URL elsewhere. A link with a
+	 * rejected URL has no `href` and opens nothing.
+	 */
+	function navigatesHere(event: MouseEvent & { currentTarget: HTMLElement }): boolean {
+		const link = event.currentTarget;
+		const target = link.getAttribute('target');
+		return (
+			!link.matches('a:not([href])') &&
+			!isModifiedClick(event) &&
+			(!target || target.toLowerCase() === '_self')
+		);
 	}
 
-	function handleFirst(): void {
-		if (hasPrevious) {
-			handlePageChange(1);
-		}
-	}
-
-	function handleLast(): void {
-		if (hasNext && computedTotalPages != null) {
-			handlePageChange(computedTotalPages);
-		}
+	// An unavailable or disabled control gets no URL. Its Button is disabled,
+	// so its click handler does not run.
+	function controlProps(target: number, isAvailable: boolean) {
+		const href = isAvailable && !isDisabled ? getPageHref?.(target, hrefPageSize) : undefined;
+		return {
+			href,
+			as,
+			onclick: (event: MouseEvent & { currentTarget: HTMLElement }) => {
+				if (href != null) {
+					// A link click that opens the URL elsewhere changes no page here.
+					if (!navigatesHere(event)) {
+						return;
+					}
+					clickedFromPage = linkPage;
+					clearTimeout(clickOverTimer);
+					// The browser follows the link before the next task starts.
+					clickOverTimer = setTimeout(countFromCurrentPage, 0);
+				}
+				handlePageChange(target);
+			}
+		};
 	}
 
 	function handlePageSizeChange(value: string): void {
@@ -465,6 +526,8 @@
 	const isInputDisabled = $derived(isDisabled || computedTotalPages == null);
 
 	const theme = $derived(themeProps('pagination', { variant, size }));
+	const listTheme = $derived(themeProps('pagination-list', { variant, size }));
+	const ellipsisTheme = themeProps('pagination-ellipsis');
 	const rootAttrs = $derived(paginationRootAttrs(xstyle));
 	const controlsAttrs = paginationControlsAttrs();
 	const infoTextAttrs = paginationInfoTextAttrs();
@@ -522,21 +585,27 @@
 			{#each pageRange as item, index (item === '...' ? `ellipsis-${pageRange[index - 1]}-${pageRange[index + 1]}` : item)}
 				{#if item === '...'}
 					{@const ellipsisAttrs = paginationEllipsisAttrs(isSm)}
-					<span aria-hidden="true" class={ellipsisAttrs.class} style={ellipsisAttrs.style}>…</span>
+					<span
+						aria-hidden="true"
+						{...ellipsisTheme}
+						class={cx(ellipsisTheme.class, ellipsisAttrs.class)}
+						style={ellipsisAttrs.style}>…</span
+					>
 				{:else}
 					{@const isActive = item === optimisticPage}
-					<Button
+					<PaginationButton
 						label={t('@astryx.pagination.goToPage', { page: item })}
 						aria-label={t('@astryx.pagination.goToPage', { page: item })}
 						variant="ghost"
 						size={buttonSize}
-						onclick={() => handlePageChange(item)}
+						{...controlProps(item, true)}
 						{isDisabled}
 						aria-current={isActive ? 'page' : undefined}
+						isCurrent={isActive}
 						xstyle={isActive && paginationActivePageStyle}
 					>
 						{item}
-					</Button>
+					</PaginationButton>
 				{/if}
 			{/each}
 		{/if}
@@ -656,7 +725,7 @@
 		aria-label={label}
 		data-testid={testId}
 	>
-		{#if pageSizeOptions != null && pageSizeOptions.length > 0}
+		{#if hasPageSizeOptions}
 			<div class={pageSizeSelectorAttrs.class} style={pageSizeSelectorAttrs.style}>
 				<!--
 					`width`, not `xstyle`: Selector's xstyle lands on the trigger box,
@@ -666,7 +735,7 @@
 				<Selector
 					label={itemsPerPageLabel}
 					isLabelHidden
-					options={pageSizeOptions.map((opt) => String(opt))}
+					options={pageSizeOptions!.map((opt) => String(opt))}
 					value={String(pageSize)}
 					onChange={handlePageSizeChange}
 					size={buttonSize}
@@ -675,55 +744,67 @@
 				/>
 			</div>
 		{/if}
-		<div class={controlsAttrs.class} style={controlsAttrs.style}>
+		<!-- A key or pointer press can arrive before that task. The click that
+		     it starts counts from the current page too. -->
+		<div
+			{...listTheme}
+			class={cx(listTheme.class, controlsAttrs.class)}
+			style={controlsAttrs.style}
+			onkeydowncapture={countFromCurrentPage}
+			onpointerdowncapture={countFromCurrentPage}
+		>
 			{#if showFirstLast}
-				<Button
+				<PaginationButton
 					label={firstLabel}
 					tooltip={isDisabled || !hasPrevious ? undefined : firstLabel}
 					variant="ghost"
 					size={buttonSize}
 					icon={chevronsLeftIcon}
-					onclick={handleFirst}
+					{...controlProps(1, hasPrevious)}
 					isDisabled={isDisabled || !hasPrevious}
 					isIconOnly
+					rowEnd="first"
 					class={variant === 'compact' ? paginationCompactFirstAttrs().class : undefined}
 				/>
 			{/if}
 
-			<Button
+			<PaginationButton
 				label={previousLabel}
 				tooltip={isDisabled || !hasPrevious ? undefined : previousLabel}
 				variant="ghost"
 				size={buttonSize}
 				icon={chevronLeftIcon}
-				onclick={handlePrevious}
+				{...controlProps(clampPage(linkPage - step), hasPrevious)}
 				isDisabled={isDisabled || !hasPrevious}
 				isIconOnly
+				rowEnd={showFirstLast ? undefined : 'first'}
 			/>
 
 			{@render indicator()}
 
-			<Button
+			<PaginationButton
 				label={nextLabel}
 				tooltip={isDisabled || !hasNext ? undefined : nextLabel}
 				variant="ghost"
 				size={buttonSize}
 				icon={chevronRightIcon}
-				onclick={handleNext}
+				{...controlProps(clampPage(linkPage + step), hasNext)}
 				isDisabled={isDisabled || !hasNext}
 				isIconOnly
+				rowEnd={showFirstLast ? undefined : 'last'}
 			/>
 
 			{#if showFirstLast}
-				<Button
+				<PaginationButton
 					label={lastLabel}
 					tooltip={isDisabled || !hasNext ? undefined : lastLabel}
 					variant="ghost"
 					size={buttonSize}
 					icon={chevronsRightIcon}
-					onclick={handleLast}
+					{...controlProps(computedTotalPages ?? optimisticPage, hasNext)}
 					isDisabled={isDisabled || !hasNext}
 					isIconOnly
+					rowEnd="last"
 					class={variant === 'compact' ? paginationCompactLastAttrs().class : undefined}
 				/>
 			{/if}

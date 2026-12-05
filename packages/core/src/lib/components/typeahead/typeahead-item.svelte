@@ -25,6 +25,7 @@
 <script lang="ts" generics="T extends SearchableItem">
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import {
 		typeaheadItemContainerAttrs,
 		typeaheadItemContentAttrs,
@@ -55,6 +56,14 @@
 		xstyle,
 		...rest
 	}: TypeaheadItemProps<T> = $props();
+
+	if (process.env.NODE_ENV !== 'production' && item == null) {
+		throw devPropError(
+			'TypeaheadItem',
+			'item',
+			"is required: the item to show, for example item={{id: 'nyc', label: 'New York'}}."
+		);
+	}
 
 	const theme = themeProps('typeahead-item');
 	const container = $derived(typeaheadItemContainerAttrs(isDisabled, xstyle));

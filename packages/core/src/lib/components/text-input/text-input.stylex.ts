@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import {
+	inputRowSizeStyles,
 	inputStatusBorderStyles,
 	inputStatusFocusWithinStyles,
 	inputStatusHoverShadowStyles,
@@ -9,7 +10,7 @@ import {
 import { inputDisabledFocusStyles } from '../field/input-disabled-focus.stylex.js';
 import type { InputStatusType } from '../field/types.js';
 import { groupStyles } from '../input-group/group-styles.stylex.js';
-import { colorVars, sizeVars, typeScaleVars, typographyVars } from '../../styles/tokens.stylex.js';
+import { colorVars, typeScaleVars, typographyVars } from '../../styles/tokens.stylex.js';
 
 /**
  * Ported from Astryx's `TextInput/TextInput.tsx`.
@@ -57,17 +58,7 @@ const styles = stylex.create({
 	}
 });
 
-const sizeStyles = stylex.create({
-	sm: {
-		height: sizeVars['--size-element-sm']
-	},
-	md: {
-		height: sizeVars['--size-element-md']
-	},
-	lg: {
-		height: sizeVars['--size-element-lg']
-	}
-});
+const sizeStyles = inputRowSizeStyles;
 
 export type TextInputSize = keyof typeof sizeStyles;
 

@@ -23,6 +23,14 @@
 		/** Callback when the item is clicked. */
 		onclick?: () => void;
 		/**
+		 * Whether a keyboard, finger or pen pick on the item closes the panel and
+		 * returns focus to the trigger (a mouse pick leaves it open). Set `false`
+		 * for an action that reports its result on the item itself, as with
+		 * DropdownMenuItem.
+		 * @default true
+		 */
+		hasCloseOnSelect?: boolean;
+		/**
 		 * Custom component to render instead of `<a>` for link items.
 		 * Overrides the provider-level default set by `LinkProvider`.
 		 */
@@ -37,6 +45,7 @@
 	import { useAppShellMobile } from '../app-shell/app-shell-mobile-context.svelte.js';
 	import { useLinkComponent } from '../link/link-context.svelte.js';
 	import LinkElement from '../link/link-element.svelte';
+	import { pickCloses, useTopNavMegaMenuClose } from './top-nav-context.svelte.js';
 	import {
 		megaMenuItemAttrs,
 		megaMenuItemContentAttrs,
@@ -75,6 +84,7 @@
 		icon,
 		href,
 		onclick,
+		hasCloseOnSelect = true,
 		as,
 		tabindex,
 		xstyle,
@@ -87,6 +97,7 @@
 	const resolveLink = useLinkComponent();
 	const linkResolved = $derived(resolveLink(as));
 	const appShellMobile = useAppShellMobile();
+	const closePanel = useTopNavMegaMenuClose();
 
 	const isDrawer = $derived(renderMode() === 'drawer');
 
@@ -110,6 +121,19 @@
 		appShellMobile().closeMobileNav();
 	}
 
+	function handleDesktopClick(event?: MouseEvent): void {
+		onclick?.();
+		// A keyboard, finger or pen pick ends the panel, as in TopNavMenu; a
+		// mouse pick leaves it open.
+		if (
+			hasCloseOnSelect &&
+			(href != null || onclick != null) &&
+			pickCloses((event?.currentTarget as Element | null) ?? null)
+		) {
+			closePanel()?.();
+		}
+	}
+
 	const drawerLinkProps = $derived({
 		...pressable,
 		...rest,
@@ -126,7 +150,7 @@
 		...rest,
 		href,
 		...(linkResolved.isNative ? {} : { to: href }),
-		onclick,
+		onclick: handleDesktopClick,
 		tabindex,
 		...desktopTheme,
 		class: cx(desktopTheme.class, desktopAttrs.class, className),
@@ -193,7 +217,7 @@
 	<div
 		{...pressable}
 		{...rest}
-		{onclick}
+		onclick={handleDesktopClick}
 		{tabindex}
 		{...desktopTheme}
 		class={cx(desktopTheme.class, desktopAttrs.class, className)}

@@ -66,3 +66,19 @@ export function setNavHeadingMenuContext(get: () => NavHeadingMenuContextValue):
 export function useNavHeadingMenuContext(): (() => NavHeadingMenuContextValue) | null {
 	return NavHeadingMenuContext.getOr(null);
 }
+
+/**
+ * Internal (not exported from the NavMenu entry): true inside the named
+ * `role="menu"` region a SideNavHeading or TopNavHeading popover wraps around
+ * its `menu`. A NavHeadingMenu there renders no menu of its own, so its items
+ * belong to the heading's menu.
+ */
+export const NavHeadingMenuHostContext = new Context<boolean>('astryx.navHeadingMenuHost');
+
+export function setNavHeadingMenuHostContext(value = true): void {
+	NavHeadingMenuHostContext.set(value);
+}
+
+export function useNavHeadingMenuHostContext(): boolean {
+	return NavHeadingMenuHostContext.getOr(false);
+}

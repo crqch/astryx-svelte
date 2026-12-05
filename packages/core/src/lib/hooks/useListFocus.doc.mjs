@@ -53,7 +53,7 @@ export default {
 		},
 		{
 			name: 'options.orientation',
-			type: "'horizontal' | 'vertical' | 'both'",
+			type: "'both' | 'horizontal' | 'vertical'",
 			description:
 				"Navigation orientation. 'horizontal' uses ArrowLeft/ArrowRight, 'vertical' uses ArrowUp/ArrowDown, 'both' accepts all four arrows.",
 			default: "'vertical'"

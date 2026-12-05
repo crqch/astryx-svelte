@@ -179,7 +179,13 @@
 	import Spinner from '../spinner/spinner.svelte';
 	import TooltipLayer from '../tooltip/tooltip-layer.svelte';
 	import { useTooltip } from '../tooltip/use-tooltip.svelte.js';
+	import VisuallyHidden from '../visually-hidden/visually-hidden.svelte';
+	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
 	import { useResolvedRequired } from '../../hooks/use-resolved-required.svelte.js';
+	import { useMobileKeyboard } from '../../keyboard/use-mobile-keyboard.svelte.js';
+
+	const WARN_MESSAGELESS_ERROR =
+		'an error status has no message, so only colour and an icon show the error. Give status.message the text that says what is wrong.';
 	import { characterCount } from '../../utils/characters.js';
 	import {
 		COUNTER_WARNING_THRESHOLD,
@@ -252,11 +258,15 @@
 	// Upstream's `useFieldInputStyling`: root styling is stripped with a
 	// development warning, and the `container*` props reach the Field box only
 	// where one renders. The getters keep the FormLayout decision reactive.
-	const field = useFieldInputStyling('TextArea', rest, {
-		containerXstyle,
-		containerClassName,
-		containerStyle
-	});
+	const field = useFieldInputStyling(
+		'TextArea',
+		() => rest,
+		() => ({
+			containerXstyle,
+			containerClassName,
+			containerStyle
+		})
+	);
 	const fieldRest = $derived(field.rest());
 	const fieldContainer = $derived(field.container());
 
@@ -292,6 +302,7 @@
 
 	let container = $state<HTMLDivElement | null>(null);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
+	useMobileKeyboard(() => textarea);
 
 	// Tracks the counter "zone" last announced (under / near / over) so we only
 	// announce on a zone change, not on every keystroke. Upstream's `useRef`
@@ -331,10 +342,17 @@
 		statusVariant
 	}));
 
+	// An error without a message gets hidden translated text in its place, so
+	// assistive technology hears the error (WCAG 2.2 3.3.1).
+	const hasMessagelessError = $derived(status?.type === 'error' && !status.message);
+	useDevWarning('TextArea', WARN_MESSAGELESS_ERROR, () => hasMessagelessError);
+
 	const ariaDescribedBy = $derived(
 		[
 			description ? descriptionID : null,
-			statusVariant !== 'tooltip' && status?.message ? statusMessageID : null,
+			(statusVariant !== 'tooltip' && status?.message) || hasMessagelessError
+				? statusMessageID
+				: null,
 			// The tooltip variant renders no message box; describe the textarea by
 			// the tooltip's content instead so the status is still announced.
 			statusIcon.describedBy ?? null,
@@ -557,6 +575,9 @@
 			</div>
 		{/if}
 	</div>
+	{#if hasMessagelessError}
+		<VisuallyHidden id={statusMessageID}>{t('@astryx.field.errorFallback')}</VisuallyHidden>
+	{/if}
 	{#if showsDisabledMessage && disabledMessage}
 		<TooltipLayer tooltip={disabledMessageTooltip}>{disabledMessage}</TooltipLayer>
 	{/if}

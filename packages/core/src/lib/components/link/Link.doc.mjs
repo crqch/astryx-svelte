@@ -16,6 +16,14 @@ export default {
 				className: 'astryx-link',
 				visualProps: ['color']
 			}
+		],
+		vars: [
+			{
+				name: '--link-hover-color',
+				description:
+					'Hover color of an accent link. Set it on a container or the link; unset, the hover mixes the accent text color with the hover tint.',
+				default: 'color-mix(in srgb, var(--color-text-accent), var(--color-tint-hover) 15%)'
+			}
 		]
 	},
 	usage: {
@@ -178,7 +186,7 @@ export default {
 		},
 		{
 			name: 'size',
-			type: "'base' | 'sm' | 'lg' | 'xl' | '4xs' | '3xs' | '2xs' | 'xsm' | '2xl' | '3xl' | '4xl'",
+			type: "'sm' | 'lg' | 'xl' | '2xl' | 'base' | '4xs' | '3xs' | '2xs' | 'xsm' | '3xl' | '4xl'",
 			description: 'Explicit font size override forwarded to Text.'
 		},
 		{

@@ -65,6 +65,9 @@ const neutralSyntax = defineSyntaxTheme({
 	}
 });
 
+/** The color modes neutral draws: light and dark. */
+export const colorModes = ['light', 'dark'] as const;
+
 export const neutralTheme = defineTheme({
 	name: 'neutral',
 
@@ -173,7 +176,7 @@ export const neutralTheme = defineTheme({
 		'--color-warning-muted': ['#fae19e', '#e2b6233D'],
 		'--color-border': ['#00000014', '#ffffff1A'],
 		'--color-border-emphasized': ['#d4d4d4', '#525252'],
-		'--color-skeleton': ['#f1f1f1', '#525252'],
+		'--color-skeleton': ['#d4d4d4', '#525252'],
 		'--color-shadow': ['#0000001A', '#0000004D'],
 		'--color-tint-hover': ['#000000', '#ffffff'],
 		'--color-background-red': ['#ffc4be', '#5b2b28'],
@@ -221,6 +224,7 @@ export const neutralTheme = defineTheme({
 		'--radius-element': '0.625rem',
 		'--radius-container': '0.75rem',
 		'--radius-page': '1.75rem',
+		'--radius-chat': '28px',
 		'--radius-full': '9999px',
 		'--shadow-low':
 			'0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 25%)), 0 4px 8px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 8%))',
@@ -340,9 +344,44 @@ export const neutralTheme = defineTheme({
 				'--color-background-muted': 'var(--color-border-emphasized)'
 			}
 		},
+		'progress-bar-fill': {
+			'variant:neutral': {
+				backgroundColor: 'light-dark(var(--color-text-secondary), #b9b9b9)'
+			},
+			'variant:disabled': {
+				backgroundColor: 'light-dark(var(--color-text-secondary), #b9b9b9)'
+			}
+		},
 		card: {
 			base: {
 				padding: 'var(--spacing-3)'
+			},
+			'variant:blue': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:cyan': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:green': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:orange': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:pink': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:purple': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:red': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:teal': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
+			},
+			'variant:yellow': {
+				'--color-text-secondary': 'light-dark(#474747, #b9b9b9)'
 			}
 		},
 		section: {

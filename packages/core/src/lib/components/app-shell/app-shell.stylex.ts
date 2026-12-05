@@ -110,7 +110,8 @@ const styles = stylex.create({
 		zIndex: 9999,
 		textDecoration: 'none',
 		fontWeight: fontWeightVars['--font-weight-semibold'],
-		fontSize: typeScaleVars['--text-body-size']
+		fontSize: typeScaleVars['--text-body-size'],
+		lineHeight: typeScaleVars['--text-body-leading']
 	},
 	// Programmatic focus target for the skip link. The main container is only
 	// focusable via tabindex="-1" (never tabbable), so a focus ring around the
@@ -363,9 +364,10 @@ export function appShellSideNavStickyAttrs(): SvelteStyleAttrs {
 export function appShellSideNavPanelStyle(
 	navAreaStyle: StyleArg,
 	stickyBgStyle: StyleArg,
-	isAuto: boolean
+	isAuto: boolean,
+	unreadStyle?: StyleArg
 ): StyleArg {
-	return [navAreaStyle, isAuto && stickyBgStyle, isAuto && styles.panelAutoFill];
+	return [navAreaStyle, isAuto && stickyBgStyle, isAuto && styles.panelAutoFill, unreadStyle];
 }
 
 /** The relative wrapper holding the rounded backdrop and the real content. */
@@ -399,8 +401,8 @@ export function appShellMainStyle(
 }
 
 /** The rounded, inert surface painted behind the content in `elevated`. */
-export function appShellElevatedBackdropAttrs(): SvelteStyleAttrs {
-	return sx(styles.elevatedBackdrop);
+export function appShellElevatedBackdropAttrs(unreadStyle?: StyleArg): SvelteStyleAttrs {
+	return sx(styles.elevatedBackdrop, unreadStyle);
 }
 
 /** The sidenav-only mobile top bar `AppShell` synthesises when there is no TopNav. */

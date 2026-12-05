@@ -32,7 +32,7 @@ const BLOCKS = 'p, div, li, br, h1, h2, h3, h4, h5, h6';
  * placed directly in the element, beside its child elements, counts as a block
  * too (a status bar is an icon followed by its bare message).
  */
-function blockText(element: HTMLElement): string {
+function blockText(element: HTMLElement, exclude?: string): string {
 	return Array.from(element.childNodes)
 		.map((child) => {
 			if (child.nodeType === Node.TEXT_NODE) {
@@ -43,7 +43,9 @@ function blockText(element: HTMLElement): string {
 			// constructor checks.
 			if (child.nodeType === Node.ELEMENT_NODE) {
 				const part = child as HTMLElement;
-				return part.matches(HIDDEN) ? '' : renderedText(part);
+				return part.matches(HIDDEN) || (exclude != null && part.matches(exclude))
+					? ''
+					: renderedText(part, exclude);
 			}
 			return '';
 		})
@@ -73,6 +75,11 @@ export interface AnnounceRenderedTextOptions {
 	 * while not yet exposed. Defaults to this hook's own instance.
 	 */
 	announce?: AnnounceFn;
+	/**
+	 * A selector for subtrees to leave out of the text, such as the controls in
+	 * a custom layout. Applied to the element's descendants.
+	 */
+	exclude?: string;
 }
 
 /**
@@ -80,9 +87,10 @@ export interface AnnounceRenderedTextOptions {
  * boxes read apart: a block tag, an element whose computed display is not
  * inline, and any child of a flex or grid container (which the layout
  * blockifies), so two stacked `Text` spans never run together. Hidden parts
- * are skipped; nothing on screen changes.
+ * are skipped, and so are descendants that match `exclude`; nothing on screen
+ * changes.
  */
-export function renderedText(element: HTMLElement): string {
+export function renderedText(element: HTMLElement, exclude?: string): string {
 	const view = element.ownerDocument.defaultView;
 	const displayOf = (node: Element) => view?.getComputedStyle(node).display ?? '';
 	const parts: string[] = [];
@@ -95,7 +103,7 @@ export function renderedText(element: HTMLElement): string {
 			return;
 		}
 		const part = node as Element;
-		if (part.matches(HIDDEN)) {
+		if (part.matches(HIDDEN) || (exclude != null && part.matches(exclude))) {
 			return;
 		}
 		const display = displayOf(part);
@@ -150,7 +158,8 @@ export function useAnnounceRenderedText(
 		skipFirstRender = false,
 		politeness = 'polite',
 		fallbackText,
-		announce: ownerAnnounce
+		announce: ownerAnnounce,
+		exclude
 	}: AnnounceRenderedTextOptions = {}
 ): void {
 	const ownAnnounce = useAnnounce();
@@ -180,7 +189,7 @@ export function useAnnounceRenderedText(
 		if (skipFirstRender && target.parentElement?.closest(LIVE_CONTAINER)) {
 			return;
 		}
-		let text = skipFirstRender ? blockText(target) : renderedText(target);
+		let text = skipFirstRender ? blockText(target, exclude) : renderedText(target, exclude);
 		if (text === '' && fallbackText !== undefined) {
 			text =
 				(target.getAttribute('aria-labelledby') ?? '')

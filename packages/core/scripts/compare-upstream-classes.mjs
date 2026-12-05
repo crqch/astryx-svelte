@@ -454,7 +454,8 @@ const CASES = [
 			['styles.valueLabel'],
 			['styles.valueLabel', 'styles.valueLabelDisabled'],
 			['styles.trackContainer'],
-			['styles.track']
+			['styles.track'],
+			['styles.track', 'styles.trackDisabled']
 		]
 	},
 	{
@@ -921,7 +922,6 @@ const CASES = [
 		inline: [
 			['styles.image'],
 			['styles.placeholder'],
-			['styles.interactiveButton'],
 			['styles.insetBorder'],
 			['styles.uploadOverlay'],
 			['styles.removeSlot']
@@ -1001,11 +1001,18 @@ const CASES = [
 		upstreamFile: 'Dialog/DialogHeader.js',
 		inline: [
 			['styles.container'],
+			['styles.container', 'styles.endBlockEdgeCompensation'],
 			['styles.titleWrapper'],
-			['styles.actions'],
-			['styles.actions', 'styles.endBlockEdgeCompensation'],
-			['styles.actions', 'styles.endInlineEdgeCompensation'],
-			['styles.actions', 'styles.endBlockEdgeCompensation', 'styles.endInlineEdgeCompensation']
+			['styles.actions', 'styles.startSlot'],
+			['styles.actions', 'styles.endSlot'],
+			['styles.actions', 'styles.endSlot', 'styles.endBlockEdgeCompensation'],
+			['styles.actions', 'styles.endSlot', 'styles.endInlineEdgeCompensation'],
+			[
+				'styles.actions',
+				'styles.endSlot',
+				'styles.endBlockEdgeCompensation',
+				'styles.endInlineEdgeCompensation'
+			]
 		]
 	},
 	{
@@ -1572,7 +1579,12 @@ const CASES = [
 		// `widthReservation` the hidden semibold copy that reserves the pressed width.
 		file: 'src/lib/components/toggle-button/toggle-button.stylex.js',
 		upstreamFile: 'ToggleButton/ToggleButton.js',
-		inline: [['labelStyles.wrapper'], ['labelStyles.pressed'], ['labelStyles.widthReservation']]
+		inline: [
+			['labelStyles.wrapper'],
+			['labelStyles.visible'],
+			['labelStyles.visible', 'labelStyles.pressed'],
+			['labelStyles.widthReservation']
+		]
 	},
 	{
 		// Object mode. Upstream declares ToggleButtonGroup's styles inline in the
@@ -2243,6 +2255,7 @@ const CASES = [
 		upstreamFile: 'Slider/Slider.js',
 		inline: [
 			['styles.sliderRow'],
+			['styles.sliderRow', 'styles.sliderRowMarkLabels'],
 			['styles.travelBox'],
 			['styles.valueAnchor', 'styles.valueAnchorHorizontal'],
 			['styles.valueAnchor', 'styles.valueAnchorVertical'],
@@ -3146,6 +3159,7 @@ const CASES = [
 		upstreamFile: 'Tokenizer/Tokenizer.js',
 		inline: [
 			['styles.token'],
+			['styles.statusIconSlot'],
 			['styles.startIconWithTokens'],
 			['styles.overflowText'],
 			['styles.sheetTriggerPlaceholder'],
@@ -3218,10 +3232,9 @@ const CASES = [
 		upstreamFile: 'TopNav/TopNav.js',
 		inline: [
 			['styles.mobileBarHeading'],
+			['styles.mobileBarHeadingText'],
 			['styles.leftSection'],
 			['styles.heading'],
-			['styles.startContent'],
-			['styles.centerContent'],
 			['styles.rightSection'],
 			['styles.endContent'],
 			['styles.mobileBarEnd'],
@@ -3295,8 +3308,7 @@ const CASES = [
 			['drawerStyles.items', 'drawerStyles.itemsExpanded'],
 			['drawerStyles.itemsInner'],
 			['drawerStyles.itemIcon'],
-			['drawerStyles.itemText'],
-			['drawerStyles.itemDescription']
+			['drawerStyles.itemText']
 		]
 	},
 	{
@@ -3587,7 +3599,6 @@ const CASES = [
 		inline: [
 			['styles.contentWrapper'],
 			['styles.elevatedContentWrapper'],
-			['styles.elevatedBackdrop'],
 			['styles.autoMobileTopBar'],
 			['styles.sideNavSticky']
 		]
@@ -3636,7 +3647,7 @@ const CASES = [
 		// slot) and folded into a literal string.
 		file: 'src/lib/components/table/base-table.stylex.js',
 		upstreamFile: 'Table/BaseTable.js',
-		inline: [['styles.headerLabelRow']]
+		inline: [['styles.headerLabelRow'], ['styles.headerLabel']]
 	},
 	{
 		// Pure object mode. Upstream declares both groups in `Table.tsx`: the
@@ -3685,6 +3696,7 @@ const CASES = [
 		file: 'src/lib/components/table/plugins/sortable/sortable.stylex.js',
 		upstreamFile: 'Table/plugins/sortable/useTableSortable.js',
 		inline: [
+			['sortStyles.label'],
 			['sortStyles.iconWrapper'],
 			['sortStyles.iconWrapper', 'sortStyles.iconWrapperUnsorted'],
 			['sortStyles.rank']
@@ -3963,7 +3975,8 @@ const CASES = [
 			['sheetTriggerStyles.trigger'],
 			['sheetTriggerStyles.trigger', 'sheetTriggerStyles.triggerWithTokens'],
 			['sheetTriggerStyles.placeholder'],
-			['sheetTriggerStyles.endSection']
+			['sheetTriggerStyles.endSection'],
+			['sheetTriggerStyles.statusIconSlot']
 		]
 	},
 	{
@@ -4056,6 +4069,8 @@ const CASES = [
 			['styles.headerRight'],
 			['styles.inputArea'],
 			['styles.footer'],
+			['styles.footerLeft'],
+			['styles.footerRight'],
 			['styles.statusBar', 'styles.statusTop'],
 			['styles.statusBar', 'styles.statusBottom'],
 			['styles.statusBar', 'styles.statusTop', 'styles.statusError'],

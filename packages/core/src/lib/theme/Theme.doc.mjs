@@ -49,13 +49,14 @@ export default {
 			name: 'theme',
 			type: 'DefinedTheme',
 			description:
-				"Theme object to apply. Prefer built theme objects for static production themes; use runtime `defineTheme()` for dynamic themes. Its `motion` can set `tempo` (0.75–1.5) and `character` (`'crisp' | 'standard' | 'expressive'`).",
+				"Theme object to apply. Prefer built theme objects for static production themes; use runtime `defineTheme()` for dynamic themes. Its `motion` can set `tempo` (0.75–1.5) and `character` (`'crisp' | 'standard' | 'expressive'`). A color mode goes in `mode`: `theme=\"light\"` applies no theme.",
 			required: true
 		},
 		{
 			name: 'mode',
 			type: "'light' | 'dark' | 'system'",
-			description: 'Color mode. System follows OS preference.',
+			description:
+				'Color mode. System takes the page’s light or dark scheme: reset.css makes it the reader’s preference, and the page or its host can set the root’s scheme itself.',
 			default: "'system'"
 		},
 		{

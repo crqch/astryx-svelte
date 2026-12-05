@@ -27,6 +27,11 @@ const styles = stylex.create({
 		borderStyle: { default: null, '@media (forced-colors: active)': 'solid' },
 		borderColor: { default: null, '@media (forced-colors: active)': 'CanvasText' }
 	},
+	// An open popover whose separate anchor resolves to nothing shows no
+	// surface until it does: an unanchored layer would sit at the page origin.
+	unanchored: {
+		visibility: 'hidden'
+	},
 	// Focus trap container
 	contentWrapper: {
 		position: 'relative'
@@ -85,4 +90,9 @@ export function popoverContentWrapperAttrs(
 /** The hidden close-button wrapper `render` appends after the content. */
 export function popoverCloseButtonWrapperAttrs(): SvelteStyleAttrs {
 	return sx(styles.closeButtonWrapper, rtlStyles.centerInline('100%'));
+}
+
+/** The `unanchored` style hiding a popover surface whose `anchorRef` resolved to null. */
+export function popoverUnanchoredXstyle(): StyleArg {
+	return styles.unanchored;
 }

@@ -38,11 +38,20 @@ export default {
 				visualProps: ['status']
 			},
 			{
+				className: 'astryx-banner-message'
+			},
+			{
+				className: 'astryx-banner-title'
+			},
+			{
 				className: 'astryx-banner-description'
 			},
 			{
 				className: 'astryx-banner-content',
 				visualProps: ['container', 'status']
+			},
+			{
+				className: 'astryx-banner-close'
 			}
 		],
 		vars: [
@@ -128,6 +137,11 @@ export default {
 				name: 'Icon',
 				required: true,
 				description: 'Automatically set based on the status (info, warning, error, success).'
+			},
+			{
+				name: 'Message',
+				required: true,
+				description: 'Holds the title and the description. Themes can lay the two out on one line.'
 			},
 			{
 				name: 'Title',

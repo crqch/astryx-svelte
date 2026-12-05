@@ -43,6 +43,13 @@ export default {
 			description: 'Callback when item is clicked.'
 		},
 		{
+			name: 'hasCloseOnSelect',
+			type: 'boolean',
+			description:
+				'Whether picking the item with the keyboard, a finger or a pen closes the mega menu panel and returns focus to its trigger (a mouse pick leaves it open). Set false for an action that reports its result on the item itself.',
+			default: 'true'
+		},
+		{
 			name: 'as',
 			type: 'LinkComponentType',
 			description:

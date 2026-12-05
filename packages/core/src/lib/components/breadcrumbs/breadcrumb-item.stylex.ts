@@ -109,7 +109,8 @@ const itemStyles = stylex.create({
 		// glyph keep matching if a theme retunes the supporting step.
 		width: typeScaleVars['--text-supporting-size'],
 		height: typeScaleVars['--text-supporting-size'],
-		fontSize: typeScaleVars['--text-supporting-size']
+		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading']
 	},
 	separator: {
 		display: 'var(--separator-display)',
@@ -195,16 +196,28 @@ const menuStyles = stylex.create({
 		),
 		overflowY: 'auto',
 		'--_dropdown-menu-radius': radiusVars['--radius-container'],
+		// Theme corner variables inherit. Reset them, so a nested surface that the
+		// theme does not style hands out its own radius.
+		'--_dropdown-menu-radius-top-left': 'initial',
+		'--_dropdown-menu-radius-top-right': 'initial',
+		'--_dropdown-menu-radius-bottom-right': 'initial',
+		'--_dropdown-menu-radius-bottom-left': 'initial',
+		'--_dropdown-menu-radius-start-start': 'initial',
+		'--_dropdown-menu-radius-start-end': 'initial',
+		'--_dropdown-menu-radius-end-start': 'initial',
+		'--_dropdown-menu-radius-end-end': 'initial',
 		'--_dropdown-menu-padding': spacingVars['--spacing-1'],
 		padding: spacingVars['--spacing-1'],
 		borderRadius: 'var(--_dropdown-menu-radius)',
 		userSelect: 'none'
 	},
 	popover: {
-		minWidth: '160px',
-		marginBlock: spacingVars['--spacing-1']
+		minWidth: '160px'
 	}
 });
+
+/** The layer's clearance to the trigger, passed via `PopoverLayer.offset`. */
+export const breadcrumbMenuOffset = spacingVars['--spacing-1'];
 
 /** The `role="menu"` container inside the popover. */
 export function breadcrumbMenuAttrs(): SvelteStyleAttrs {

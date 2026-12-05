@@ -145,6 +145,18 @@
 	// A day button is a pressable surface; the gridcell around it is not.
 	const pressable = usePressFeedback();
 	const cellAttrs = dayCellAttrs();
+	const rangeTheme = $derived(
+		themeProps('calendar-range', {
+			start: state.isRangeStart ? 'start' : null,
+			end: state.isRangeEnd ? 'end' : null
+		})
+	);
+	const previewTheme = $derived(
+		themeProps('calendar-range-preview', {
+			start: state.isPreviewStart ? 'start' : null,
+			end: state.isPreviewEnd ? 'end' : null
+		})
+	);
 	const rangeAttrs = $derived(
 		rangeBgAttrs({
 			isRangeStart: state.isRangeStart,
@@ -209,12 +221,20 @@
 	>
 		<!-- Range background -->
 		{#if state.isInRange}
-			<div class={rangeAttrs.class} style={rangeAttrs.style}></div>
+			<div
+				{...rangeTheme}
+				class={cx(rangeTheme.class, rangeAttrs.class)}
+				style={rangeAttrs.style}
+			></div>
 		{/if}
 
 		<!-- Preview range background -->
 		{#if state.isInPreview}
-			<div class={previewAttrs.class} style={previewAttrs.style}></div>
+			<div
+				{...previewTheme}
+				class={cx(previewTheme.class, previewAttrs.class)}
+				style={previewAttrs.style}
+			></div>
 		{/if}
 
 		<!-- Day button -->

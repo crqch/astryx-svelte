@@ -20,8 +20,8 @@
 		 */
 		variant?: ButtonVariant;
 		/**
-		 * Size of the trigger button. Inherited from an enclosing size context when
-		 * unset.
+		 * Size of the trigger button. Without it, the trigger takes the
+		 * surrounding size, else `'md'`.
 		 * @default 'md'
 		 */
 		size?: ButtonSize;
@@ -46,7 +46,7 @@
 		 * @default 'start'
 		 */
 		alignment?: LayerAlignment;
-		/** Controlled open state for the menu. */
+		/** Controlled open state for the menu. Pair it with `onOpenChange`. */
 		isMenuOpen?: boolean;
 		/**
 		 * Menu presentation policy, forwarded to `DropdownMenu`. `adaptive` uses a

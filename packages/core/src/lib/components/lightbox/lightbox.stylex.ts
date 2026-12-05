@@ -226,6 +226,9 @@ const styles = stylex.create({
 			':is([dir="rtl"] *)': 'left'
 		},
 		display: 'none',
+		// Also set while the place is not shown, so the open caption's count
+		// reads it then.
+		marginInlineStart: spacingVars['--spacing-1'],
 		overflow: 'hidden',
 		whiteSpace: 'pre',
 		userSelect: 'none',
@@ -249,7 +252,6 @@ const styles = stylex.create({
 		WebkitBoxOrient: 'vertical',
 		WebkitLineClamp: lines,
 		inlineSize: width,
-		marginInlineStart: spacingVars['--spacing-1'],
 		shapeOutside: 'inset(calc(100% - 1lh + 0.5px) 0 0 0)'
 	}),
 	// The caption's link over its place: the caption's last line, inside the
@@ -260,6 +262,12 @@ const styles = stylex.create({
 		position: 'absolute',
 		insetInlineEnd: spacingVars['--spacing-3'],
 		insetBlockEnd: 0
+	},
+	// A block that does not fit beside the toggle's place sits below the place,
+	// so the place leaves the flow. The toggle takes a line of its own under
+	// the caption's last line.
+	captionTextToggleOwnLine: {
+		paddingBlockEnd: '1lh'
 	},
 	// The toggle's own display wins over `hidden`'s, so this hides it.
 	captionToggleHidden: {
@@ -508,7 +516,8 @@ export function lightboxCaptionBodyAttrs(): SvelteStyleAttrs {
 export function lightboxCaptionTextAttrs(
 	isCaptionOpen: boolean,
 	isBesideToggle: boolean,
-	toggleWidth: number
+	toggleWidth: number,
+	isToggleOwnLine = false
 ): SvelteStyleAttrs {
 	return sx(
 		styles.caption,
@@ -518,7 +527,8 @@ export function lightboxCaptionTextAttrs(
 		// open caption shows every line.
 		!isCaptionOpen && dynamicStyles.captionClamp(2),
 		isCaptionOpen && styles.captionTextOpen,
-		isCaptionOpen && isBesideToggle && styles.captionTextBesideToggle(toggleWidth)
+		isCaptionOpen && isBesideToggle && styles.captionTextBesideToggle(toggleWidth),
+		isCaptionOpen && isToggleOwnLine && styles.captionTextToggleOwnLine
 	);
 }
 

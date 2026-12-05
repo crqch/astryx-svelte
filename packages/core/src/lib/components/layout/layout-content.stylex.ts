@@ -5,6 +5,7 @@ import {
 	containerPaddingInlineVarStyles,
 	paddingStyles
 } from '../../internal/padding.stylex.js';
+import { containerBlockBleedStyles } from '../../internal/container-block-bleed.stylex.js';
 import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import type { SpacingStep } from '../../internal/types.js';
 import { spacingVars } from '../../styles/tokens.stylex.js';
@@ -133,6 +134,7 @@ export function layoutContentAttrs(
 		!hasStart && !hasEnd && !isZeroPadding && styles.constrainedNoPanelsEnd,
 		hasStart && !hasEnd && !isZeroPadding && styles.constrainedSingleStartPanel,
 		!hasStart && hasEnd && !isZeroPadding && styles.constrainedSingleEndPanel,
+		containerBlockBleedStyles.publish,
 		xstyle
 	);
 }

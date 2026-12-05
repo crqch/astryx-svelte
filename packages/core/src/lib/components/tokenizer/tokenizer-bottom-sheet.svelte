@@ -157,6 +157,9 @@
 	// svelte-ignore state_referenced_locally
 	let query = $state(initialQuery);
 	let sourceResults = $state<T[]>([]);
+	// Matches the cap hid from the last answer: the result count names every
+	// match, and a hidden match the sheet lists as selected counts once.
+	let sourceHidden = $state<T[]>([]);
 	const trimmedQueryForSearch = $derived(query.trim());
 	// A query shorter than `minQueryLength` is never searched: no source rows,
 	// no busy feedback, no empty state, no outcome announcement.
@@ -164,6 +167,7 @@
 		trimmedQueryForSearch !== '' && trimmedQueryForSearch.length < minQueryLength
 	);
 	const results = $derived(isBelowMinQuery ? EMPTY_RESULTS : sourceResults);
+	const hiddenMatches = $derived(isBelowMinQuery ? EMPTY_RESULTS : sourceHidden);
 	// Whether a query is one the source is asked about: empty (the bootstrap
 	// set) or at least `minQueryLength`. One rule for every way a query comes to
 	// be: the initial one, an open, a change.
@@ -256,6 +260,7 @@
 			unanswered = null;
 			if (seqRef === seq) {
 				sourceResults = items.slice(0, maxMenuItems);
+				sourceHidden = items.slice(maxMenuItems);
 				isPending = false;
 			}
 		};
@@ -314,6 +319,11 @@
 			...selectedItemsMissingFromResults,
 			...results.filter((item) => !selectedAtOpenIds.has(item.id))
 		];
+	});
+
+	const hiddenMatchCount = $derived.by(() => {
+		const listedIds = new Set(visibleItems.map((item) => item.id));
+		return hiddenMatches.filter((item) => !listedIds.has(item.id)).length;
 	});
 
 	const renderedItems = $derived(visibleItems.slice(0, renderedItemCount));
@@ -526,12 +536,12 @@
 		announcedSearchIdRef = searchId;
 		if (!isSettledEmpty && !isQueryEmpty) {
 			// The rows the sheet lists for this query — the source's results,
-			// capped by maxMenuItems, selected items the source did not return,
-			// such as a created value, and the create row when it is offered — as
-			// the inline field announces the entries it shows.
+			// selected items the source did not return, such as a created value,
+			// and the create row when it is offered — plus the matches the cap hid
+			// that the sheet does not already list.
 			announce(
 				t('@astryx.typeahead.resultCount', {
-					count: visibleItems.length + (createItem == null ? 0 : 1)
+					count: visibleItems.length + (createItem == null ? 0 : 1) + hiddenMatchCount
 				})
 			);
 		}

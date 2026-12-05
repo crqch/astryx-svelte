@@ -3335,7 +3335,9 @@ describe('BottomSheet', () => {
 			) {
 				captured.push(this);
 			});
-			drag(innerHandle, [{ y: 0 }, { y: 40 }, { y: 120 }], 'touch');
+			// Drag past the 40% dismiss threshold (400 * 0.4 = 160px) rather than
+			// relying on synchronous Event.timeStamp flick velocity under load.
+			drag(innerHandle, [{ y: 0 }, { y: 40 }, { y: 200 }], 'touch');
 			capture.mockRestore();
 			// The inner sheet's own drag ran to its dismissal. The close callback is
 			// dispatched through the sheet's transition, so await it under load.

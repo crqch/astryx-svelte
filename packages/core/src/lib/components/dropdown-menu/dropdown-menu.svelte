@@ -84,7 +84,7 @@
 	import RenderDropdownItems from './render-dropdown-items.svelte';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
-	import { usePopover } from '../popover/use-popover.svelte.js';
+	import { usePopoverInternal } from '../popover/use-popover.svelte.js';
 	import { useAdaptivePresentation } from '../../hooks/use-adaptive-presentation.svelte.js';
 	import { useFocusReturnVisibility } from '../../hooks/use-focus-return-visibility.svelte.js';
 	import { useDropdownMenuPress } from '../../hooks/use-menu-press.svelte.js';
@@ -92,7 +92,8 @@
 	import { useListFocus } from '../../hooks/use-list-focus.svelte.js';
 	import { useTypeahead } from '../../hooks/use-typeahead.js';
 	import { claimPress, currentGesture, isPressInFlight } from '../layer/gesture-counter.js';
-	import { focusForLastInput } from '../../utils/focus-return.js';
+	import { focusForLastInput, returnFocusForLastInput } from '../../utils/focus-return.js';
+	import { isHTMLElement } from '../../utils/node-type.js';
 	import { layerAnimations } from '../layer/layer-animations.stylex.js';
 	import { rtlStyles } from '../../utils/rtl.stylex.js';
 	import {
@@ -217,14 +218,19 @@
 	// The sheet view stack and the elements its focus moves read. The sheet's
 	// trigger and the popover's share `buttonEl`; the branches never coexist.
 	let submenuPath = $state<DropdownMenuItemData[]>([]);
+	// A level whose label is not a string is named by the label's text, read
+	// from its row when the level opened.
+	let submenuTitles = $state<(string | undefined)[]>([]);
 	let actionListEl = $state<HTMLElement | null>(null);
 	let viewHeadingEl = $state<HTMLElement | null>(null);
 	const currentSubmenu = $derived(submenuPath.at(-1));
 	const rootTitle = $derived(menuLabel ?? t('@astryx.dropdownMenu.label'));
 	const currentTitle = $derived(currentSubmenu?.label ?? rootTitle);
-	// A sheet's accessible name must be text; a snippet title falls back to the
-	// root title, as upstream's `sheetLabel` does.
-	const sheetLabel = $derived(typeof currentTitle === 'string' ? currentTitle : rootTitle);
+	// A sheet's accessible name must be text; a snippet title falls back to its
+	// row's visible text when available, else the root title.
+	const sheetLabel = $derived(
+		typeof currentTitle === 'string' ? currentTitle : (submenuTitles.at(-1) ?? rootTitle)
+	);
 	const currentItems = $derived(currentSubmenu?.items ?? items ?? []);
 
 	// A controlled close reaches the sheet without passing through
@@ -233,6 +239,7 @@
 	$effect.pre(() => {
 		if (!isOpen && submenuPath.length > 0) {
 			submenuPath = [];
+			submenuTitles = [];
 		}
 	});
 
@@ -280,8 +287,25 @@
 		hideOpenFlyouts(menuEl);
 		onOpenChange?.(false);
 		if (!isControlled) internalIsOpen = false;
-		buttonEl?.focus();
 	}
+
+	function restoreFocusTo(element: HTMLElement): void {
+		if (element === buttonEl) {
+			focusReturn.prepareFocusReturn();
+		}
+		returnFocusForLastInput(element);
+	}
+
+	let openPending = false;
+	function handleOpenPendingChange(isPending: boolean): void {
+		openPending = isPending;
+	}
+
+	function disarmOpen(): void {
+		openModality = 'keyboard';
+		shouldFocusOnOpen = false;
+	}
+
 	function handleLayerShow(): void {
 		if (isRestoringPopoverAfterPresentationChange) {
 			isRestoringPopoverAfterPresentationChange = false;
@@ -293,8 +317,10 @@
 		if (!isControlled) internalIsOpen = true;
 	}
 
-	const popover = usePopover(() => ({
+	const popover = usePopoverInternal(() => ({
 		id: layerId,
+		restoreFocusTo,
+		onOpenPendingChange: handleOpenPendingChange,
 		// Without a header or footer the popup's own role="menu" is the exposed
 		// semantics; a dialog around it would announce an extra container. With
 		// either, the popover holds controls that are not menu items, so it is a
@@ -309,6 +335,9 @@
 	}));
 
 	function closeMenu(): void {
+		if (openPending) {
+			disarmOpen();
+		}
 		popover.hide();
 	}
 
@@ -319,6 +348,7 @@
 	function setSheetOpen(nextIsOpen: boolean): void {
 		if (!nextIsOpen) {
 			submenuPath = [];
+			submenuTitles = [];
 			focusReturn.prepareFocusReturn();
 		} else {
 			focusReturn.resetFocusReturn();
@@ -397,7 +427,8 @@
 			if (open && !popover.isOpen) {
 				shouldFocusOnOpen = true;
 				popover.show();
-			} else if (!open && popover.isOpen) {
+			} else if (!open && (popover.isOpen || openPending)) {
+				disarmOpen();
 				popover.hide();
 			}
 		});
@@ -502,18 +533,28 @@
 		});
 	});
 
-	function openAndFocus(modality: 'keyboard' | 'pointer' = 'keyboard'): boolean {
+	function openAndFocus(
+		modality: 'keyboard' | 'pointer' = 'keyboard'
+	): 'open' | 'pending' | 'refused' {
 		// An unavailable trigger never opens the menu. Button keeps an
 		// aria-disabled trigger focusable for its tooltip and swallows only
 		// Enter and Space, so the arrow keys, a press and a click would still
 		// arrive here; a custom trigger may be natively disabled instead.
 		if (buttonEl?.matches(':disabled, [aria-disabled="true"]') === true) {
-			return false;
+			disarmOpen();
+			return 'refused';
 		}
 		openModality = modality;
 		shouldFocusOnOpen = true;
 		popover.show();
-		return true;
+		if (popover.isOpen) {
+			return 'open';
+		}
+		if (openPending) {
+			return 'pending';
+		}
+		disarmOpen();
+		return 'refused';
 	}
 
 	// The press that asked for the next open, so the layer's show can keep the
@@ -595,7 +636,7 @@
 			claimOpeningPress(pointerType);
 			return true;
 		}
-		const didOpen = openAndFocus('pointer');
+		const didOpen = openAndFocus('pointer') === 'open';
 		if (didOpen) {
 			claimOpeningPress(pointerType);
 		}
@@ -610,7 +651,7 @@
 			return;
 		}
 		const layer = menuEl?.closest('[popover]');
-		if (layer instanceof HTMLElement) {
+		if (isHTMLElement(layer)) {
 			claimPress(layer, { releaseTarget: buttonEl });
 		}
 	}
@@ -909,7 +950,10 @@
 					size="sm"
 					icon={backIcon}
 					isIconOnly
-					onclick={() => (submenuPath = submenuPath.slice(0, -1))}
+					onclick={() => {
+						submenuPath = submenuPath.slice(0, -1);
+						submenuTitles = submenuTitles.slice(0, -1);
+					}}
 				/>
 				{@render sheetViewHeading()}
 			</div>
@@ -924,7 +968,10 @@
 		<MenuBottomSheetActionList
 			items={currentItems}
 			onSelect={handleSheetSelect}
-			onOpenSubmenu={(item) => (submenuPath = [...submenuPath, item])}
+			onOpenSubmenu={(item, title) => {
+				submenuPath = [...submenuPath, item];
+				submenuTitles = [...submenuTitles, title];
+			}}
 		/>
 		{#if footer}
 			<div {...sheetRegionAttrs}>

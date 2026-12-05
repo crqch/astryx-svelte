@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { spacingVars } from '../styles/tokens.stylex.js';
+import { containerBlockBleedStyles } from './container-block-bleed.stylex.js';
 
 /**
  * Layout container padding, ported from Astryx's `src/Layout/container.stylex.ts`.
@@ -489,7 +490,8 @@ export function container({
 			defaults.layoutPaddingOuterY,
 			defaults.layoutPaddingInnerX,
 			defaults.layoutPaddingInnerY,
-			maxHeightStyle
+			maxHeightStyle,
+			containerBlockBleedStyles.publish
 		] as const;
 	}
 
@@ -503,6 +505,7 @@ export function container({
 		paddingOuterYStyles[outerY],
 		paddingInnerXStyles[innerX],
 		paddingInnerYStyles[innerY],
-		maxHeightStyle
+		maxHeightStyle,
+		containerBlockBleedStyles.publish
 	] as const;
 }

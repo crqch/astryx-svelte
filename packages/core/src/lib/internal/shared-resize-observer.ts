@@ -70,6 +70,48 @@ export function observeResize(element: Element, callback: ResizeCallback): () =>
 }
 
 /**
+ * Observe `element` as `observeResize` does, without the call it makes on
+ * registration. That call runs where the caller registers, where a read forces a
+ * layout before the browser's own. The browser's first notification comes after
+ * it lays `element` out.
+ *
+ * An element another subscriber already observes gets no new first
+ * notification. So `onResize` runs in a microtask instead, with no entry, and
+ * the caller measures there. It does not run once the registration has ended.
+ *
+ * Returns null where no ResizeObserver exists (jsdom). The caller measures at
+ * once there.
+ */
+export function observeResizeAfterLayout(
+	element: Element,
+	onResize: (entry: ResizeObserverEntry | null) => void
+): (() => void) | null {
+	if (typeof ResizeObserver === 'undefined') {
+		return null;
+	}
+	const wasObserved = isResizeObserved(element);
+	let isRegistered = false;
+	let isActive = true;
+	const unsubscribe = observeResize(element, (entry) => {
+		if (isRegistered) {
+			onResize(entry);
+		}
+	});
+	isRegistered = true;
+	if (wasObserved) {
+		queueMicrotask(() => {
+			if (isActive) {
+				onResize(null);
+			}
+		});
+	}
+	return () => {
+		isActive = false;
+		unsubscribe();
+	};
+}
+
+/**
  * Stop observing an element. Pass the callback to remove only that
  * registration; omitting it removes every callback on the element.
  */

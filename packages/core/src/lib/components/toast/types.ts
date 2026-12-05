@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { ThemeContextValue } from '../../theme/theme-context.js';
 
 /** Toast status type. Controls color scheme. */
 export type ToastType = 'info' | 'error';
@@ -123,4 +124,11 @@ export interface ToastEntry {
 	 * a toast and kept its row. A new toast normally gets a row of its own.
 	 */
 	rowKey?: string;
+	/**
+	 * The Theme the toast was shown from, when the fallback viewport draws it.
+	 * The fallback viewport sits outside the app's tree. The row draws the
+	 * toast under this Theme and follows its changes.
+	 * @internal
+	 */
+	callerTheme?: () => ThemeContextValue;
 }

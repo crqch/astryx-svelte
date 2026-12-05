@@ -35,7 +35,8 @@
 	import { useTypeahead } from '../../hooks/use-typeahead.js';
 	import {
 		setNavHeadingMenuContext,
-		useNavHeadingCloseContext
+		useNavHeadingCloseContext,
+		useNavHeadingMenuHostContext
 	} from './nav-menu-context.svelte.js';
 	import { navHeadingMenuAttrs } from './nav-heading-menu.stylex.js';
 
@@ -69,6 +70,9 @@
 
 	const closeCtx = useNavHeadingCloseContext();
 	const closeMenu = $derived(closeCtx?.().closeMenu);
+	// Inside a heading's named menu, this element is only a wrapper: one menu
+	// holds the items, as WAI-ARIA requires.
+	const isInHeadingMenu = useNavHeadingMenuHostContext();
 
 	const list = useListFocus(() => ({
 		itemSelector: ENABLED_ITEM_SELECTOR,
@@ -134,7 +138,7 @@
 	{...rest}
 	bind:this={menuEl}
 	{@attach list.attachList}
-	role="menu"
+	role={isInHeadingMenu ? 'none' : 'menu'}
 	onkeydown={listKeyDown}
 	{...theme}
 	class={cx(theme.class, attrs.class, className)}

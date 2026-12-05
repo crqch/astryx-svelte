@@ -4,12 +4,12 @@ import { usePressTracker } from '../../gestures/use-press-tracker.svelte.js';
 import { lockSelection } from '../../gestures/selection-lock.js';
 import {
 	createActionGroupTracker,
-	type ActionGroupTarget
+	type ActionGroupTrackerOptions
 } from '../../hooks/action-group-tracker.js';
 import { awaitBrowserClick, clickForLift } from '../../utils/browser-click-wait.js';
 import { SEGMENT_SELECTOR, type SegmentedSelectionMotion } from './segmented-selection-motion.js';
 import {
-	liftTargetAt,
+	createSegmentLiftTarget,
 	measureLiftArea,
 	measureSegments,
 	type ClickWait,
@@ -60,6 +60,12 @@ export function useSegmentedTouchTracking(
 		}
 	};
 
+	const liftTarget: Pick<ActionGroupTrackerOptions, 'onMove' | 'resolveTarget'> =
+		createSegmentLiftTarget(
+			() => area,
+			() => segments
+		);
+
 	const tracker = createActionGroupTracker(() => ({
 		roots: () => [getTrack()],
 		itemSelector: SEGMENT_SELECTOR,
@@ -68,8 +74,7 @@ export function useSegmentedTouchTracking(
 		// segment, as everywhere under a finger. The tracker paints nothing of
 		// its own. A held lens shows the selected face.
 		paintsHighlight: false,
-		resolveTarget: (x: number, y: number, _targets: ReadonlyArray<ActionGroupTarget>) =>
-			liftTargetAt(x, y, area, segments),
+		...liftTarget,
 		onActivated: (item, cancelled) => {
 			const track = getTrack();
 			const value = item.dataset.value;

@@ -70,8 +70,12 @@ export function useTruncation(options: () => UseTruncationOptions): UseTruncatio
 			}
 			answer.isTruncated = contentHeight > element.offsetHeight;
 		}
-		isTruncated = answer.isTruncated;
-		fullText = answer.fullText;
+		if (isTruncated !== answer.isTruncated) {
+			isTruncated = answer.isTruncated;
+		}
+		if (fullText !== answer.fullText) {
+			fullText = answer.fullText;
+		}
 	}
 
 	const attach: Attachment<HTMLElement> = (element) => {

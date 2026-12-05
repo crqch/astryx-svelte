@@ -18,7 +18,106 @@
  * Uses Manufacturing Consent for headings and Fustat for body text.
  */
 
-import { defineSyntaxTheme, defineTheme } from '@astryx-sv/core/theme/define';
+import {
+	defineSyntaxTheme,
+	defineTheme,
+	type ComponentStyleMap
+} from '@astryx-sv/core/theme/define';
+
+// The theme's own text and link colours, which a part that paints a fill
+// of its own sets again (OWN_FILL_RULES).
+const SURFACE_TEXT = {
+	'--color-text-primary': '#e8f1f6',
+	'--color-text-secondary': '#96a0ab',
+	'--color-text-accent': '#e8f1f6'
+};
+
+/**
+ * Core's selector for a striped table's painted rows, under the row's
+ * `striped` state.
+ */
+const STRIPED_ROW = ':nth-child(even of :not([data-expansion-panel]))';
+
+/**
+ * The rules of the parts that paint a fill of their own (a surface, a
+ * popover, the muted fill or a card fill) and draw text on it, each as
+ * `[part, rule, selector?]`.
+ */
+const OWN_FILL_RULES: ReadonlyArray<readonly [string, string, string?]> = [
+	['card', 'variant:default'],
+	['card', 'variant:muted'],
+	['clickable-card', 'variant:default'],
+	['clickable-card', 'variant:muted'],
+	['selectable-card', 'variant:default'],
+	['selectable-card', 'variant:muted'],
+	['section', 'variant:section'],
+	['section', 'variant:muted'],
+	['app-shell', 'variant:surface'],
+	['app-shell', 'variant:section'],
+	['app-shell-header', 'variant:surface'],
+	['app-shell-sidenav', 'variant:surface'],
+	['layout-panel', 'base'],
+	['layout-content', 'base'],
+	['code', 'base'],
+	['avatar', 'base'],
+	['avatar-group-overflow', 'base'],
+	['segmented-control-item', 'selected'],
+	['step-indicator', 'progress:not-started'],
+	['table-row', 'striped', STRIPED_ROW],
+	['banner-content', 'base'],
+	['input-group-text', 'base'],
+	['text-input', 'base'],
+	['text-area', 'base'],
+	['number-input', 'base'],
+	['date-input', 'base'],
+	['date-range-input', 'base'],
+	['date-time-input-date-segment', 'base'],
+	['date-time-input-time-segment', 'base'],
+	['time-input', 'base'],
+	['file-input', 'base'],
+	['typeahead', 'base'],
+	['tokenizer', 'base'],
+	['selector', 'variant:input'],
+	['multi-selector', 'variant:input'],
+	['selector-popup', 'base'],
+	['multi-selector-popup', 'base'],
+	['dropdown-menu', 'base'],
+	['dropdown-menu-radio', 'base'],
+	['context-menu', 'base'],
+	['popover', 'base'],
+	['hover-card', 'base'],
+	['dialog', 'base'],
+	['drawer', 'base'],
+	['bottom-sheet', 'base'],
+	['chat-composer-drawer', 'base']
+];
+
+/** Puts SURFACE_TEXT under each own-fill rule; a rule's own values win. */
+function withOwnFillText(components: ComponentStyleMap): ComponentStyleMap {
+	const out: ComponentStyleMap = { ...components };
+	for (const [part, key, selector] of OWN_FILL_RULES) {
+		const rule = out[part]?.[key] ?? {};
+		out[part] = {
+			...out[part],
+			[key]: selector
+				? {
+						...rule,
+						[selector]: {
+							...SURFACE_TEXT,
+							color: 'var(--color-text-primary)',
+							...((rule as Record<string, Record<string, string>>)[selector] ?? {})
+						}
+					}
+				: { ...SURFACE_TEXT, ...rule }
+		};
+	}
+	return out;
+}
+
+/**
+ * Gothic draws one color mode, dark, in light and dark pages alike.
+ */
+export const colorModes = ['dark'] as const;
 
 /** Gothic syntax palette — upstream 0.7.13's resolved values. */
 const gothicSyntax = defineSyntaxTheme({
@@ -148,6 +247,7 @@ export const gothicTheme = defineTheme({
 		'--color-success': '#b3c79a',
 		'--color-success-muted': '#b3c79a',
 		'--color-error': '#c6a6a2',
+		'--color-background-error-inverted': '#825e59',
 		'--color-error-muted': '#c6a6a2',
 		'--color-warning': '#d3c490',
 		'--color-warning-muted': '#d3c490',
@@ -201,6 +301,7 @@ export const gothicTheme = defineTheme({
 		'--radius-element': '0.5rem',
 		'--radius-container': '0.75rem',
 		'--radius-page': '1.5rem',
+		'--radius-chat': '28px',
 		'--radius-full': '9999px',
 		'--shadow-low': '0 2px 4px #00000033, 0 4px 8px #00000040',
 		'--shadow-med': '0 2px 4px #00000033, 0 4px 12px #00000040',
@@ -211,7 +312,7 @@ export const gothicTheme = defineTheme({
 		'--shadow-inset-warning': 'inset 0 0 0 1px #d3c49050',
 		'--shadow-inset-error': 'inset 0 0 0 1px #c6a6a250'
 	},
-	components: {
+	components: withOwnFillText({
 		heading: {
 			'level:1': {
 				fontFamily: 'var(--font-family-heading)',
@@ -404,43 +505,55 @@ export const gothicTheme = defineTheme({
 				padding: 'var(--spacing-3)',
 				borderRadius: 'var(--radius-container)'
 			},
+			'variant:default': { '--color-text-secondary': '#a7b1bb' },
+			'variant:muted': { '--color-text-secondary': '#a7b1bb' },
 			'variant:blue': {
+				'--color-text-accent': 'var(--color-text-blue)',
 				'--color-text-primary': 'var(--color-text-blue)',
 				'--color-text-secondary': 'var(--color-text-blue)'
 			},
 			'variant:cyan': {
+				'--color-text-accent': 'var(--color-text-cyan)',
 				'--color-text-primary': 'var(--color-text-cyan)',
 				'--color-text-secondary': 'var(--color-text-cyan)'
 			},
 			'variant:gray': {
+				'--color-text-accent': 'var(--color-text-gray)',
 				'--color-text-primary': 'var(--color-text-gray)',
 				'--color-text-secondary': 'var(--color-text-gray)'
 			},
 			'variant:green': {
+				'--color-text-accent': 'var(--color-text-green)',
 				'--color-text-primary': 'var(--color-text-green)',
 				'--color-text-secondary': 'var(--color-text-green)'
 			},
 			'variant:orange': {
+				'--color-text-accent': 'var(--color-text-orange)',
 				'--color-text-primary': 'var(--color-text-orange)',
 				'--color-text-secondary': 'var(--color-text-orange)'
 			},
 			'variant:pink': {
+				'--color-text-accent': 'var(--color-text-pink)',
 				'--color-text-primary': 'var(--color-text-pink)',
 				'--color-text-secondary': 'var(--color-text-pink)'
 			},
 			'variant:purple': {
+				'--color-text-accent': 'var(--color-text-purple)',
 				'--color-text-primary': 'var(--color-text-purple)',
 				'--color-text-secondary': 'var(--color-text-purple)'
 			},
 			'variant:red': {
+				'--color-text-accent': 'var(--color-text-red)',
 				'--color-text-primary': 'var(--color-text-red)',
 				'--color-text-secondary': 'var(--color-text-red)'
 			},
 			'variant:teal': {
+				'--color-text-accent': 'var(--color-text-teal)',
 				'--color-text-primary': 'var(--color-text-teal)',
 				'--color-text-secondary': 'var(--color-text-teal)'
 			},
 			'variant:yellow': {
+				'--color-text-accent': 'var(--color-text-yellow)',
 				'--color-text-primary': 'var(--color-text-yellow)',
 				'--color-text-secondary': 'var(--color-text-yellow)'
 			}
@@ -455,7 +568,7 @@ export const gothicTheme = defineTheme({
 				borderRadius: 'var(--radius-element)'
 			}
 		}
-	}
+	})
 });
 
 /**

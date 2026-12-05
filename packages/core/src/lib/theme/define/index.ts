@@ -32,15 +32,18 @@
  * StyleX uncompiled. Type-only re-exports are erased, so those are safe.
  */
 
-export { defineTheme, resolveTokenValue } from '../define-theme.js';
+export { defineTheme, isDefinedTheme, resolveTokenValue } from '../define-theme.js';
 export type {
 	ComponentOverrides,
+	ComponentStyleMap,
 	DefinedTheme,
+	StyleBlock,
 	StyleOverrides,
 	ThemeConfig,
 	TokenMap,
 	TokenValue
 } from '../define-theme.js';
+export { parseStyleKey } from '../parse-style-key.js';
 
 export {
 	defineSyntaxTheme,
@@ -59,6 +62,7 @@ export type {
 } from '../syntax/define-syntax-theme.js';
 
 export {
+	generateAdaptationCSS,
 	generateOnMediaCSS,
 	generateThemeCSS,
 	generateThemeRules,

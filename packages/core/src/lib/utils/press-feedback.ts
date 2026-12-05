@@ -59,6 +59,7 @@ import { msSinceInput } from './input-age.js';
 import { TOUCH_QUERY } from './touch-queries.js';
 import { holdsPressThroughDrag } from '../private-attributes/press-holds-drag.stylex.js';
 import { isTrackedByGroup } from '../private-attributes/press-group-item.stylex.js';
+import { isPressHeld } from '../private-attributes/press-held.stylex.js';
 
 /**
  * The marker the controller finds with `closest()`. Every Astryx component
@@ -387,7 +388,9 @@ function surfaceAt(target: EventTarget | null): HTMLElement | null {
 		return null;
 	}
 	const found = target.closest(`[${PRESSABLE_ATTRIBUTE}]`);
-	if (!(found instanceof HTMLElement) || found.matches(DISABLED)) {
+	// A held surface (an open swipe row) is read as a disabled one: it takes
+	// the press and paints nothing (private-attributes/press-held.stylex.ts).
+	if (!(found instanceof HTMLElement) || found.matches(DISABLED) || isPressHeld(found)) {
 		return null;
 	}
 	return found;

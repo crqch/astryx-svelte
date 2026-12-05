@@ -157,4 +157,30 @@ describe('AlertDialog', () => {
 		const screen = await render(AlertDialog, { props: { ...defaultProps } });
 		await expect.element(screen.getByText('Cancel', { exact: true })).toBeInTheDocument();
 	});
+
+	it('uses 320px width on a compact touch phone and lets explicit width win', async () => {
+		vi.stubGlobal(
+			'matchMedia',
+			vi.fn((query: string) => ({
+				matches:
+					query.includes('pointer: coarse') ||
+					query.includes('width < 768px') ||
+					query.includes('max-width: 640px'),
+				media: query,
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+				onchange: null,
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
+				dispatchEvent: vi.fn()
+			}))
+		);
+		const phone = await render(AlertDialog, { props: { ...defaultProps } });
+		expect(alertDialogIn(phone.container)?.getAttribute('style')).toContain('--x-width: 320px');
+		await phone.unmount();
+
+		const explicit = await render(AlertDialog, { props: { ...defaultProps, width: 360 } });
+		expect(alertDialogIn(explicit.container)?.getAttribute('style')).toContain('--x-width: 360px');
+		vi.unstubAllGlobals();
+	});
 });

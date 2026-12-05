@@ -201,7 +201,7 @@
 			return;
 		}
 		const text = toastText(entry.options.body);
-		if (text) {
+		if (text && entry.options.renderContent == null) {
 			// Error toasts map to the assertive region (role="alert"); everything
 			// else to the polite region (role="status") — mirrors `toast.svelte`.
 			announce(text, entry.options.type === 'error' ? 'assertive' : 'polite');
@@ -214,7 +214,17 @@
 		// replaced by a new row, which enters again.
 		const keepsRow = overwritten != null && !untrack(() => exitingIds.has(overwritten.id));
 		const placed: ToastEntry = keepsRow
-			? { ...entry, rowKey: overwritten.rowKey ?? overwritten.id }
+			? {
+					...entry,
+					rowKey: overwritten.rowKey ?? overwritten.id,
+					// Adding or removing a Theme changes the row's tree, which
+					// remounts the card and loses focus. So between a toast with a
+					// Theme and one without, the card keeps its first Theme, or none.
+					callerTheme:
+						entry.callerTheme != null && overwritten.callerTheme != null
+							? entry.callerTheme
+							: overwritten.callerTheme
+				}
 			: entry;
 		if (keepsRow) {
 			// If the update removes the focused control, the commit hands focus off
@@ -541,6 +551,7 @@
 			{exitingIds}
 			onExited={handleExited}
 			onDismiss={removeToast}
+			{announce}
 			onRendered={(id) => renderedIds.add(id)}
 		/>
 	{/each}

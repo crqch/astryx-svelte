@@ -110,13 +110,16 @@ describe('CodeBlock', () => {
 		await expect.element(screen.getByText(/const/)).toBeInTheDocument();
 	});
 
-	it('makes the scroll container keyboard-focusable', async () => {
+	it('names the code viewport and gives it a tab stop only while it overflows', async () => {
+		// jsdom/short line fits: a fitting viewport is not a tab stop
+		// (AST-025 FR12); overflowing viewports get tabindex="0".
 		const screen = await render(CodeBlock, {
 			props: { code: 'const x = 1;', language: 'javascript' }
 		});
 		const region = screen.getByRole('group');
-		await expect.element(region).toHaveAttribute('tabindex', '0');
+		await expect.element(region).not.toHaveAttribute('tabindex');
 		await expect.element(region).toHaveAttribute('aria-label', 'javascript');
+		await expect.element(region).toHaveAttribute('data-scroll-axis', 'both');
 	});
 
 	it('labels the scroll region "Code" when no language label is shown', async () => {
@@ -124,7 +127,7 @@ describe('CodeBlock', () => {
 			props: { code: 'hello', hasLanguageLabel: false }
 		});
 		const region = screen.getByRole('group');
-		await expect.element(region).toHaveAttribute('tabindex', '0');
+		await expect.element(region).not.toHaveAttribute('tabindex');
 		await expect.element(region).toHaveAttribute('aria-label', 'Code');
 	});
 
@@ -353,11 +356,9 @@ describe('CodeBlock', () => {
 
 		await userEvent.click(header);
 		await expect.element(header).toHaveAttribute('aria-expanded', 'true');
-		// Expanded again: inert is removed and the scroll container is a
-		// keyboard-focusable group once more.
+		// Expanded again: inert is removed and the scroll container is no longer inert.
 		expect(region).not.toHaveAttribute('inert');
 		expect(scrollContainer(screen.container).closest('[inert]')).toBeNull();
-		expect(scrollContainer(screen.container)).toHaveAttribute('tabindex', '0');
 	});
 
 	it('applies a per-instance syntax theme via the syntaxTheme prop', async () => {

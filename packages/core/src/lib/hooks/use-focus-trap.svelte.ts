@@ -1,6 +1,17 @@
 import type { Attachment } from 'svelte/attachments';
-import { collapseRadioGroups, FOCUSABLE_SELECTOR } from '../internal/focusable-selector.js';
+import { collapseRadioGroups, getFocusableElements } from '../internal/focusable-selector.js';
+import {
+	cancelLayerFocus,
+	moveFocusOutOfHiddenLayer,
+	prepareFocusRepairOnRemoval,
+	restoreLayerFocus,
+	trackLayerFocus,
+	type LayerFocusRecord
+} from '../utils/focus-return.js';
+import { isModalDialog } from '../utils/node-type.js';
 import { useLayerDismissal } from '../components/layer/use-layer-dismissal.svelte.js';
+
+export { getFocusableElements };
 
 /**
  * Focus trapping, ported from Astryx's `hooks/useFocusTrap.ts`.
@@ -73,42 +84,6 @@ let activeEscapeTrapCount = 0;
  */
 export function hasActiveFocusTrapEscape(): boolean {
 	return activeEscapeTrapCount > 0;
-}
-
-/**
- * Whether an element is currently perceivable/focusable — excludes ones hidden
- * via `display:none`/`visibility:hidden` or inside an `inert`/`hidden` subtree,
- * which the browser skips for Tab, and ones inside an `aria-hidden="true"`
- * subtree, which sighted-keyboard users could Tab to while AT skips them
- * (WCAG 4.1.2 — focusable content must be exposed to assistive tech).
- */
-function isVisiblyFocusable(el: HTMLElement): boolean {
-	if (el.hasAttribute('inert') || el.closest('[inert]')) {
-		return false;
-	}
-	if (el.hidden || el.closest('[hidden]')) {
-		return false;
-	}
-	// closest() matches the element itself as well as any ancestor.
-	if (el.closest('[aria-hidden="true"]')) {
-		return false;
-	}
-	// offsetParent is null for display:none (and fixed elements); pair with a
-	// visibility check via getComputedStyle when available.
-	if (typeof window !== 'undefined' && window.getComputedStyle) {
-		const style = window.getComputedStyle(el);
-		if (style.visibility === 'hidden' || style.display === 'none') {
-			return false;
-		}
-	}
-	return true;
-}
-
-/** Get all focusable elements within a container. */
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
-	return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-		isVisiblyFocusable
-	);
 }
 
 /** Attempt to focus an element. Returns true if focus was successful. */
@@ -406,5 +381,197 @@ export function useFocusTrap(options: () => UseFocusTrapOptions): UseFocusTrapRe
 	return {
 		attachContainer,
 		focusFirst
+	};
+}
+
+export interface InternalFocusTrapOptions extends UseFocusTrapOptions {
+	getRestoreTarget?: () => HTMLElement | null;
+	getRestoreFallback?: () => HTMLElement | null;
+	restoreFocusTo?: (element: HTMLElement) => void;
+	getTrigger?: () => HTMLElement | null;
+	getAnchor?: () => Element | null;
+	layerId?: string;
+}
+
+export interface InternalFocusTrapReturn extends UseFocusTrapReturn {
+	returnFocus: () => void;
+	moveFocusOut: (first: ReadonlyArray<Element | null>) => boolean;
+}
+
+export function useFocusTrapInternal(
+	options: () => InternalFocusTrapOptions
+): InternalFocusTrapReturn {
+	const isActive = $derived(options().isActive);
+	const onEscape = $derived(options().onEscape);
+
+	let container: HTMLElement | null = null;
+	let lastFocus: Element | null = null;
+	let isKeyboardNavigation = false;
+	let recordRef: LayerFocusRecord | null = null;
+
+	const attachContainer: Attachment<HTMLElement> = (element) => {
+		container = element;
+	};
+
+	const isEscapeTrap = $derived(isActive && onEscape != null);
+
+	useLayerDismissal(() => ({
+		isActive: isEscapeTrap,
+		onDismiss: () => {
+			onEscape?.();
+		},
+		getContainer: () => container
+	}));
+
+	$effect(() => {
+		if (!isEscapeTrap) {
+			return;
+		}
+		activeEscapeTrapCount += 1;
+		return () => {
+			activeEscapeTrapCount -= 1;
+		};
+	});
+
+	function focusFirst(): void {
+		if (container) {
+			focusFirstDescendant(container);
+		}
+	}
+
+	$effect(() => {
+		if (!isActive) {
+			return;
+		}
+		const snapshot = container;
+		const opts = options();
+		const record = trackLayerFocus({
+			getLayer: () => container ?? snapshot,
+			opener: opts.getRestoreTarget?.() ?? null,
+			getTrigger: () => options().getTrigger?.() ?? null,
+			getRestoreFallback: () => options().getRestoreFallback?.() ?? null,
+			getAnchor: () => options().getAnchor?.() ?? null,
+			layerId: opts.layerId ?? null,
+			focus:
+				opts.restoreFocusTo == null ? undefined : (element) => options().restoreFocusTo?.(element),
+			doc: snapshot?.ownerDocument
+		});
+		recordRef = record;
+		const repairOnRemoval = snapshot == null ? null : prepareFocusRepairOnRemoval(snapshot);
+		return () => {
+			recordRef = null;
+			if (record.isDone) {
+				return;
+			}
+			if (snapshot != null && isModalDialog(snapshot)) {
+				cancelLayerFocus(record);
+				return;
+			}
+			if (snapshot == null || snapshot.isConnected) {
+				restoreLayerFocus(record);
+				cancelLayerFocus(record);
+				return;
+			}
+			if (restoreLayerFocus(record, { isOpenerOnly: true })) {
+				return;
+			}
+			repairOnRemoval?.(() => {
+				restoreLayerFocus(record, { warnsWhenNothingQualifies: false });
+			});
+			queueMicrotask(() => cancelLayerFocus(record));
+		};
+	});
+
+	$effect(() => {
+		if (!isActive) {
+			return;
+		}
+		const handleFocus = (event: FocusEvent) => {
+			if (!container) {
+				return;
+			}
+			const target = event.target as Node;
+			if (container.contains(target)) {
+				lastFocus = target as Element;
+			} else if (isKeyboardNavigation) {
+				const focusedFirst = focusFirstDescendant(container);
+				if (focusedFirst && lastFocus === document.activeElement) {
+					focusLastDescendant(container);
+				} else if (
+					!focusedFirst &&
+					lastFocus instanceof HTMLElement &&
+					container.contains(lastFocus)
+				) {
+					attemptFocus(lastFocus);
+				}
+				lastFocus = document.activeElement;
+			}
+			isKeyboardNavigation = false;
+		};
+		document.addEventListener('focus', handleFocus, true);
+		return () => {
+			document.removeEventListener('focus', handleFocus, true);
+		};
+	});
+
+	$effect(() => {
+		if (!isActive) {
+			return;
+		}
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (!container) {
+				return;
+			}
+			if (event.key === 'Tab') {
+				isKeyboardNavigation = true;
+				const focusable = collapseRadioGroups(
+					getFocusableElements(container),
+					document.activeElement
+				);
+				if (focusable.length === 0) {
+					event.preventDefault();
+					const active = document.activeElement;
+					if (active instanceof HTMLElement && container.contains(active)) {
+						lastFocus = active;
+					}
+					isKeyboardNavigation = false;
+					return;
+				}
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+				if (event.shiftKey) {
+					if (document.activeElement === first) {
+						event.preventDefault();
+						last.focus();
+					}
+				} else if (document.activeElement === last) {
+					event.preventDefault();
+					first.focus();
+				}
+			}
+		};
+		document.addEventListener('keydown', handleKeyDown);
+		return () => {
+			document.removeEventListener('keydown', handleKeyDown);
+		};
+	});
+
+	function returnFocus(): void {
+		const record = recordRef;
+		if (record != null) {
+			restoreLayerFocus(record);
+		}
+	}
+
+	function moveFocusOut(first: ReadonlyArray<Element | null>): boolean {
+		const record = recordRef;
+		return record != null && moveFocusOutOfHiddenLayer(record, first);
+	}
+
+	return {
+		attachContainer,
+		focusFirst,
+		returnFocus,
+		moveFocusOut
 	};
 }

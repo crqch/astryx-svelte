@@ -25,6 +25,9 @@ import { createRegionPaneSlot, registerPropsRegion } from './resizable-pane.js';
 import {
 	DEFAULT_COLLAPSED_SIZE,
 	percent,
+	registerCollapseControls,
+	registerEffectiveMaxPx,
+	registerReleaseEnd,
 	type ResizableDirection,
 	type ResizablePercentSize,
 	type ResizableSize,
@@ -33,6 +36,12 @@ import {
 import { pixel } from '../table/column-utils.js';
 
 export { percent, pixel };
+export {
+	endResizeAt,
+	getCollapseControls,
+	getEffectiveMaxPx,
+	resizablePropsOf
+} from './resizable-model.js';
 export type { ResizableDirection, ResizablePercentSize, ResizableSize };
 
 /** A pixel size with its Table-compatible structured spelling. */
@@ -167,50 +176,9 @@ export interface ResizableProps {
 // The hook's channels to the factory and its handle
 // =============================================================================
 
-type CollapseControls = { collapse: () => void; expand: () => void };
-const collapseControls = new WeakMap<ResizableProps, CollapseControls>();
-
-/** A drag's end with its release velocity, signed like the move's delta. */
-const releaseEnds = new WeakMap<ResizableProps, (velocity: number) => void>();
-
-/** The maximum an unbounded region reports as `aria-valuemax`. */
-const effectiveMaxima = new WeakMap<ResizableProps, number>();
-
-/** The props behind a component's `resizable` slot. */
-export function resizablePropsOf(value: ResizableRegion | ResizableProps): ResizableProps {
-	return 'props' in value ? value.props : value;
-}
-
 /** Whether a `resizable` value is useResizable's output for one region. */
 export function isResizableRegion(value: unknown): value is ResizableRegion {
 	return typeof value === 'object' && value !== null && 'props' in value;
-}
-
-/** The reported maximum for `props`, or `undefined` for a hand-built object. */
-export function getEffectiveMaxPx(props: ResizableProps): number | undefined {
-	return effectiveMaxima.get(props);
-}
-
-/**
- * The collapse/expand pair the hook registered for `props`, or `undefined`
- * for a hand-built `ResizableProps` object (which the handle then toggles
- * with a resize gesture).
- */
-export function getCollapseControls(props: ResizableProps): CollapseControls | undefined {
-	return collapseControls.get(props);
-}
-
-/**
- * Ends the drag `props` follows at a release `velocity`. A props object the
- * hook did not return ends without one.
- */
-export function endResizeAt(props: ResizableProps, velocity: number): void {
-	const end = releaseEnds.get(props);
-	if (end == null) {
-		props._onResizeEnd();
-		return;
-	}
-	end(velocity);
 }
 
 const EMPTY_SNAPS: number[] = [];
@@ -266,15 +234,15 @@ function useSingleResizable(config: () => UseResizableSingleConfig): ResizableRe
 		_isResizableProps: true
 	};
 
-	collapseControls.set(props, {
+	registerCollapseControls(props, {
 		collapse: () => controller.collapse(),
 		expand: () => controller.expand()
 	});
-	releaseEnds.set(props, (velocity) => channel.model.end(velocity));
+	registerReleaseEnd(props, (velocity) => channel.model.end(velocity));
 	registerPropsRegion(props, slot);
 	const noteEffectiveMax = () => {
 		if (snapshot.effectiveMaxPx != null) {
-			effectiveMaxima.set(props, snapshot.effectiveMaxPx);
+			registerEffectiveMaxPx(props, snapshot.effectiveMaxPx);
 		}
 	};
 	noteEffectiveMax();

@@ -30,7 +30,11 @@ const styles = stylex.create({
 	container: {
 		display: 'flex',
 		alignItems: 'center',
-		gap: spacingVars['--spacing-2']
+		// The room between the box and its label. A theme sets it with gap on
+		// the `checkbox-input` target, which the compiler hands to this row as
+		// `--_checkbox-input-gap` (`derivedVarRegistry`): the target is the outer
+		// field, which also holds the status message below the row.
+		gap: `var(--_checkbox-input-gap, ${spacingVars['--spacing-2']})`
 	},
 	containerLabelHidden: {
 		gap: 0
@@ -208,18 +212,16 @@ export function checkboxContainerAttrs(
 
 /** The positioned wrapper around the native input and the visual box. */
 export function checkboxWrapperAttrs(
-	size: CheckboxInputSize,
 	isDisabled: boolean,
-	ownsPress: boolean
+	isRowPressSurface: boolean
 ): SvelteStyleAttrs {
 	return sx(
 		styles.checkboxWrapper,
-		wrapperSizeStyles[size],
 		!isDisabled && styles.indicatorPressOverlay,
 		!isDisabled &&
-			(ownsPress
-				? [indicatorPressPaintStyles.activeFill, indicatorPressPaintStyles.image]
-				: styles.indicatorRowPressOverlay)
+			(isRowPressSurface
+				? styles.indicatorRowPressOverlay
+				: [indicatorPressPaintStyles.activeFill, indicatorPressPaintStyles.image])
 	);
 }
 

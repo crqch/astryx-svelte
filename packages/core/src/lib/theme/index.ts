@@ -30,14 +30,19 @@ export {
 	resetThemes
 } from './theme-registry.js';
 
-export { resolveThemeToken, resolveThemeTokens, tokenVar, tokenVars } from './tokens.js';
+export {
+	resolveDefaultTokens,
+	resolveThemeToken,
+	resolveThemeTokens,
+	tokenDefaults,
+	tokenVar,
+	tokenVars
+} from './tokens.js';
 export type {
 	ResolvedThemeMode,
 	ResolveThemeTokenOptions,
 	ResolveThemeTokensOptions
 } from './tokens.js';
-
-export { tokenDefaults } from './tokens.js';
 
 // Upstream's `theme/index.ts` republishes `TextColorMap` from `../Text` and
 // `BuiltinTextColor` from `./types`, so this subpath carries both — the root
@@ -55,10 +60,12 @@ export type { BuiltinTextColor, TextColorMap } from '../components/text/text.sty
 // and `TypeWeight`, so `TypeScaleConfig` was shape drift under a shared name.
 export type { FontWeight, ThemeMode, TypographyConfig, TypographyRole } from './types.js';
 
-export { defineTheme, resolveTokenValue } from './define-theme.js';
+export { defineTheme, isDefinedTheme, resolveTokenValue } from './define-theme.js';
 export type {
 	ComponentOverrides,
+	ComponentStyleMap,
 	DefinedTheme,
+	StyleBlock,
 	StyleOverrides,
 	ThemeConfig,
 	TokenMap,

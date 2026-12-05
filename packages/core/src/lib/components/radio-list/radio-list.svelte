@@ -58,8 +58,10 @@
 </script>
 
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { cx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
+	import { isElement } from '../../utils/node-type.js';
 	import Field from '../field/field.svelte';
 	import TooltipLayer from '../tooltip/tooltip-layer.svelte';
 	import { useTooltip } from '../tooltip/use-tooltip.svelte.js';
@@ -101,7 +103,10 @@
 		class: className,
 		style: styleProp,
 		xstyle,
-		'data-testid': dataTestId
+		'data-testid': dataTestId,
+		onkeydown: onkeydownProp,
+		onfocusout: onfocusoutProp,
+		onblur: onblurProp
 	}: RadioListProps = $props();
 
 	// Announce the effective required state (form default included) while the
@@ -203,6 +208,76 @@
 			intended.focus();
 		}
 	}
+
+	// Puts back the tab indexes that the last Tab press took away. It runs
+	// after that press, and also before the next press and when focus leaves
+	// the group, so a second press never saves the temporary values.
+	let pendingTabRestore: (() => void) | null = null;
+	let pendingRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function restoreTabIndexes(): void {
+		if (pendingRestoreTimer != null) {
+			clearTimeout(pendingRestoreTimer);
+			pendingRestoreTimer = null;
+		}
+		const restore = pendingTabRestore;
+		pendingTabRestore = null;
+		restore?.();
+	}
+
+	onDestroy(restoreTabIndexes);
+
+	// A radio group is one Tab stop. Chromium moves Tab from a radio that
+	// script focused to the group's checked radio when that radio comes next in
+	// order. For this one key press the other radios leave the Tab order, so Tab
+	// leaves the group. They return to the order after the press.
+	function handleKeyDown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }): void {
+		onkeydownProp?.(e as KeyboardEvent & { currentTarget: EventTarget & HTMLElement });
+		if (e.defaultPrevented || e.key !== 'Tab' || e.ctrlKey || e.metaKey) {
+			return;
+		}
+		restoreTabIndexes();
+		const group = groupEl;
+		const from = e.target;
+		// A RadioList inside another one's option bubbles its key presses to the
+		// outer group. Each group acts only on its own radios. The check does not
+		// use `instanceof`: a group can render in another window, such as a
+		// same-origin iframe, where that window's element classes apply.
+		if (
+			group == null ||
+			!isElement(from) ||
+			!from.matches('input[type="radio"]') ||
+			(from as HTMLInputElement).name !== name
+		) {
+			return;
+		}
+		const others = Array.from(
+			group.querySelectorAll<HTMLInputElement>('input[type="radio"]')
+		).filter((radio) => radio !== from && radio.name === name);
+		if (others.length === 0) {
+			return;
+		}
+		const savedTabIndexes = others.map((radio) => [radio, radio.getAttribute('tabindex')] as const);
+		for (const radio of others) {
+			radio.tabIndex = -1;
+		}
+		pendingTabRestore = () => {
+			for (const [radio, tabIndex] of savedTabIndexes) {
+				if (tabIndex == null) {
+					radio.removeAttribute('tabindex');
+				} else {
+					radio.setAttribute('tabindex', tabIndex);
+				}
+			}
+		};
+		pendingRestoreTimer = setTimeout(restoreTabIndexes, 0);
+	}
+
+	function handleFocusOut(e: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }): void {
+		restoreTabIndexes();
+		onfocusoutProp?.(e as FocusEvent & { currentTarget: EventTarget & HTMLElement });
+		onblurProp?.(e as FocusEvent & { currentTarget: EventTarget & HTMLElement });
+	}
 </script>
 
 <Field
@@ -239,6 +314,8 @@
 		aria-invalid={status?.type === 'error' ? 'true' : undefined}
 		aria-required={isEffectivelyRequired() || undefined}
 		onfocusin={handleFocus}
+		onkeydown={handleKeyDown}
+		onfocusout={handleFocusOut}
 		{...theme}
 		class={cx(theme.class, groupAttrs.class)}
 		style={groupAttrs.style}

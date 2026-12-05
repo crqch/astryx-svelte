@@ -90,7 +90,7 @@
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useDevWarning } from '../../hooks/use-dev-warning.svelte.js';
-	import { setListContext } from './list-context.svelte.js';
+	import { setListContext, useList, useListStaticContext } from './list-context.svelte.js';
 	import { listAttrs, listHeaderAttrs, listRootAttrs } from './list.stylex.js';
 	import ListReorderHost from './list-reorder-host.svelte';
 	import { useReorderCommit, useReorderSession } from './list-reorder-context.svelte.js';
@@ -161,6 +161,12 @@
 	);
 	const edge = $derived(edgeProp ?? (edgeCompensation === 'inline' ? 'outset' : 'padded'));
 	const hasHeader = $derived(header != null);
+	const staticContext = useListStaticContext();
+	const parentList = useList();
+	const currentStaticMark = $derived(staticContext?.() ?? null);
+	const isStatic = $derived(
+		currentStaticMark != null && parentList?.()?.staticMark !== currentStaticMark
+	);
 
 	setListContext(() => ({
 		density,
@@ -168,12 +174,14 @@
 		edge,
 		listStyle,
 		animatedLayout,
-		reorder: reorderValue
+		reorder: reorderValue,
+		staticMark: currentStaticMark
 	}));
 
 	const theme = $derived(themeProps('list', { density, listStyle }));
 	const attrs = $derived(
 		listAttrs({
+			isStatic,
 			hasAnimatedLayout: animatedLayout != null,
 			isOrdered,
 			hasDividers,

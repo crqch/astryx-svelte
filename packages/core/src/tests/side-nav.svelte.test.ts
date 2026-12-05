@@ -549,6 +549,27 @@ describe('SideNavHeading', () => {
 			});
 		}
 
+		it("holds a NavHeadingMenu's items in its own named menu, with no menu inside it", async () => {
+			const screen = await render(HeadingFixture, {
+				props: {
+					props: { heading: 'My App' },
+					navHeadingMenu: [
+						{ label: 'Docs', href: '/docs' },
+						{ label: 'Status', href: '/status' }
+					]
+				}
+			});
+			await openMenu(screen.getByRole('button', { name: /Open menu/ }).element());
+			const menus = Array.from(screen.container.querySelectorAll<HTMLElement>('[role="menu"]'));
+			expect(menus).toHaveLength(1);
+			expect(menus[0]).toHaveAttribute('aria-label', 'My App');
+			for (const name of ['Docs', 'Status']) {
+				const item = screen.container.querySelector<HTMLElement>(`[role="menuitem"]`);
+				expect(item).not.toBeNull();
+				expect(menus[0].textContent).toContain(name);
+			}
+		});
+
 		it('does not wrap the heading menu popup in a modal dialog', async () => {
 			const screen = await render(HeadingFixture, {
 				props: { props: { heading: 'My App' }, menuItems }

@@ -10,7 +10,7 @@ export default {
 	displayName: 'useTableSelectionState',
 	subComponentOf: 'Table',
 	description:
-		'State management companion for useTableSelection. Returns selectionConfig for the behaviour plugin plus selectionState for selection-aware UI such as TableSelectionToolbar. Handles disabled/selectable row filtering for select-all automatically: disabled rows are frozen (preserved across select-all/deselect-all), non-selectable rows are excluded.',
+		'State management companion for useTableSelection that returns {selectionConfig, selectionState}: selectionConfig (UseTableSelectionConfig<T>) goes to useTableSelection, and selectionState (TableSelectionState) has selectedKeys: ReadonlySet<string>, selectedCount: number, hasSelection: boolean, and clearSelection: () => void, for a bulk-action bar such as TableSelectionToolbar. selectedKeys holds the complete selection, also keys outside the current view, and clearSelection clears all of them. Handles disabled/selectable row filtering for select-all automatically: disabled rows are frozen (preserved across select-all/deselect-all), non-selectable rows are excluded.',
 	keywords: [
 		'table',
 		'datatable',

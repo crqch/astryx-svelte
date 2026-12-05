@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { cx, mergeStyle, sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
+import { sx, type StyleArg, type SvelteStyleAttrs } from '../../internal/sx.js';
 import {
 	borderVars,
 	colorVars,
@@ -12,8 +12,7 @@ import {
 	typeScaleVars,
 	typographyVars
 } from '../../styles/tokens.stylex.js';
-import { focusOutlineProps } from '../../utils/focus-outline.stylex.js';
-import { scrollableAreaOverflowStyles } from '../../hooks/use-scrollable-area.stylex.js';
+import { focusOutlineProps, focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
 
 /**
  * Ported from Astryx's `CodeBlock/CodeBlock.tsx`, where the styles are inline in
@@ -80,6 +79,10 @@ const chevronReveal = stylex.keyframes({
 
 const styles = stylex.create({
 	root: {
+		// The page's direction, read where the block sits. The viewport below is
+		// left-to-right so code scrolls and wraps as written; the gutter, the
+		// divider and the diff marker read this to mirror with the page.
+		'--_codeblock-direction': { default: 'ltr', ':dir(rtl)': 'rtl' },
 		position: 'relative',
 		isolation: 'isolate',
 		display: 'flex',
@@ -148,6 +151,13 @@ const styles = stylex.create({
 	headerTitle: {
 		display: 'flex',
 		alignItems: 'center',
+		// The root is a <pre>, so the title inherits `white-space: pre` and
+		// stays on one line. A long title then runs under the header's controls.
+		// It wraps instead and keeps its own spacing.
+		minWidth: 0,
+		whiteSpace: 'pre-wrap',
+		overflowWrap: 'anywhere',
+		'--_astryx-text-overflow-wrap': 'anywhere',
 		fontSize: typeScaleVars['--text-supporting-size'],
 		fontFamily: typographyVars['--font-family-code'],
 		fontWeight: fontWeightVars['--font-weight-medium'],
@@ -223,6 +233,9 @@ const styles = stylex.create({
 		// highlightLines) spans the full scroll width instead of stopping at the
 		// viewport edge when the reader scrolls a long line.
 		minWidth: 'max-content',
+		// Lines lay out their gutter in the page's direction; each line's code
+		// carries dir="auto" (see `lineContent`).
+		direction: 'var(--_codeblock-direction)',
 		paddingBlock: spacingVars['--spacing-3'],
 		paddingInline: spacingVars['--spacing-4'],
 		margin: 0,
@@ -281,10 +294,16 @@ const styles = stylex.create({
 			fontFamily: typographyVars['--font-family-code']
 		}
 	},
-	// In span mode the tokens are wrapped in this element so they form a single
-	// grid item in column 2 (otherwise each token span would flow into its own
-	// grid cell). minWidth:0 lets it shrink so long lines wrap within the track.
+	// Each line's code sits in this element, so it forms a single grid item in
+	// column 2 (otherwise each token span would flow into its own grid cell).
+	// It carries dir="auto": a line takes its direction from its first strong
+	// character, and a line with none (`});`) falls back to the left-to-right
+	// viewport. The gutter mirrors with the page. minWidth:0 lets it shrink so
+	// long lines wrap within the track.
 	lineContent: {
+		// A block, so each line aligns to the start edge of its own direction,
+		// whatever the direction of the row around it.
+		display: 'block',
 		minWidth: 0
 	},
 	lineChunk: {
@@ -360,10 +379,12 @@ const styles = stylex.create({
 		color: 'var(--color-syntax-removed-marker)'
 	},
 	sizeSm: {
-		fontSize: typeScaleVars['--text-supporting-size']
+		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading']
 	},
 	sizeMd: {
-		fontSize: typeScaleVars['--text-code-size']
+		fontSize: typeScaleVars['--text-code-size'],
+		lineHeight: typeScaleVars['--text-code-leading']
 	},
 	copyButton: {
 		// The copy control is a ghost IconButton (Button owns its own padding,
@@ -490,13 +511,14 @@ export function codeBlockCollapseInnerAttrs(): SvelteStyleAttrs {
  * The focus ring is the shared one, with its offset pulled inside the root's
  * clipped corners.
  */
-export function codeBlockViewportAttrs(): SvelteStyleAttrs {
-	const focus = focusOutlineProps.focusVisible(styles.viewport, styles.viewportFocusRingInset);
-	const overflow = sx(scrollableAreaOverflowStyles('auto', 'auto'));
-	return {
-		class: cx(focus.class, overflow.class),
-		style: mergeStyle(focus.style, overflow.style)
-	};
+export const codeBlockViewportFocusXstyle: StyleArg = [
+	focusOutlineStyles.focusVisible,
+	styles.viewport,
+	styles.viewportFocusRingInset
+];
+
+export function codeBlockCodeWrapperXstyle(isCompact: boolean): StyleArg {
+	return [styles.codeWrapper, isCompact && styles.codeWrapperCompact];
 }
 
 /** The flex row between the scroll container and `<code>`. */

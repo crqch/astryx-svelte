@@ -335,7 +335,11 @@
 	import SelectorBottomSheet from '../selector/selector-bottom-sheet.svelte';
 	import { useSelectorPresentation } from '../selector/use-selector-presentation.svelte.js';
 	import { useMultiCombobox } from './use-multi-combobox.svelte.js';
-	import { useResolvedRequired } from '../../hooks/use-resolved-required.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
+	import {
+		resolveSearchTriggerRequired,
+		useResolvedOptionality
+	} from '../../hooks/use-resolved-required.svelte.js';
 	import {
 		multiSelectorActionCellAttrs,
 		multiSelectorCheckboxDecorativeAttrs,
@@ -430,10 +434,18 @@
 		...rest
 	}: MultiSelectorProps<T> = $props();
 
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(options)) {
+		throw devPropError(
+			'MultiSelector',
+			'options',
+			"must be an array of options, for example options={[{value: 'nyc', label: 'New York'}]}. MultiSelector does not read <option> children."
+		);
+	}
+
 	// Announce the effective required state (form default included) while the
 	// native `required` stays bound to the explicit `isRequired`, so a layout
 	// default never switches on browser validation.
-	const isEffectivelyRequired = useResolvedRequired({
+	const optionality = useResolvedOptionality({
 		isRequired: () => isRequired,
 		isOptional: () => isOptional
 	});
@@ -468,6 +480,8 @@
 	const listboxId = `${uid}-listbox`;
 	const descriptionId = `${uid}-description`;
 	const statusMessageId = `${uid}-status`;
+	const fieldLabelId = `${uid}-field-label`;
+	const requiredDescriptionId = `${uid}-required`;
 	const inputLabelId = `${uid}-input-label`;
 	const searchId = `${uid}-search`;
 	const popoverId = `${uid}-popover`;
@@ -522,6 +536,19 @@
 	}));
 
 	const groupValue = $derived(inputGroup ? inputGroup() : null);
+	const callerAriaLabel = $derived((rest as { 'aria-label'?: string })['aria-label']);
+	const ariaLabelledByProp = $derived((rest as { 'aria-labelledby'?: string })['aria-labelledby']);
+	const requiredState = $derived(
+		resolveSearchTriggerRequired({
+			hasSearch,
+			isReadOnly: isEffectivelyReadOnly,
+			isRequired: optionality().isRequired,
+			showsRequiredMarker: optionality().showsRequiredMarker,
+			isInInputGroup: inputGroup != null,
+			ariaLabel: callerAriaLabel,
+			ariaLabelledBy: ariaLabelledByProp
+		})
+	);
 	const aria = $derived(
 		getInputARIA(
 			inputLabelId,
@@ -533,7 +560,8 @@
 					? statusMessageId
 					: null,
 				effectiveStatusVariant === 'tooltip' && status?.message ? statusTooltip.describedBy : null,
-				showsDisabledMessage ? disabledMessageTooltip.describedBy : null
+				showsDisabledMessage ? disabledMessageTooltip.describedBy : null,
+				requiredState.hasRequiredDescription ? requiredDescriptionId : null
 			],
 			groupValue ? { labelID: groupValue.labelID, describedByIDs: groupValue.describedByIDs } : null
 		)
@@ -695,7 +723,7 @@
 	// upstream's empty dependency list documents ("isDefaultOpen is not reactive").
 	const showOnMount = untrack(() => isDefaultOpen);
 	$effect(() => {
-		if (showOnMount && !isEffectivelyReadOnly) {
+		if (showOnMount && untrack(() => !isDisabled && !isEffectivelyReadOnly)) {
 			untrack(() => surface.show());
 		}
 	});
@@ -1157,6 +1185,7 @@
 	{@const optionTheme = themeProps('multi-selector-option', {
 		size,
 		'select-all': isSelectAll ? 'select-all' : null,
+		highlighted: isHighlighted ? 'highlighted' : null,
 		selected: isSelected ? 'selected' : null,
 		disabled: item.disabled ? 'disabled' : null
 	})}
@@ -1366,6 +1395,7 @@
 				})}
 				class={searchTheme.class}
 				role="combobox"
+				aria-required={optionality().isRequired ? 'true' : undefined}
 				aria-expanded={surface.isOpen}
 				aria-controls={listboxId}
 				aria-autocomplete="list"
@@ -1472,6 +1502,11 @@
 		{#if inputGroup}
 			<VisuallyHidden id={inputLabelId}>{label}</VisuallyHidden>
 		{/if}
+		{#if requiredState.hasRequiredDescription}
+			<VisuallyHidden id={requiredDescriptionId}>
+				{t('@astryx.field.required')}
+			</VisuallyHidden>
+		{/if}
 		<button
 			{...rest}
 			bind:this={triggerEl}
@@ -1493,7 +1528,7 @@
 				: undefined}
 			aria-describedby={aria.ariaDescribedBy}
 			aria-labelledby={aria.ariaLabelledBy}
-			aria-required={isEffectivelyRequired() ? 'true' : undefined}
+			aria-required={requiredState.ariaRequired}
 			aria-invalid={status?.type === 'error' ? 'true' : undefined}
 			aria-busy={isBusy || undefined}
 			disabled={isDisabled && !showsDisabledMessage}
@@ -1635,6 +1670,7 @@
 		{isLabelHidden}
 		{description}
 		inputID={triggerId}
+		labelID={fieldLabelId}
 		descriptionID={description ? descriptionId : undefined}
 		{isOptional}
 		{isRequired}

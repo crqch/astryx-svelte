@@ -10,7 +10,8 @@ import {
 	spacingVars,
 	typeScaleVars
 } from '../../styles/tokens.stylex.js';
-import { focusOutlineProps, focusOutlineStyles } from '../../utils/focus-outline.stylex.js';
+import { focusOutlineProps } from '../../utils/focus-outline.stylex.js';
+import { focusWithinOwner } from '../../private-attributes/focus-owner.stylex.js';
 import { interactionOverlayStyles } from '../../utils/interaction-overlay.stylex.js';
 
 /**
@@ -137,6 +138,7 @@ const sizeStyles = stylex.create({
 	sm: {
 		height: `calc(${sizeVars['--size-element-sm']} - 8px)`,
 		fontSize: typeScaleVars['--text-supporting-size'],
+		lineHeight: typeScaleVars['--text-supporting-leading'],
 		paddingInline: spacingVars['--spacing-2']
 	},
 	md: {
@@ -221,7 +223,9 @@ export function tokenRootAttrs(
 		// under the same gate: upstream's two call sites are both interactive
 		// branches and apply it unconditionally there.
 		interactive && interactionOverlayStyles.backgroundImage,
-		focusWithin && focusOutlineStyles.focusWithin,
+		// Rings for the token's own button or link only; the remove button
+		// rings itself.
+		focusWithin && focusWithinOwner,
 		isDisabled && styles.disabled,
 		xstyle
 	);

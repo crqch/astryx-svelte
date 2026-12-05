@@ -1,3 +1,4 @@
+import { isInvalidDate } from '../../column-utils.js';
 import type { TableSortState } from './sort-utils.js';
 import type { UseTableSortableConfig } from './use-table-sortable.js';
 
@@ -32,6 +33,12 @@ import type { UseTableSortableConfig } from './use-table-sortable.js';
  * comparators should always sort in ascending order.
  */
 export type TableSortComparator<T> = (a: T, b: T) => number;
+
+function isMissingSortValue(value: unknown): boolean {
+	return (
+		value == null || (typeof value === 'number' && Number.isNaN(value)) || isInvalidDate(value)
+	);
+}
 
 function toSortableString(value: unknown): string {
 	if (value instanceof Date) {
@@ -144,11 +151,11 @@ function defaultCompare<T extends Record<string, unknown>>(a: T, b: T, sortKey: 
 	const aVal = a[sortKey];
 	const bVal = b[sortKey];
 
-	// null/undefined/NaN sort to the end. NaN must not reach the numeric fast
-	// path: a NaN comparator result reads as "equal" to Array.sort, which makes
-	// the comparator inconsistent and corrupts the order of the other rows.
-	const aMissing = aVal == null || (typeof aVal === 'number' && Number.isNaN(aVal));
-	const bMissing = bVal == null || (typeof bVal === 'number' && Number.isNaN(bVal));
+	// Missing values never reach the comparisons below. Array.sort reads a NaN
+	// result as equal, which breaks the order of the other rows. toISOString
+	// throws for an Invalid Date.
+	const aMissing = isMissingSortValue(aVal);
+	const bMissing = isMissingSortValue(bVal);
 	if (aMissing && bMissing) {
 		return 0;
 	}

@@ -232,11 +232,8 @@ describe('ComplexSelector popup theme target', () => {
 		it('supports end-aligned popup positioning', async () => {
 			const screen = await render(ShellFixture, { props: { alignment: 'end' } });
 			const popover = screen.container.querySelector('[popover]');
-			// Read back through `getAttribute`, so this is the browser's normalised
-			// form of the declaration, not the string the layer wrote.
-			expect(popover?.getAttribute('style')).toContain(
-				'position-area: self-block-end span-self-inline-start'
-			);
+			expect(popover?.className).toContain('layer__styles.sideBelow');
+			expect(popover?.className).toContain('layer__styles.alignInlineEnd');
 		});
 	});
 

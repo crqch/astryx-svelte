@@ -133,6 +133,9 @@ const styles = stylex.create({
 		alignItems: 'center',
 		flexShrink: 0
 	},
+	icon: {
+		flexShrink: 0
+	},
 	endArea: {
 		display: 'flex',
 		alignItems: 'center',
@@ -324,3 +327,4 @@ export function bannerContentAreaAttrs(isCard: boolean): SvelteStyleAttrs {
  */
 export const bannerChevronStyle = styles.chevron;
 export const bannerChevronExpandedStyle = styles.chevronExpanded;
+export const bannerIconStyle = styles.icon;

@@ -37,6 +37,45 @@ export function useThemeContext(): (() => ThemeContextValue) | null {
 }
 
 /**
+ * The nearest `<Theme>`'s mode. It is also set when no theme applies there and
+ * `ThemeContext` is null. `themeless` is true when no theme applies anywhere
+ * up to the page's root `<Theme>`, so `<html>` names no theme and nothing
+ * below needs to watch it.
+ *
+ * @internal Not exported from the theme barrel.
+ */
+export interface ThemeModeValue {
+	mode: ThemeMode;
+	themeless: boolean;
+}
+
+const ThemeModeContext = new Context<() => ThemeModeValue>('astryx.theme-mode');
+
+export function setThemeModeContext(get: () => ThemeModeValue): void {
+	ThemeModeContext.set(get);
+}
+
+export function useThemeModeContext(): (() => ThemeModeValue) | null {
+	return ThemeModeContext.getOr(null);
+}
+
+/**
+ * What a `system` mode follows here: the page root's scheme, or the OS
+ * preference below a `<Theme>` that forces light or dark. `<Theme>` provides it.
+ *
+ * @internal Not exported from the theme barrel.
+ */
+const SystemSchemeContext = new Context<() => 'root' | 'preference'>('astryx.system-scheme');
+
+export function setSystemSchemeContext(get: () => 'root' | 'preference'): void {
+	SystemSchemeContext.set(get);
+}
+
+export function useSystemSchemeContext(): (() => 'root' | 'preference') | null {
+	return SystemSchemeContext.getOr(null);
+}
+
+/**
  * Whether this `<Theme>` is nested inside another one. The root — and only the
  * root — syncs its attributes onto `<html>`.
  *

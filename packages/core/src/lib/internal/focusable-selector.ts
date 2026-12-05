@@ -6,6 +6,8 @@
  * selector is written once. It lives under `internal/` here for the same reason.
  */
 
+import { isDialogShown, isDisplayedWhileClosed } from '../utils/node-type.js';
+
 /**
  * Canonical CSS selector for commonly focusable elements. Includes the
  * tabbable natives (button/link/input/select/textarea/[tabindex]) plus
@@ -36,8 +38,57 @@ export function isDisabledWithin(element: Element, container: Element): boolean 
  * holds `tabindex="0"` comes before the members that hold `-1`.
  */
 export function preferTabStops<T extends Element>(elements: ReadonlyArray<T>): T[] {
+	const inDocumentOrder = [...elements].sort((a, b) =>
+		a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+	);
 	const isTabStop = (element: T) => element.getAttribute('tabindex') !== '-1';
-	return [...elements.filter(isTabStop), ...elements.filter((element) => !isTabStop(element))];
+	return [
+		...inDocumentOrder.filter(isTabStop),
+		...inDocumentOrder.filter((element) => !isTabStop(element))
+	];
+}
+
+/**
+ * Whether an element is currently perceivable/focusable — excludes ones hidden
+ * via `display:none`/`visibility:hidden` or inside an `inert`/`hidden` subtree,
+ * which the browser skips for Tab, and ones inside an `aria-hidden="true"`
+ * subtree, which sighted-keyboard users could Tab to while AT skips them.
+ */
+export function isVisiblyFocusable(el: HTMLElement): boolean {
+	if (el.hasAttribute('inert') || el.closest('[inert]')) {
+		return false;
+	}
+	if (el.hidden || el.closest('[hidden]')) {
+		return false;
+	}
+	for (
+		let dialog = el.closest('dialog');
+		dialog != null;
+		dialog = dialog.parentElement?.closest('dialog') ?? null
+	) {
+		if (!isDialogShown(dialog) && !isDisplayedWhileClosed(dialog)) {
+			return false;
+		}
+	}
+	if (el.closest('[aria-hidden="true"]')) {
+		return false;
+	}
+	if (typeof window !== 'undefined' && window.getComputedStyle) {
+		const style = window.getComputedStyle(el);
+		if (style.visibility === 'hidden' || style.display === 'none') {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Get all focusable elements within a container.
+ */
+export function getFocusableElements(container: HTMLElement): HTMLElement[] {
+	return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+		isVisiblyFocusable
+	);
 }
 
 /**

@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { SvelteSet } from 'svelte/reactivity';
+	import type { AnnounceFn } from '../../hooks/use-announce.js';
 	import type { ToastEntry, ToastDismissReason } from './types.js';
 
 	/**
@@ -28,12 +29,14 @@
 		exitingIds: SvelteSet<string>;
 		onExited: (id: string) => void;
 		onDismiss: (id: string, reason: ToastDismissReason) => void;
+		announce: AnnounceFn;
 		/** Tell the viewport this row has rendered, for its replaced-toast bookkeeping. */
 		onRendered: (id: string) => void;
 	}
 </script>
 
 <script lang="ts">
+	import Theme from '../../theme/theme.svelte';
 	import ToastSurface from './toast-surface.svelte';
 	import { toastWrapperAttrs, toastWrapperInnerAttrs } from './toast-viewport.stylex.js';
 
@@ -44,6 +47,7 @@
 		exitingIds,
 		onExited,
 		onDismiss,
+		announce,
 		onRendered
 	}: ToastRowProps = $props();
 
@@ -90,6 +94,24 @@
 	const wrapperInner = $derived(toastWrapperInnerAttrs(isSettled, isExiting));
 </script>
 
+{#snippet surface()}
+	<ToastSurface
+		{type}
+		body={options.body}
+		endContent={options.endContent}
+		{isAutoHide}
+		autoHideDuration={options.autoHideDuration ?? 5000}
+		{isExiting}
+		gestureDirection={isReversed ? -1 : 1}
+		onDismiss={(reason) => onDismiss(entry.id, reason)}
+		renderContent={options.renderContent}
+		{hasEntryStarted}
+		{announce}
+		isRenderedBodyAnnouncement={options.renderContent == null && typeof options.body !== 'string'}
+		timerKey={entry.id}
+	/>
+{/snippet}
+
 <div
 	bind:this={rowEl}
 	data-toast-id={entry.id}
@@ -121,19 +143,13 @@
 	}}
 >
 	<div class={wrapperInner.class} style={wrapperInner.style}>
-		<ToastSurface
-			{type}
-			body={options.body}
-			endContent={options.endContent}
-			{isAutoHide}
-			autoHideDuration={options.autoHideDuration ?? 5000}
-			{isExiting}
-			gestureDirection={isReversed ? -1 : 1}
-			onDismiss={(reason) => onDismiss(entry.id, reason)}
-			renderContent={options.renderContent}
-			{hasEntryStarted}
-			isLiveRegion={false}
-			timerKey={entry.id}
-		/>
+		{#if entry.callerTheme != null}
+			{@const caller = entry.callerTheme()}
+			<Theme theme={caller.theme} mode={caller.mode}>
+				{@render surface()}
+			</Theme>
+		{:else}
+			{@render surface()}
+		{/if}
 	</div>
 </div>

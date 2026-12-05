@@ -295,7 +295,7 @@ export default {
 			name: 'startIcon',
 			type: 'Snippet',
 			description:
-				'Icon component rendered inside the leading edge of the textarea wrapper. See `astryx docs icons` for valid semantic names.'
+				"Icon rendered inside the leading edge of the textarea wrapper; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'hasSpellCheck',

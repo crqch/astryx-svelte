@@ -66,6 +66,7 @@
 	import { themeProps } from '../../internal/theme-props.js';
 	import { spacingVars } from '../../styles/tokens.stylex.js';
 	import Icon from '../icon/icon.svelte';
+	import { useThemeIndicator } from '../indicator/use-theme-indicator.svelte.js';
 	import { useLinkComponent } from '../link/link-context.svelte.js';
 	import LinkElement from '../link/link-element.svelte';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
@@ -246,6 +247,7 @@
 	const chevronTheme = $derived(
 		themeProps('tree-list-chevron', { state: isExpanded ? 'expanded' : 'collapsed' })
 	);
+	const themeDisclosure = useThemeIndicator('tree-disclosure');
 
 	// The polymorphic link props for the invisible-anchor branch; custom
 	// components also get a `to={href}` alias, as `Item`'s do. A disabled item's
@@ -304,7 +306,15 @@
 	rem-sized. The button/container owns the colour, so the glyph inherits it.
 -->
 {#snippet chevronGlyph()}
-	<Icon icon="chevronRight" size="sm" color="inherit" xstyle={chevronXstyle} />
+	{@const ThemeDisclosure = themeDisclosure.current}
+	{#if ThemeDisclosure}
+		<ThemeDisclosure
+			state={isExpanded ? 'expanded' : 'collapsed'}
+			xstyle={treeItemChevronSvgStyle}
+		/>
+	{:else}
+		<Icon icon="chevronRight" size="sm" color="inherit" xstyle={chevronXstyle} />
+	{/if}
 {/snippet}
 
 <li

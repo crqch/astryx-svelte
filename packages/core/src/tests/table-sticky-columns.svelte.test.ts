@@ -79,3 +79,29 @@ describe('useTableStickyColumns', () => {
 		expect(getHeader(screen, 'Team').style.insetInlineEnd).toBe('');
 	});
 });
+
+describe('useTableStickyColumns key changes', () => {
+	function firstColumnPinned(container: HTMLElement) {
+		const header = container.querySelector<HTMLElement>('thead [data-column-key="name"]');
+		return {
+			header: header?.style.insetInlineStart === '0px',
+			body: Array.from(container.querySelectorAll('tbody tr')).map(
+				(row) => (row as HTMLTableRowElement).cells[0].style.insetInlineStart === '0px'
+			)
+		};
+	}
+
+	it('pins and unpins body cells with their header when the keys change', async () => {
+		const screen = await render(Harness, { props: {} });
+		await screen.rerender({ startKeys: ['name'] });
+		expect(firstColumnPinned(screen.container)).toEqual({
+			header: true,
+			body: [true, true]
+		});
+		await screen.rerender({ startKeys: undefined });
+		expect(firstColumnPinned(screen.container)).toEqual({
+			header: false,
+			body: [false, false]
+		});
+	});
+});

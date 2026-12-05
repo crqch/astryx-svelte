@@ -51,6 +51,7 @@
 	import { usePressFeedback } from '../../hooks/use-press-feedback.svelte.js';
 	import Link from '../link/link.svelte';
 	import NavHeadingCloseScope from '../nav-menu/nav-heading-close-scope.svelte';
+	import NavHeadingMenuHostScope from '../nav-menu/nav-heading-menu-host-scope.svelte';
 	import PopoverLayer from '../popover/popover-layer.svelte';
 	import { usePopover } from '../popover/use-popover.svelte.js';
 	import Tooltip from '../tooltip/tooltip.svelte';
@@ -354,7 +355,11 @@
 				element. It used to sit on the container that holds both.
 			-->
 			<div role="menu" aria-label={heading}>
-				{#if menu}{@render menu()}{/if}
+				{#if menu}
+					<NavHeadingMenuHostScope>
+						{@render menu()}
+					</NavHeadingMenuHostScope>
+				{/if}
 			</div>
 		</div>
 	</PopoverLayer>
@@ -442,7 +447,9 @@
 				<div role="menu" aria-label={heading}>
 					{#if menu}
 						<NavHeadingCloseScope closeMenu={menuHover.close}>
-							{@render menu()}
+							<NavHeadingMenuHostScope>
+								{@render menu()}
+							</NavHeadingMenuHostScope>
 						</NavHeadingCloseScope>
 					{/if}
 				</div>

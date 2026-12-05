@@ -90,6 +90,32 @@ describe('Popover', () => {
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
 	});
 
+	it('names its surface in aria-controls only while it is open (AR6)', async () => {
+		const screen = await render(Popover, { props: { label: 'Test', triggerLabel: 'Open' } });
+		const triggerEl = screen
+			.getByRole('button', { name: 'Open', exact: true })
+			.element() as HTMLElement;
+		await expect
+			.element(screen.getByRole('button', { name: 'Open', exact: true }))
+			.not.toHaveAttribute('aria-controls');
+
+		triggerEl.click();
+		await expect
+			.element(screen.getByRole('button', { name: 'Open', exact: true }))
+			.toHaveAttribute('aria-expanded', 'true');
+		const controlledId = triggerEl.getAttribute('aria-controls');
+		expect(controlledId).toBeTruthy();
+		const controlled = document.getElementById(controlledId!);
+		expect(controlled).not.toBeNull();
+		expect(controlled).toContainElement(screen.container.querySelector('[role="dialog"]'));
+
+		triggerEl.click();
+		await expect
+			.element(screen.getByRole('button', { name: 'Open', exact: true }))
+			.toHaveAttribute('aria-expanded', 'false');
+		expect(triggerEl).not.toHaveAttribute('aria-controls');
+	});
+
 	it('renders popover content with role=dialog', async () => {
 		const screen = await render(Popover, {
 			props: { label: 'Greeting', contentText: 'Hello', triggerLabel: 'Open' }

@@ -194,7 +194,7 @@ export default {
 		},
 		{
 			name: 'size',
-			type: "'base' | 'sm' | 'lg' | 'xl' | '4xs' | '3xs' | '2xs' | 'xsm' | '2xl' | '3xl' | '4xl'",
+			type: "'sm' | 'lg' | 'xl' | '2xl' | 'base' | '4xs' | '3xs' | '2xs' | 'xsm' | '3xl' | '4xl'",
 			description: 'Explicit font size override. Overrides the size from type.'
 		},
 		{

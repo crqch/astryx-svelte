@@ -50,6 +50,7 @@ const CATEGORIES = new Set([
 	'Data Input',
 	'Data Visualization',
 	'Feedback & Status',
+	'Form Controls',
 	'Layout',
 	'Navigation',
 	'Overlay',
@@ -409,19 +410,13 @@ function mergeEntries(entries) {
  * it — including fixing it — generation **throws**, so an entry cannot silently
  * rot into a correction of something that no longer says what it did.
  */
-const DOC_CORRECTIONS = [
-	{
-		entry: 'useTableSortable',
-		field: 'allowUnsortedState',
-		key: 'default',
-		upstream: 'false',
-		corrected: 'true',
-		reason:
-			"upstream's doc table says `false`, but its own source is " +
-			'`cfg.allowUnsortedState ?? true` and its TSDoc says `@default true`; ' +
-			'this port follows the source, so the table must too'
-	}
-];
+/**
+ * Upstream fixed the previously recorded `useTableSortable.allowUnsortedState`
+ * default mismatch in 0.7.17; keep this list typed for future `.doc.mjs` lags.
+ *
+ * @type {ReadonlyArray<{entry: string, field: string, key: string, upstream: string, corrected: string, reason: string}>}
+ */
+const DOC_CORRECTIONS = [];
 
 /**
  * Sentences the specifier rewrite turns into nonsense, and their replacements.
@@ -737,7 +732,7 @@ function reconcileParam(param, paramTypes, report) {
  */
 const ENTRY_ROW_NOTES = new Map([
 	[
-		'useToast.showToast',
+		'useToast.value',
 		'`useToast()` returns this function itself — `ShowToastFn`, i.e. `(options: ToastOptions) => ToastDismissFn`. Upstream returns it the same way; the name is its doc table’s label for the single return value, not a member to read off an object.'
 	],
 	[

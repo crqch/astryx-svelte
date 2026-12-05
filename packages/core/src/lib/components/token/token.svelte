@@ -39,6 +39,7 @@
 	import { useInteractiveRole } from '../../hooks/use-interactive-role.svelte.js';
 	import { cancelNestedTouchPress } from '../../hooks/use-clickable-container.svelte.js';
 	import { usePressFeedback } from '../../hooks/use-press-feedback.svelte.js';
+	import { focusOwnerProps } from '../../private-attributes/focus-owner.stylex.js';
 	import { useLinkComponent } from '../link/link-context.svelte.js';
 	import LinkElement from '../link/link-element.svelte';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
@@ -76,6 +77,7 @@
 		description,
 		endContent,
 		isLabelHidden = false,
+		'aria-pressed': ariaPressed,
 		xstyle,
 		class: className,
 		style: styleProp,
@@ -258,6 +260,8 @@
 			type="button"
 			onclick={effectiveOnClick}
 			disabled={isDisabled}
+			aria-pressed={ariaPressed}
+			{...focusOwnerProps}
 			class={invisibleButtonAttrs.class}
 			style={invisibleButtonAttrs.style}
 		>

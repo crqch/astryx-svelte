@@ -36,6 +36,19 @@ export interface ListTaskMarker {
 	readonly label: string;
 }
 
+/**
+ * A mark that makes the next List inside it static; internal. Make a new mark
+ * for each List with `listStaticMark()`.
+ */
+export interface ListStaticMark {
+	readonly isStatic: true;
+}
+
+/** A new mark for one static List. */
+export function listStaticMark(): ListStaticMark {
+	return { isStatic: true };
+}
+
 export interface ListContextValue {
 	density: ListDensity;
 	hasDividers: boolean;
@@ -71,6 +84,11 @@ export interface ListContextValue {
 	 * Absent on a List without `reorderable`.
 	 */
 	reorder?: ListReorderContextValue;
+	/**
+	 * The static mark the List read (`ListStaticContext`); internal. A List
+	 * under the same mark is in a row, not the marked List.
+	 */
+	staticMark?: ListStaticMark | null;
 }
 
 const ListContext = new Context<() => ListContextValue>('astryx.list');
@@ -82,4 +100,15 @@ export function setListContext(get: () => ListContextValue): void {
 /** Returns the enclosing list's getter, or `null` for an item rendered alone. */
 export function useList(): (() => ListContextValue) | null {
 	return ListContext.getOr(null);
+}
+
+const ListStaticContext = new Context<() => ListStaticMark | null>('astryx.listStatic');
+
+export function setListStaticContext(get: () => ListStaticMark | null): void {
+	ListStaticContext.set(get);
+}
+
+/** Returns the static mark getter for the next List, or `null`. */
+export function useListStaticContext(): (() => ListStaticMark | null) | null {
+	return ListStaticContext.getOr(null);
 }

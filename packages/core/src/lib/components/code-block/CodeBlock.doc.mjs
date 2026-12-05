@@ -46,6 +46,13 @@ export default {
 					'Width of the line-number gutter, computed from the digit count of the last line so the code column starts at a stable offset.',
 				default: '2ch',
 				private: true
+			},
+			{
+				name: '--_codeblock-direction',
+				description:
+					"The page's direction where the block sits, so the gutter, its divider and the diff marker mirror with the page while the code viewport stays left to right.",
+				default: 'ltr',
+				private: true
 			}
 		]
 	},

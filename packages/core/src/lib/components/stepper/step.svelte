@@ -308,11 +308,29 @@
 	);
 
 	// Theme data attributes reflect progress + optional semantic status.
-	const stepTheme = $derived(themeProps('step', { progress, status: status ?? undefined }));
-	const labelTheme = themeProps('step-label');
+	const stepTheme = $derived(
+		themeProps('step', {
+			progress,
+			status: status ?? undefined,
+			selected: isActive ? 'selected' : null
+		})
+	);
+	const labelTheme = $derived(
+		themeProps('step-label', {
+			progress,
+			status: status ?? undefined,
+			disabled: isDisabled ? 'disabled' : null,
+			selected: isActive ? 'selected' : null
+		})
+	);
 	const descriptionTheme = themeProps('step-description');
 	const indicatorTheme = $derived(
-		themeProps('step-indicator', { progress, status: status ?? undefined })
+		themeProps('step-indicator', {
+			progress,
+			status: status ?? undefined,
+			disabled: isDisabled ? 'disabled' : null,
+			selected: isActive ? 'selected' : null
+		})
 	);
 	const connectorTheme = $derived(themeProps('step-connector'));
 	const barTheme = $derived(themeProps('step-bar'));
@@ -541,6 +559,9 @@
 	<VisuallyHidden>{label}</VisuallyHidden>
 	{#if statusText != null && statusText !== ''}
 		<VisuallyHidden>{statusText}</VisuallyHidden>
+	{/if}
+	{#if isDisabled}
+		<VisuallyHidden>{t('@astryx.step.status.unavailable')}</VisuallyHidden>
 	{/if}
 {/snippet}
 

@@ -1,6 +1,6 @@
 {
 	"name": "@astryx-sv/theme-neutral",
-	"version": "0.7.16",
+	"version": "0.7.17",
 	"description": "Neutral theme for astryx-svelte \u2014 the default Astryx look.",
 	"keywords": [
 		"astryx",
@@ -68,7 +68,7 @@
 	},
 	"devDependencies": {
 		"@astryx-sv/core": "workspace:*",
-		"@astryxdesign/theme-neutral": "0.7.16",
+		"@astryxdesign/theme-neutral": "0.7.17",
 		"svelte": "^5.56.1",
 		"typescript": "^6.0.3",
 		"vitest": "^4.1.10"

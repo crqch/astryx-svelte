@@ -48,6 +48,7 @@
 	import { useDialogContext } from './dialog-context.svelte.js';
 	import {
 		dialogHeaderContainerAttrs,
+		dialogHeaderStartActionsAttrs,
 		dialogHeaderTitleWrapperAttrs,
 		dialogHeaderActionsAttrs,
 		titleFocusableStyle
@@ -84,12 +85,20 @@
 	// The parent `Dialog` detects this title by `titleId` from its own attachment
 	// and points `aria-labelledby` at it — no registration handshake needed here.
 	const titleId = $derived(dialogContext()?.titleId);
+	const syncDefaultName = $derived(dialogContext()?.syncDefaultName);
 
 	let titleEl = $state<HTMLHeadingElement>();
 	const titleAttachKey = createAttachmentKey();
 	const titleAttach = {
 		[titleAttachKey]: (element: HTMLHeadingElement) => {
 			titleEl = element;
+			syncDefaultName?.(true);
+			return () => {
+				if (titleEl === element) {
+					titleEl = undefined;
+				}
+				syncDefaultName?.(false);
+			};
 		}
 	};
 
@@ -98,15 +107,6 @@
 		if (shouldAutoFocus && titleEl) titleEl.focus();
 	});
 
-	const container = dialogHeaderContainerAttrs();
-	const containerTheme = themeProps('dialog-header');
-	const startTheme = themeProps('dialog-header-start-content');
-	const titleTheme = themeProps('dialog-header-title-block');
-	const endTheme = themeProps('dialog-header-end-content');
-	const titleWrapper = dialogHeaderTitleWrapperAttrs();
-	// Upstream's two axes are independent: without an override the close action
-	// compensates both, and `endContentEdgeCompensation` selects either or both
-	// explicitly.
 	const shouldCompensateEndBlock = $derived(
 		endContentEdgeCompensation == null
 			? onOpenChange != null
@@ -117,7 +117,17 @@
 			? onOpenChange != null
 			: endContentEdgeCompensation === 'inline' || endContentEdgeCompensation === 'all'
 	);
-	const startActions = dialogHeaderActionsAttrs(false, false);
+	const container = $derived(
+		dialogHeaderContainerAttrs(
+			shouldCompensateEndBlock && (endContent != null || onOpenChange != null)
+		)
+	);
+	const containerTheme = themeProps('dialog-header');
+	const startTheme = themeProps('dialog-header-start-content');
+	const titleTheme = themeProps('dialog-header-title-block');
+	const endTheme = themeProps('dialog-header-end-content');
+	const titleWrapper = dialogHeaderTitleWrapperAttrs();
+	const startActions = dialogHeaderStartActionsAttrs();
 	const endActions = $derived(
 		dialogHeaderActionsAttrs(shouldCompensateEndBlock, shouldCompensateEndInline)
 	);

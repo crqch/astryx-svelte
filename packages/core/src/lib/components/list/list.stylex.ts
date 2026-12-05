@@ -33,6 +33,11 @@ const styles = stylex.create({
 		// z-index. With a mouse nothing rises, so the list keeps its stacking.
 		isolation: { default: null, '@media (pointer: coarse)': 'isolate' }
 	},
+	// A static list has no swiped rows to cut, so it drops the inline clip.
+	// StyleX compiles `overflowInline` to `overflow-x`, so this sets `overflowX`.
+	noInlineClip: {
+		overflowX: 'visible'
+	},
 	// A list under an `animatedLayout` handle isolates for every pointer. A row
 	// that slides across others rides above them with a mouse too, and it must
 	// stay below a page-level sticky header.
@@ -104,7 +109,7 @@ const styles = stylex.create({
 		}
 	},
 	withDividers: {
-		gap: 0
+		rowGap: 0
 	},
 	withCounter: {
 		counterReset: 'astryx-list'
@@ -135,6 +140,7 @@ export function listHeaderAttrs(): SvelteStyleAttrs {
 }
 
 export interface ListAttrsOptions {
+	isStatic?: boolean;
 	hasAnimatedLayout: boolean;
 	isOrdered: boolean;
 	hasDividers: boolean;
@@ -155,6 +161,7 @@ export interface ListAttrsOptions {
  */
 export function listAttrs(options: ListAttrsOptions): SvelteStyleAttrs {
 	const {
+		isStatic = false,
 		hasAnimatedLayout,
 		isOrdered,
 		hasDividers,
@@ -169,6 +176,7 @@ export function listAttrs(options: ListAttrsOptions): SvelteStyleAttrs {
 
 	return sx(
 		styles.list,
+		isStatic && styles.noInlineClip,
 		hasAnimatedLayout && styles.animatedIsolation,
 		isOrdered && styles.numberColumns,
 		hasDividers && styles.withDividers,

@@ -525,7 +525,7 @@
 		const filterValue = filter.value;
 		const value =
 			operator.value.type === 'date_relative' && filterValue.type === 'date_relative'
-				? (buildSheetRelativeDateOptions(operator.value).find(
+				? (buildSheetRelativeDateOptions(operator.value, t).find(
 						(option) => option.value === filterValue.value
 					)?.label ?? filterValue.value)
 				: formatSheetValueText(
@@ -1132,7 +1132,7 @@
 
 	const relativeChoices = $derived(
 		draftOperator?.value.type === 'date_relative'
-			? buildSheetRelativeDateOptions(draftOperator.value)
+			? buildSheetRelativeDateOptions(draftOperator.value, t)
 			: []
 	);
 	const choiceItems = $derived(

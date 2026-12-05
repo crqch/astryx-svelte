@@ -33,6 +33,7 @@
 	import { createAttachmentKey } from 'svelte/attachments';
 	import LinkElement from '../link/link-element.svelte';
 	import { useClickableContainer } from '../../hooks/use-clickable-container.svelte.js';
+	import { focusOwnerProps } from '../../private-attributes/focus-owner.stylex.js';
 
 	/**
 	 * The interactive container for a `Token` that is both a link and removable,
@@ -88,6 +89,7 @@
 	// `createLinkWithTo`.
 	const linkProps = $derived({
 		...linkAttach,
+		...focusOwnerProps,
 		href,
 		...(linkResolved.isNative ? {} : { to: href }),
 		'aria-disabled': isDisabled || undefined,

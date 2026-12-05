@@ -1,3 +1,4 @@
+import { useIsHydrating } from '../../hooks/use-is-hydrating.svelte.js';
 import { useTranslator } from '../../i18n/use-translator.svelte.js';
 
 /**
@@ -262,11 +263,9 @@ export function useSpeechRecognition(
 		return options().audioContext ?? getDefaultAudioContext();
 	}
 
-	// `useMemo(..., [])`: computed once. On the server there is no `window`, so
-	// this is `false` there and `true` in the browser — which is exactly what
-	// React does, since it recomputes the memo on the client rather than
-	// carrying the server's value across hydration.
-	const isSupported = getSpeechRecognition() != null;
+	// The server and the render that hydrates its markup report no support,
+	// so both draw the same tree.
+	const isHydrating = useIsHydrating();
 
 	let isListening = $state(false);
 	let isSpeaking = $state(false);
@@ -412,7 +411,7 @@ export function useSpeechRecognition(
 
 	return {
 		get isSupported() {
-			return isSupported;
+			return !isHydrating() && getSpeechRecognition() != null;
 		},
 		get isListening() {
 			return isListening;

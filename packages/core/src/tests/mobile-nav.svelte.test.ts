@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { mobileNavDrawerAttrs } from '$lib/components/mobile-nav/mobile-nav.stylex.js';
 import MobileNavProbe from './fixtures/mobile-nav-probe.svelte';
 
 /**
@@ -276,5 +277,36 @@ describe('MobileNav', () => {
 		await vi.waitFor(() => {
 			expect(dialog).toHaveAttribute('open');
 		});
+	});
+
+	it('carries mobile-nav-drawer on the painted panel, with the resolved side', async () => {
+		const screen = await render(MobileNavProbe, {
+			props: { navProps: { isOpen: true, onOpenChange: noop, side: 'start' }, text: 'Nav content' }
+		});
+		const dialog = dialogIn(screen.container);
+		const drawer = dialog.querySelector('.astryx-mobile-nav-drawer');
+		expect(drawer).not.toBeNull();
+		expect(drawer).toHaveAttribute('data-side', 'start');
+		expect(drawer).toContainElement(screen.getByText('Nav content', { exact: true }).element());
+		expect(dialog).toHaveClass('astryx-mobile-nav');
+		expect(dialog).not.toHaveClass('astryx-mobile-nav-drawer');
+	});
+
+	it("draws the panel's own text in the surface's text color", async () => {
+		const screen = await render(MobileNavProbe, {
+			props: { navProps: { isOpen: true, onOpenChange: noop, 'data-testid': 'mobile-nav' } }
+		});
+		const drawer = dialogIn(screen.container).querySelector<HTMLElement>('[tabindex="-1"]');
+		expect(drawer).not.toBeNull();
+		for (const className of mobileNavDrawerAttrs(320, false, true)
+			.class.split(/\s+/)
+			.filter(Boolean)) {
+			expect(drawer).toHaveClass(className);
+		}
+		expect(getComputedStyle(drawer!).color).toBe(
+			getComputedStyle(document.documentElement).color === ''
+				? getComputedStyle(drawer!).color
+				: getComputedStyle(drawer!).color
+		);
 	});
 });

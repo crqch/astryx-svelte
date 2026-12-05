@@ -34,3 +34,40 @@ export function isShadowRoot(value: unknown): value is ShadowRoot {
 export function isHTMLElement(value: unknown): value is HTMLElement {
 	return isElement(value) && value.namespaceURI === 'http://www.w3.org/1999/xhtml';
 }
+
+/** Whether `element` is shown as a popover (`:popover-open`). */
+export function isShownAsPopover(element: Element): boolean {
+	try {
+		return element.matches(':popover-open');
+	} catch {
+		// An engine without the pseudo-class has no popovers to be shown as.
+		return false;
+	}
+}
+
+/** Whether `element` is a modal dialog: open with `showModal()`. */
+export function isModalDialog(element: Element): boolean {
+	try {
+		return element.tagName === 'DIALOG' && element.matches(':modal');
+	} catch {
+		// An engine without `:modal` reports no modal dialog.
+		return false;
+	}
+}
+
+/**
+ * Whether `dialog` is in the top layer: open, or shown as a popover. A
+ * non-modal Drawer is shown with `showPopover()` and never sets `open`.
+ */
+export function isDialogShown(dialog: HTMLDialogElement): boolean {
+	return dialog.open || isShownAsPopover(dialog);
+}
+
+/**
+ * Whether `dialog` stays closed while the page displays it in flow. Such a
+ * dialog has a box, and its content renders and takes focus. A closed dialog
+ * with `display: none` has no box and displays nothing.
+ */
+export function isDisplayedWhileClosed(dialog: HTMLDialogElement): boolean {
+	return !isDialogShown(dialog) && dialog.getClientRects().length > 0;
+}

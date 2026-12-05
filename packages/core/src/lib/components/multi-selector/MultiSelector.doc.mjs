@@ -44,7 +44,7 @@ export default {
 			{
 				className: 'astryx-multi-selector-option',
 				visualProps: ['size'],
-				states: ['select-all', 'selected', 'disabled']
+				states: ['select-all', 'highlighted', 'selected', 'disabled']
 			},
 			{
 				className: 'astryx-multi-selector-popup'
@@ -429,7 +429,8 @@ export default {
 		{
 			name: 'startIcon',
 			type: 'IconName | Snippet',
-			description: 'Icon displayed at the start of the selector trigger.'
+			description:
+				"Icon displayed at the start of the selector trigger; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'hasClear',

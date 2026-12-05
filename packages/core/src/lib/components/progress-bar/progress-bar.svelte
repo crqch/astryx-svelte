@@ -189,11 +189,16 @@
 	const container = $derived(progressBarContainerAttrs(xstyle));
 	const header = progressBarHeaderAttrs();
 	const trackContainer = progressBarTrackContainerAttrs();
-	const track = progressBarTrackAttrs();
+	const track = $derived(progressBarTrackAttrs(isDisabled));
 	const labelAttrs = $derived(progressBarLabelAttrs(isLabelHidden, isDisabled));
 	const valueLabelAttrs = $derived(progressBarValueLabelAttrs(isDisabled));
 	const fill = $derived(
-		progressBarFillAttrs(fillVariant, isIndeterminate, !isIndeterminate && percentage === 0)
+		progressBarFillAttrs(
+			fillVariant,
+			isIndeterminate,
+			!isIndeterminate && percentage === 0,
+			isDisabled
+		)
 	);
 	const fillStyle = $derived(
 		mergeStyle(

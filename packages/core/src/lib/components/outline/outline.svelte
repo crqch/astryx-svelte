@@ -93,6 +93,7 @@
 	import LinkElement from '../link/link-element.svelte';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { useListFocus } from '../../hooks/use-list-focus.svelte.js';
 	import { usePressFeedback } from '../../hooks/use-press-feedback.svelte.js';
 	import { useScrollSpy } from './use-scroll-spy.svelte.js';
@@ -151,6 +152,7 @@
 		activeId,
 		onActiveIdChange,
 		label: labelFromProps,
+		'aria-label': ariaLabel,
 		density = 'default',
 		onNavigateStart,
 		onNavigateEnd,
@@ -164,10 +166,18 @@
 		...rest
 	}: OutlineProps = $props();
 
+	if (process.env.NODE_ENV !== 'production' && !Array.isArray(items)) {
+		throw devPropError(
+			'Outline',
+			'items',
+			"must be an array of headings, for example items={[{id: 'intro', label: 'Introduction', level: 1}]}."
+		);
+	}
+
 	// Every outline link is a pressable surface.
 	const pressable = usePressFeedback();
 	const t = useTranslator();
-	const label = $derived(labelFromProps ?? t('@astryx.outline.label'));
+	const label = $derived(ariaLabel ?? labelFromProps ?? t('@astryx.outline.label'));
 
 	const resolveLink = useLinkComponent();
 	const linkResolved = $derived(resolveLink());

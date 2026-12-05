@@ -13,6 +13,8 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { syntaxThemeStyle } from './define-syntax-theme.js';
 	import { setSyntaxThemeContext } from './syntax-theme-context.svelte.js';
 
@@ -28,6 +30,16 @@
 	 * ```
 	 */
 	let { theme, children }: SyntaxThemeProps = $props();
+
+	untrack(() => {
+		if (process.env.NODE_ENV !== 'production' && theme == null) {
+			throw devPropError(
+				'SyntaxTheme',
+				'theme',
+				'is required: a theme from defineSyntaxTheme(), for example <SyntaxTheme theme={myTheme}>.'
+			);
+		}
+	});
 
 	setSyntaxThemeContext(() => ({ theme }));
 

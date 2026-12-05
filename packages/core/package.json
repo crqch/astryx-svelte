@@ -1,7 +1,7 @@
 {
 	"name": "@astryx-sv/core",
 	"displayName": "Astryx Core",
-	"version": "0.7.16",
+	"version": "0.7.17",
 	"description": "Svelte 5 components for Astryx, Meta's open source design system.",
 	"keywords": [
 		"astryx",
@@ -114,6 +114,18 @@
 			"svelte": "./dist/internal/calendar-system.js",
 			"default": "./dist/internal/calendar-system.js"
 		},
+		"./internal/clipboard-copy": {
+			"source": "./src/lib/internal/clipboard-copy.ts",
+			"types": "./dist/internal/clipboard-copy.d.ts",
+			"svelte": "./dist/internal/clipboard-copy.js",
+			"default": "./dist/internal/clipboard-copy.js"
+		},
+		"./Swipe": {
+			"source": "./src/lib/components/swipe/index.ts",
+			"types": "./dist/components/swipe/index.d.ts",
+			"svelte": "./dist/components/swipe/index.js",
+			"default": "./dist/components/swipe/index.js"
+		},
 		"./utils": {
 			"source": "./src/lib/utils/index.ts",
 			"types": "./dist/utils/index.d.ts",
@@ -125,6 +137,12 @@
 			"types": "./dist/i18n/index.d.ts",
 			"svelte": "./dist/i18n/index.js",
 			"default": "./dist/i18n/index.js"
+		},
+		"./palette": {
+			"source": "./src/lib/palette/index.ts",
+			"types": "./dist/palette/index.d.ts",
+			"svelte": "./dist/palette/index.js",
+			"default": "./dist/palette/index.js"
 		},
 		"./locales/*.json": "./dist/locales/*.json",
 		"./astryx.css": "./dist/astryx.css",
@@ -157,7 +175,7 @@
 		"intl-messageformat": "^11.2.9"
 	},
 	"devDependencies": {
-		"@astryxdesign/core": "0.7.16",
+		"@astryxdesign/core": "0.7.17",
 		"@babel/core": "^7.29.7",
 		"@babel/plugin-syntax-typescript": "^7.29.7",
 		"@stylexjs/babel-plugin": "^0.19.0",

@@ -177,7 +177,7 @@ export function resolveTemplateColumns(
 
 		return columns.max != null && columns.max > 0
 			? buildCappedTemplate(columns.minWidth, columns.max, repeatMode, gap, columnGap)
-			: `repeat(${repeatMode}, minmax(${columns.minWidth}px, 1fr))`;
+			: `repeat(${repeatMode}, minmax(min(100%, ${columns.minWidth}px), 1fr))`;
 	}
 
 	if (minChildWidth > 0) {

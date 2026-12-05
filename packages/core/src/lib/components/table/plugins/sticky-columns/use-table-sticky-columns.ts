@@ -1,4 +1,5 @@
 import { createAttachmentKey } from 'svelte/attachments';
+import { scrollEdgeFadeOff } from '../../../../hooks/scroll-edge-fade.svelte.js';
 import { mergeStyle } from '../../../../internal/sx.js';
 import { observeResize, unobserveResize } from '../../../../internal/shared-resize-observer.js';
 import { DEFAULT_MIN_COLUMN_WIDTH } from '../../column-utils.js';
@@ -300,7 +301,14 @@ export function useTableStickyColumns<T extends Record<string, unknown>>(
 				htmlProps: {
 					...props.htmlProps,
 					[shadowAttachmentKey]: (el: HTMLDivElement) => attachScrollShadow(el)
-				}
+				},
+				// A pinned edge marks its hidden columns with its own shadow, and
+				// the pinned column sits at that edge, so the edge does not fade.
+				xstyle: [
+					...props.xstyle,
+					...(hasStart ? [scrollEdgeFadeOff.start] : []),
+					...(hasEnd ? [scrollEdgeFadeOff.end] : [])
+				]
 			};
 		}
 	};

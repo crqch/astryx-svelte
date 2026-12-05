@@ -60,6 +60,8 @@
 	import Heading from '../heading/heading.svelte';
 	import Icon from '../icon/icon.svelte';
 	import { holdScrollbarGutter, type ScrollbarGutterHold } from '../../hooks/scrollbar-gutter.js';
+	import { isRtlElement } from '../../hooks/is-rtl-element.js';
+	import { useIsHydrating } from '../../hooks/use-is-hydrating.svelte.js';
 	import LayerDepthProvider from '../layer/layer-depth-provider.svelte';
 	import { useLayerDismissal } from '../layer/use-layer-dismissal.svelte.js';
 	import ModalAnnounceProvider from '../../hooks/modal-announce-provider.svelte';
@@ -108,6 +110,7 @@
 		class: className,
 		style: styleProp,
 		onclick: onclickProp,
+		id: idProp,
 		...rest
 	}: MobileNavProps = $props();
 
@@ -154,33 +157,50 @@
 		}
 	}
 
-	// Resolved side — computed from trigger position when side='auto'. Seeded once,
-	// as upstream's `useState` initialiser is.
-	let resolvedSide = $state<'start' | 'end'>(side === 'auto' ? 'end' : side);
+	// For side='auto', the edge is resolved on the transition to open (or to
+	// `auto` while open) before the DOM is committed, so the drawer never
+	// slides in from the wrong edge on the first frame.
+	let autoSide = $state<'start' | 'end'>('end');
+	let wasAutoOpen = false;
+	const isAutoOpen = $derived(isOpen && side === 'auto');
+	const isHydrating = useIsHydrating();
+	const resolvedSide = $derived(side === 'auto' ? autoSide : side);
 
-	/**
-	 * Resolve which edge the drawer slides from. Deliberately its own effect,
-	 * declared before the open/close effect below so the trigger is still the
-	 * active element when `side='auto'` reads it. Keeping it out of that effect is
-	 * what stops a `side` change during a close from re-arming the delay: the CSS
-	 * hold runs from the commit that started the slide-out and does not restart, so
-	 * a fresh full delay could land after the drawer had already stopped being
-	 * rendered — #4290 again.
-	 */
-	$effect(() => {
-		if (!isOpen) {
+	$effect.pre(() => {
+		if (isHydrating()) {
 			return;
 		}
-
-		if (side === 'auto') {
-			const trigger = document.activeElement as HTMLElement | null;
-			if (trigger && trigger !== document.body) {
-				const rect = trigger.getBoundingClientRect();
-				const triggerCenter = rect.left + rect.width / 2;
-				resolvedSide = triggerCenter < window.innerWidth / 2 ? 'start' : 'end';
-			}
-		} else {
-			resolvedSide = side;
+		if (isAutoOpen === wasAutoOpen) {
+			return;
+		}
+		wasAutoOpen = isAutoOpen;
+		if (!isAutoOpen) {
+			return;
+		}
+		// The opener is the focused element. If a tap left no focus, or focus is
+		// already inside this dialog (a server-open drawer, where showModal()
+		// ran before this), fall back to the element whose `aria-controls` names
+		// this dialog.
+		const active = document.activeElement as HTMLElement | null;
+		const hasOpenerFocus =
+			active !== null && active !== document.body && !dialogEl?.contains(active);
+		const dialogIds = [dialogId, dialogEl?.id, idProp].filter((v): v is string => Boolean(v));
+		const trigger =
+			hasOpenerFocus && active
+				? active
+				: Array.from(document.querySelectorAll<HTMLElement>('[aria-controls]')).find((el) =>
+						(el.getAttribute('aria-controls') ?? '')
+							.split(/\s+/)
+							.some((token) => token !== '' && dialogIds.includes(token))
+					);
+		if (trigger) {
+			const rect = trigger.getBoundingClientRect();
+			const triggerCenter = rect.left + rect.width / 2;
+			const half = window.innerWidth / 2;
+			// An opener in the inline-start half opens the drawer at the start. A
+			// centred opener opens it at the end in both directions.
+			const isInStartHalf = isRtlElement(trigger) ? triggerCenter > half : triggerCenter < half;
+			autoSide = isInStartHalf ? 'start' : 'end';
 		}
 	});
 
@@ -305,6 +325,7 @@
 	const hasStringHeader = $derived(typeof header === 'string');
 
 	const theme = $derived(themeProps('mobile-nav', { side: resolvedSide }));
+	const drawerTheme = $derived(themeProps('mobile-nav-drawer', { side: resolvedSide }));
 	const dialogAttrs = $derived(mobileNavDialogAttrs(isOpen, xstyle));
 	const drawerAttrs = $derived(mobileNavDrawerAttrs(width, isStart, isOpen));
 	// `!!header`, not `header != null` — upstream's condition is `!header &&
@@ -328,7 +349,7 @@
 -->
 <dialog
 	bind:this={dialogEl}
-	id={dialogId}
+	id={idProp ?? dialogId}
 	{...theme}
 	class={cx(theme.class, dialogAttrs.class, className)}
 	style={mergeStyle(dialogAttrs.style, styleProp as string | undefined)}
@@ -345,7 +366,12 @@
 	<LayerDepthProvider>
 		<ModalAnnounceProvider dialogRef={() => dialogEl ?? null} {isOpen}>
 			<!-- Drawer panel — tabindex so showModal() focuses the drawer, not the close button -->
-			<div tabindex="-1" class={drawerAttrs.class} style={drawerAttrs.style}>
+			<div
+				tabindex="-1"
+				{...drawerTheme}
+				class={cx(drawerTheme.class, drawerAttrs.class)}
+				style={drawerAttrs.style}
+			>
 				<!-- Header — content + close button -->
 				<div class={headerAttrs.class} style={headerAttrs.style}>
 					{#if hasStringHeader}

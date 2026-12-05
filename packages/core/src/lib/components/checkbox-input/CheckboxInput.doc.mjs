@@ -40,6 +40,19 @@ export default {
 					"Transparent while the press controller paints the row's press, and always under a CheckboxList row that owns the press, so a first-party indicator that paints its own press draws no `:active` fill under the press image. Only this row declares it.",
 				default: 'var(--color-overlay-pressed)',
 				private: true
+			},
+			{
+				name: '--_checkbox-input-gap',
+				description: 'Room between the box and its label; set by gap on the checkbox-input target',
+				default: 'var(--spacing-2)',
+				private: true
+			}
+		],
+		derived: [
+			{
+				property: 'gap',
+				vars: ['--_checkbox-input-gap'],
+				replaces: true
 			}
 		]
 	},

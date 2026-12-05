@@ -49,7 +49,10 @@
 	import MobileNav from '../mobile-nav/mobile-nav.svelte';
 	import MobileNavToggle from '../mobile-nav/mobile-nav-toggle.svelte';
 	import { useTopNavMobileContent } from './top-nav-mobile-content-context.svelte.js';
-	import { useTopNavRenderMode } from './top-nav-render-context.svelte.js';
+	import {
+		useTopNavRenderMode,
+		useTopNavUnreadRegionStyle
+	} from './top-nav-render-context.svelte.js';
 	import {
 		topNavCenterContentAttrs,
 		topNavDrawerDividerStyle,
@@ -61,6 +64,7 @@
 		topNavMobileBarAttrs,
 		topNavMobileBarEndAttrs,
 		topNavMobileBarHeadingAttrs,
+		topNavMobileBarHeadingTextAttrs,
 		topNavRightSectionAttrs,
 		topNavRootAttrs,
 		topNavStartContentAttrs
@@ -110,6 +114,7 @@
 
 	const t = useTranslator();
 	const renderMode = useTopNavRenderMode();
+	const unreadRegionStyle = useTopNavUnreadRegionStyle();
 	const mobileContent = useTopNavMobileContent();
 	const appShellMobile = useAppShellMobile();
 
@@ -129,10 +134,11 @@
 	const rootAttrs = $derived(topNavRootAttrs(hasCenterContent, xstyle));
 	const mobileBarAttrs = $derived(topNavMobileBarAttrs(xstyle));
 	const mobileBarHeadingAttrs = topNavMobileBarHeadingAttrs();
+	const mobileBarHeadingTextAttrs = topNavMobileBarHeadingTextAttrs();
 	const leftSectionAttrs = topNavLeftSectionAttrs();
 	const headingSlotAttrs = topNavHeadingSlotAttrs();
-	const startContentAttrs = topNavStartContentAttrs();
-	const centerContentAttrs = topNavCenterContentAttrs();
+	const startContentAttrs = $derived(topNavStartContentAttrs(unreadRegionStyle()));
+	const centerContentAttrs = $derived(topNavCenterContentAttrs(unreadRegionStyle()));
 	const rightSectionAttrs = topNavRightSectionAttrs();
 	const endContentAttrs = topNavEndContentAttrs();
 	const mobileBarEndAttrs = topNavMobileBarEndAttrs();
@@ -153,9 +159,15 @@
 		style={mergeStyle(mobileBarAttrs.style, styleProp as string | undefined)}
 		{...rest}
 	>
-		{#if heading}
+		{#if heading != null}
 			<div class={mobileBarHeadingAttrs.class} style={mobileBarHeadingAttrs.style}>
-				{@render heading()}
+				{#if typeof (heading as unknown) === 'string' || typeof (heading as unknown) === 'number'}
+					<span class={mobileBarHeadingTextAttrs.class} style={mobileBarHeadingTextAttrs.style}>
+						{heading}
+					</span>
+				{:else}
+					{@render heading()}
+				{/if}
 			</div>
 		{/if}
 		<div class={mobileBarEndAttrs.class} style={mobileBarEndAttrs.style}>

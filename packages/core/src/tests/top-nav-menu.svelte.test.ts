@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import type { LocatorSelectors } from 'vitest/browser';
+import TopNavMenu from '$lib/components/top-nav/top-nav-menu.svelte';
 import TopNavMenuFixture, { type TopNavMenuItemSpec } from './fixtures/top-nav-menu-fixture.svelte';
 import { expectSharedFocusRing } from './shared-focus-ring.js';
 
@@ -267,6 +268,83 @@ describe('keyboard navigation (APG menu pattern)', () => {
 		// attribute is rendered from `popover.isOpen`, and Svelte flushes that write
 		// on a microtask rather than inside the dispatch. The assertion is unchanged.
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('closes the menu and returns focus to the trigger after Enter on an item', async () => {
+		const onclick = vi.fn();
+		const screen = await render(TopNavMenuFixture, {
+			props: { props: { label: 'Menu' }, items: [{ title: 'Action', onclick }] }
+		});
+		const trigger = screen.getByRole('button', { name: 'Menu', exact: true });
+		await userEvent.click(trigger);
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+
+		const item = screen.getByRole('menuitem', { includeHidden: true }).element() as HTMLElement;
+		item.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(onclick).toHaveBeenCalledOnce();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('closes the menu and returns focus to the trigger after a tap on a link item', async () => {
+		const screen = await render(TopNavMenuFixture, {
+			props: { props: { label: 'Products' }, items: mockItems }
+		});
+		const trigger = screen.getByRole('button', { name: 'Products', exact: true });
+		await userEvent.click(trigger);
+
+		const item = screen
+			.getByRole('menuitem', { name: /Analytics/, includeHidden: true })
+			.element() as HTMLElement;
+		item.addEventListener('click', (event) => event.preventDefault());
+		item.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+		item.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+		item.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }));
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('keeps the menu open after a mouse click on an item', async () => {
+		const screen = await render(TopNavMenuFixture, {
+			props: { props: { label: 'Products' }, items: mockItems }
+		});
+		const trigger = screen.getByRole('button', { name: 'Products', exact: true });
+		await userEvent.click(trigger);
+
+		const item = screen
+			.getByRole('menuitem', { name: /Analytics/, includeHidden: true })
+			.element() as HTMLElement;
+		item.addEventListener('click', (event) => event.preventDefault());
+		await userEvent.click(item);
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('keeps the menu open after a pick on an item that sets hasCloseOnSelect to false', async () => {
+		const onclick = vi.fn();
+		const screen = await render(TopNavMenuFixture, {
+			props: {
+				props: { label: 'Menu' },
+				items: [{ title: 'Copy link', onclick, hasCloseOnSelect: false }]
+			}
+		});
+		const trigger = screen.getByRole('button', { name: 'Menu', exact: true });
+		await userEvent.click(trigger);
+
+		const item = screen.getByRole('menuitem', { includeHidden: true }).element() as HTMLElement;
+		item.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+		item.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+		item.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }));
+		expect(onclick).toHaveBeenCalledOnce();
+		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('throws a helpful dev error when items is omitted', async () => {
+		await expect(
+			render(TopNavMenu, { props: { label: 'More' } as unknown as { label: string; items: [] } })
+		).rejects.toThrow(
+			"TopNavMenu: `items` must be an array of menu items, for example items={[{title: 'Docs', href: '/docs'}]}. TopNavMenu does not read children."
+		);
 	});
 });
 

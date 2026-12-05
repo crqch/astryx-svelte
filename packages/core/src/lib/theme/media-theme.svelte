@@ -34,6 +34,7 @@
 <script lang="ts">
 	import { useAutoMediaMode } from '../hooks/use-auto-media-mode.svelte.js';
 	import { dataAttr } from '../internal/naming.js';
+	import MediaDarkPage, { useMediaDarkPageAttribute } from './media-dark-page.svelte';
 	import { mediaThemeAttrs } from './media-theme.stylex.js';
 
 	/**
@@ -75,6 +76,7 @@
 	);
 
 	const resolved = $derived(mode === 'auto' ? (detected.current ?? fallback) : mode);
+	const darkPage = useMediaDarkPageAttribute();
 	const attrs = $derived(mediaThemeAttrs(resolved !== 'off'));
 </script>
 
@@ -85,8 +87,13 @@
 <div
 	bind:this={element}
 	{...resolved === 'off' ? {} : { [dataAttr('media')]: resolved }}
+	{...resolved === 'off' ? {} : darkPage()}
 	class={attrs.class}
 	style={attrs.style}
 >
-	{@render children()}
+	<!-- Surfaces nested inside take their own sides. Always rendered, so
+	     the children keep their place in the tree when the side clears. -->
+	<MediaDarkPage side={null}>
+		{@render children()}
+	</MediaDarkPage>
 </div>

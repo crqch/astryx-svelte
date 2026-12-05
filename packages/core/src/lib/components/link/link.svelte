@@ -97,7 +97,7 @@
 	import { computeTargetAndRel } from './compute-target-and-rel.js';
 	import LinkElement from './link-element.svelte';
 	import { useLinkComponent } from './link-context.svelte.js';
-	import { linkAttrs, linkExternalIconAttrs } from './link.stylex.js';
+	import { linkAttrs, linkExternalIconAttrs, linkLabelStyle } from './link.stylex.js';
 
 	/**
 	 * A styled, polymorphic link. Renders a real `<a>` (through the app's
@@ -208,7 +208,9 @@
 </script>
 
 {#snippet sharedContent()}
-	<Text {type} {size} {weight} {color} {display} {maxLines}>{@render children()}</Text>
+	<Text {type} {size} {weight} {color} {display} {maxLines} xstyle={linkLabelStyle}
+		>{@render children()}</Text
+	>
 	{#if isExternalLink && !renderAsButton}
 		<Icon
 			icon="externalLink"

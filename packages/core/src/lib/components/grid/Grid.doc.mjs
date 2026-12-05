@@ -66,7 +66,12 @@ export default {
 			{
 				guidance: true,
 				description:
-					'Always pair `minWidth` with `max`: `max` caps the count on wide screens and lets the last column shrink to a narrow container; `{minWidth}` alone overflows a phone narrower than `minWidth`.'
+					'Pair `minWidth` with `max` to cap the count on wide screens. In a container narrower than `minWidth`, one column shrinks to the container width, with or without `max`.'
+			},
+			{
+				guidance: true,
+				description:
+					"`{minWidth}` alone keeps each column at its track width, and a grid with fewer items than tracks keeps the empty tracks: two items in an 880px grid with `minWidth: 280` leave an empty third column. To let the items grow to fill the row, use `repeat: 'fit'`, or set `max` to no more than the item count."
 			},
 			{
 				guidance: true,
@@ -124,17 +129,17 @@ export default {
 		},
 		{
 			name: 'gap',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Spacing between all items.'
 		},
 		{
 			name: 'rowGap',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Row spacing; overrides `gap` for the row axis.'
 		},
 		{
 			name: 'columnGap',
-			type: '0 | 4 | 6 | 2 | 0.5 | 1 | 1.5 | 3 | 5 | 8 | 10',
+			type: '0 | 4 | 6 | 2 | 10 | 0.5 | 1 | 1.5 | 3 | 5 | 8',
 			description: 'Column spacing; overrides `gap` for the column axis.'
 		},
 		{

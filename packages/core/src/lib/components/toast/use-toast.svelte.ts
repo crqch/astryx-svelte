@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
 import { dataAttr } from '../../internal/naming.js';
+import { useThemeContext } from '../../theme/theme-context.js';
 import { warnOnce } from '../../utils/dev-warning.js';
 import { useToastContext, type ToastContextValue } from './toast-context.js';
 import { takeFallbackCapture } from './fallback-slot.js';
@@ -124,11 +125,19 @@ function generateToastId(): string {
  */
 export function useToast(): ShowToastFn {
 	const contextFromProvider = useToastContext();
+	// The fallback viewport renders outside this tree, and a host page can
+	// rewrite `<html>`. So the toast takes its caller's Theme.
+	const callerTheme = useThemeContext();
 
 	return (options: ToastOptions): ToastDismissFn => {
 		const ctx = contextFromProvider ? contextFromProvider() : getFallbackContext();
 		const id = generateToastId();
-		const entry: ToastEntry = { id, options, createdAt: Date.now() };
+		const entry: ToastEntry = {
+			id,
+			options,
+			createdAt: Date.now(),
+			...(contextFromProvider == null && callerTheme != null ? { callerTheme } : null)
+		};
 		ctx.addToast(entry);
 		return () => ctx.removeToast(id, 'manual');
 	};

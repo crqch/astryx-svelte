@@ -5,6 +5,9 @@
 
 	const SWIPE_INTERACTIVE_TARGET_SELECTOR = `${INTERACTIVE_SELECTORS},[tabindex],[contenteditable]:not([contenteditable="false"])`;
 
+	const TOAST_ANNOUNCEMENT_EXCLUDED_SELECTOR =
+		'button, input, select, textarea, a[href], [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"]), svg, [role="img"]';
+
 	/**
 	 * Whether a swipe starting on this target belongs to a control inside the
 	 * card rather than to the card. Walks up to the card root (or `<body>`), so a
@@ -39,12 +42,13 @@
 		 * starting style, so a move between modal outlets starts no transition.
 		 */
 		hasEntryStarted?: boolean;
+		/** The viewport's announcer. Only the viewport passes it. */
+		announce?: import('../../hooks/use-announce.js').AnnounceFn;
 		/**
-		 * Whether the card carries its own live region. The viewport is each
-		 * toast's only announcement owner, so it passes false; a standalone
-		 * `Toast` keeps upstream's default.
+		 * True when the viewport could not read plain text from `body` on dispatch,
+		 * so the card announces its rendered body instead.
 		 */
-		isLiveRegion?: boolean;
+		isRenderedBodyAnnouncement?: boolean;
 		/**
 		 * A value that changes on an in-place overwrite. The timer effect reads
 		 * it so a replacement re-seeds the timer even when the duration did not
@@ -60,13 +64,23 @@
 <script lang="ts">
 	import Button from '../button/button.svelte';
 	import Icon from '../icon/icon.svelte';
+	import MediaDarkPage from '../../theme/media-dark-page.svelte';
 	import MediaTheme from '../../theme/media-theme.svelte';
+	import { useThemeContext } from '../../theme/theme-context.js';
+	import { getRegisteredTheme } from '../../theme/theme-registry.js';
+	import { resolveThemeTokens } from '../../theme/tokens.js';
+	import { useTheme, useThemeName } from '../../theme/use-theme.svelte.js';
+	import { pickInvertedSide } from '../../hooks/media-side.js';
+	import { useAnnounceRenderedText } from '../../hooks/use-announce-rendered-text.svelte.js';
+	import { useSurfaceMediaMode } from '../../hooks/use-auto-media-mode.svelte.js';
+	import { useIsHydrating } from '../../hooks/use-is-hydrating.svelte.js';
+	import { invertedSideIn } from '../../theme/inverted-surface-side.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
 	import { cx } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
-	import { useThemeMode } from '../../internal/theme-mode.svelte.js';
 	import { useToastGesture } from './use-toast-gesture.js';
 	import {
+		toastCloseStyle,
 		toastRootAttrs,
 		toastInnerAttrs,
 		toastContentAttrs,
@@ -90,14 +104,15 @@
 		renderContent,
 		gestureDirection,
 		hasEntryStarted = false,
-		isLiveRegion = true,
+		announce,
+		isRenderedBodyAnnouncement = false,
 		timerKey
 	}: ToastSurfaceProps = $props();
 
 	const t = useTranslator();
-	const themeMode = useThemeMode();
 
 	let gestureRoot = $state<HTMLElement | null>(null);
+	let bodyEl = $state<HTMLElement | null>(null);
 
 	// Deliberately plain `let`, not `$state`: these are upstream's refs. Nothing
 	// renders from them, and making them reactive would feed the timer effect
@@ -256,13 +271,59 @@
 	);
 
 	const isError = $derived(type === 'error');
-	// The surface's media side is **measured**, not assumed — a theme can define
-	// `--color-background-inverted` as anything, including a colour whose
-	// contrast makes the assumed side unreadable. This is only the value
-	// `mode="auto"` falls back to before the measurement lands.
-	const fallbackMediaMode = $derived(isError || themeMode.current === 'light' ? 'dark' : 'light');
+
+	// Only the viewport passes `announce`. The card never holds a live role, so
+	// a Toast rendered on its own announces nothing; its caller owns that.
+	useAnnounceRenderedText(
+		() => (renderContent != null ? gestureRoot : bodyEl),
+		() => announce != null && (renderContent != null || isRenderedBodyAnnouncement),
+		() => timerKey ?? '',
+		{
+			announce: (message) => {
+				announce?.(message, isError ? 'assertive' : 'polite');
+			},
+			exclude: renderContent != null ? TOAST_ANNOUNCEMENT_EXCLUDED_SELECTOR : undefined
+		}
+	);
+
+	// Before the measurement, take the side from the theme's resolved surface by
+	// the measurement's rule. If the surface is translucent, or an on-color
+	// cannot be read, use the mode.
+	const currentTheme = useTheme();
+	const themeCtx = useThemeContext();
+	const themeName = useThemeName();
+	const themeDef = $derived(themeCtx?.().theme ?? getRegisteredTheme(themeName.current));
+	const isHydrating = useIsHydrating();
+	const themeMode = $derived(themeCtx?.().mode ?? 'system');
+	const isSchemeUnknown = $derived(themeMode === 'system' && isHydrating());
+	const surfaceToken = $derived(
+		isError ? '--color-background-error-inverted' : '--color-background-inverted'
+	);
+	const fromTokens = $derived(invertedSideIn(currentTheme.tokens, surfaceToken));
+	const sides = $derived(
+		themeDef == null
+			? null
+			: {
+					light: invertedSideIn(resolveThemeTokens(themeDef, { mode: 'light' }), surfaceToken),
+					dark: invertedSideIn(resolveThemeTokens(themeDef, { mode: 'dark' }), surfaceToken)
+				}
+	);
+	const pageSide = $derived(isSchemeUnknown ? sides?.light : fromTokens);
+	const fallbackMediaMode = $derived(
+		pageSide ?? (isError || currentTheme.mode === 'light' ? 'dark' : 'light')
+	);
+	const darkPageSide = $derived(
+		isSchemeUnknown && sides?.dark != null && sides.dark !== fallbackMediaMode ? sides.dark : null
+	);
+	// Once painted, the card's text takes the side that reads best on it.
+	const measuredMediaMode = useSurfaceMediaMode(
+		() => gestureRoot,
+		() => true,
+		pickInvertedSide
+	);
 
 	const theme = $derived(themeProps('toast', { type }));
+	const closeTheme = themeProps('toast-close');
 	const root = $derived(toastRootAttrs(isError, hasEntryStarted, isExiting));
 	const inner = toastInnerAttrs();
 	const content = toastContentAttrs();
@@ -282,9 +343,6 @@
 -->
 <div
 	bind:this={gestureRoot}
-	role={isLiveRegion ? (isError ? 'alert' : 'status') : undefined}
-	aria-live={isLiveRegion ? (isError ? 'assertive' : 'polite') : undefined}
-	aria-atomic={isLiveRegion ? 'true' : undefined}
 	onmouseenter={pauseForPointer}
 	onmouseleave={resumeForPointer}
 	onfocusincapture={pauseForFocus}
@@ -294,44 +352,48 @@
 	class={cx(theme.class, root.class)}
 	style={root.style}
 >
-	<MediaTheme mode="auto" fallback={fallbackMediaMode}>
-		{#if renderContent}
-			{@render renderContent({
-				body,
-				endContent,
-				type,
-				isAutoHide,
-				autoHideDuration,
-				dismiss: handleDismiss
-			})}
-		{:else}
-			<div class={inner.class} style={inner.style}>
-				<div class={content.class} style={content.style}>
-					{#if typeof body === 'function'}
-						{@render body()}
-					{:else}
-						{body}
-					{/if}
-				</div>
+	<MediaDarkPage side={measuredMediaMode.current == null ? darkPageSide : null}>
+		<MediaTheme mode={measuredMediaMode.current ?? fallbackMediaMode}>
+			{#if renderContent}
+				{@render renderContent({
+					body,
+					endContent,
+					type,
+					isAutoHide,
+					autoHideDuration,
+					dismiss: handleDismiss
+				})}
+			{:else}
+				<div class={inner.class} style={inner.style}>
+					<div bind:this={bodyEl} class={content.class} style={content.style}>
+						{#if typeof body === 'function'}
+							{@render body()}
+						{:else}
+							{body}
+						{/if}
+					</div>
 
-				<div class={end.class} style={end.style}>
-					{#if typeof endContent === 'function'}
-						{@render endContent()}
-					{:else}
-						{endContent}
-					{/if}
-					<Button
-						variant="ghost"
-						size="sm"
-						icon={dismissIcon}
-						label={t('@astryx.toast.dismiss')}
-						onclick={handleDismiss}
-						isIconOnly
-					/>
+					<div class={end.class} style={end.style}>
+						{#if typeof endContent === 'function'}
+							{@render endContent()}
+						{:else}
+							{endContent}
+						{/if}
+						<Button
+							variant="ghost"
+							size="sm"
+							icon={dismissIcon}
+							class={closeTheme.class}
+							xstyle={toastCloseStyle}
+							label={t('@astryx.toast.dismiss')}
+							onclick={handleDismiss}
+							isIconOnly
+						/>
+					</div>
 				</div>
-			</div>
-		{/if}
-	</MediaTheme>
+			{/if}
+		</MediaTheme>
+	</MediaDarkPage>
 </div>
 
 {#snippet dismissIcon()}

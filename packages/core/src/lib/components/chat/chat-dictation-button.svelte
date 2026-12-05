@@ -23,11 +23,13 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Button from '../button/button.svelte';
 	import Icon from '../icon/icon.svelte';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import {
 		chatDictationBarAttrs,
 		chatDictationBarColor,
@@ -60,6 +62,14 @@
 		style: styleProp,
 		...rest
 	}: ChatDictationButtonProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && untrack(() => dictation) == null) {
+		throw devPropError(
+			'ChatDictationButton',
+			'dictation',
+			'is required: the value of useSpeechRecognition(), for example dictation={dictation}.'
+		);
+	}
 
 	const t = useTranslator();
 	const accessibleLabel = $derived(

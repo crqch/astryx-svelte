@@ -104,7 +104,11 @@
 	import CodeBlock from '../code-block/code-block.svelte';
 	import LinkElement from '../link/link-element.svelte';
 	import List from '../list/list.svelte';
+	import ListEdgeScope from '../list/list-edge-scope.svelte';
 	import ListItem from '../list/list-item.svelte';
+	import ListMarkerScope from '../list/list-marker-scope.svelte';
+	import ListStaticScope from '../list/list-static-scope.svelte';
+	import type { ListMarker } from '../list/list-context.svelte.js';
 	import Table from '../table/table.svelte';
 	import TableBody from '../table/table-body.svelte';
 	import TableCell from '../table/table-cell.svelte';
@@ -118,6 +122,7 @@
 	import { useStreamingText } from '../../hooks/use-streaming-text.svelte.js';
 	import { useTheme } from '../../theme/use-theme.svelte.js';
 	import { useTranslator } from '../../i18n/use-translator.svelte.js';
+	import { devPropError } from '../../utils/dev-warning.js';
 	import { cx, mergeStyle } from '../../internal/sx.js';
 	import { themeProps } from '../../internal/theme-props.js';
 	import {
@@ -140,7 +145,6 @@
 		type TextRenderSegment
 	} from './markdown-render-plan.js';
 	import {
-		markdownBlockIndentXstyle,
 		markdownBlockquoteXstyle,
 		markdownBoldAttrs,
 		markdownCellXstyle,
@@ -156,7 +160,6 @@
 		markdownImageAttrs,
 		markdownImageBlockAttrs,
 		markdownLinkAttrs,
-		markdownListIndentXstyle,
 		markdownListWrapperAttrs,
 		markdownParagraphAttrs,
 		markdownRootAttrs,
@@ -210,6 +213,39 @@
 		'data-testid': testId,
 		...rest
 	}: MarkdownProps = $props();
+
+	if (process.env.NODE_ENV !== 'production' && children == null) {
+		throw devPropError(
+			'Markdown',
+			'children',
+			"is required: the Markdown source as a string, for example <Markdown>{'# Title'}</Markdown>."
+		);
+	}
+
+	const NUMBER_MARKERS: readonly ListMarker[] = ['decimal', 'lower-alpha', 'lower-roman'];
+	const BULLET_MARKERS: readonly ListMarker[] = ['disc', 'circle', 'square'];
+
+	function inlineText(nodes: InlineNode[]): string {
+		let out = '';
+		for (const node of nodes) {
+			switch (node.type) {
+				case 'text':
+				case 'code':
+					out += node.content;
+					break;
+				case 'image':
+					out += node.alt;
+					break;
+				case 'bold':
+				case 'italic':
+				case 'strikethrough':
+				case 'link':
+					out += inlineText(node.children);
+					break;
+			}
+		}
+		return out;
+	}
 
 	const t = useTranslator();
 	const resolveLinkComponent = useLinkComponent();
@@ -508,16 +544,16 @@
 	{/each}
 {/snippet}
 
-{#snippet listItemLabel(itemChildren: BlockNode[])}
+{#snippet listItemLabel(itemChildren: BlockNode[], listDepth: number)}
 	{@const firstChild = itemChildren[0]}
 	{#if itemChildren.length === 1 && firstChild?.type === 'paragraph'}
 		{@render inlineFragment(firstChild.children)}
 	{:else}
-		{@render blocksFragment(itemChildren, itemChildren.length)}
+		{@render blocksFragment(itemChildren, itemChildren.length, listDepth + 1)}
 	{/if}
 {/snippet}
 
-{#snippet blockNode(node: BlockNode, index: number, blockCount: number)}
+{#snippet blockNode(node: BlockNode, index: number, blockCount: number, listDepth = 0)}
 	{@const ctx = blockCtx(node, index, blockCount)}
 	{#if node.type === 'heading'}
 		{@const level = Math.min(node.level + headingLevelStart - 1, 6) as 1 | 2 | 3 | 4 | 5 | 6}
@@ -628,7 +664,7 @@
 				`class` prop and merges; `data-density` rides its rest props.
 			-->
 			<Blockquote {...blockquoteTheme} xstyle={markdownBlockquoteXstyle(ctx)}>
-				{@render blocksFragment(node.children, node.children.length)}
+				{@render blocksFragment(node.children, node.children.length, listDepth)}
 			</Blockquote>
 		{/if}
 	{:else if node.type === 'list'}
@@ -640,38 +676,60 @@
 				.map(({ key }) => key)}
 			{@const attrs = markdownTaskListWrapperAttrs(ctx)}
 			<div {...listTheme} class={cx(listTheme.class, attrs.class)} style={attrs.style}>
-				<CheckboxList
-					label={t('@astryx.markdown.taskList')}
-					isLabelHidden
-					value={checkedValues}
-					xstyle={markdownBlockIndentXstyle}
-					isReadOnly
-					density="compact"
-				>
-					{#each node.items as item, i (i)}
-						{#snippet taskLabel()}
-							{@render listItemLabel(item.children)}
-						{/snippet}
-						<CheckboxListItem value={`task-${i}`} label={taskLabel} />
-					{/each}
-				</CheckboxList>
+				<ListStaticScope>
+					<CheckboxList
+						label={t('@astryx.markdown.taskList')}
+						isLabelHidden
+						value={checkedValues}
+						isReadOnly
+						density="compact"
+					>
+						<ListEdgeScope edge="flush">
+							{#each node.items as item, i (i)}
+								{#snippet taskLabel()}
+									{@render listItemLabel(item.children, listDepth)}
+								{/snippet}
+								<CheckboxListItem value={`task-${i}`} label={taskLabel} />
+							{/each}
+						</ListEdgeScope>
+					</CheckboxList>
+				</ListStaticScope>
 			</div>
 		{:else}
 			{@const attrs = markdownListWrapperAttrs(ctx)}
 			<div {...listTheme} class={cx(listTheme.class, attrs.class)} style={attrs.style}>
-				<List
-					listStyle={node.ordered ? 'decimal' : 'disc'}
-					density="compact"
-					start={node.ordered ? node.start : undefined}
-					xstyle={markdownListIndentXstyle(node.ordered)}
-				>
-					{#each node.items as item, i (i)}
-						{#snippet itemLabel()}
-							{@render listItemLabel(item.children)}
-						{/snippet}
-						<ListItem label={itemLabel} />
-					{/each}
-				</List>
+				<ListStaticScope>
+					<List
+						listStyle={node.ordered ? 'decimal' : 'disc'}
+						density="compact"
+						edge="flush"
+						start={node.ordered ? node.start : undefined}
+					>
+						{#each node.items as item, i (i)}
+							{@const firstParagraph = item.children.find((block) => block.type === 'paragraph')}
+							{@const task =
+								item.checked == null
+									? undefined
+									: {
+											isChecked: item.checked,
+											label:
+												firstParagraph?.type === 'paragraph'
+													? inlineText(firstParagraph.children)
+													: t('@astryx.markdown.taskList')
+										}}
+							{#snippet itemLabel()}
+								{@render listItemLabel(item.children, listDepth)}
+							{/snippet}
+							<ListMarkerScope
+								marker={(node.ordered ? NUMBER_MARKERS : BULLET_MARKERS)[listDepth % 3]}
+								{task}
+								hasMarkerGutter={node.ordered}
+							>
+								<ListItem label={itemLabel} />
+							</ListMarkerScope>
+						{/each}
+					</List>
+				</ListStaticScope>
 			</div>
 		{/if}
 	{:else if node.type === 'table'}
@@ -742,9 +800,9 @@
 	{/if}
 {/snippet}
 
-{#snippet blocksFragment(nodes: BlockNode[], blockCount: number)}
+{#snippet blocksFragment(nodes: BlockNode[], blockCount: number, listDepth = 0)}
 	{#each nodes as node, i (i)}
-		{@render blockNode(node, i, blockCount)}
+		{@render blockNode(node, i, blockCount, listDepth)}
 	{/each}
 {/snippet}
 

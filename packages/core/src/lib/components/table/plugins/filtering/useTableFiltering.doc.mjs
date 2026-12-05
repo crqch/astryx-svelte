@@ -10,7 +10,7 @@ export default {
 	displayName: 'useTableFiltering',
 	subComponentOf: 'Table',
 	description:
-		'Table plugin that adds inline column filters with popover or inline controls. Pairs with useTableFilterState for managed state. Supports text, select, multi-select, date, and number filter types via PowerSearch field definitions.',
+		'Table plugin that adds inline column filters with popover or inline controls. T is the row type; TypeScript cannot infer it from the config, so it defaults to Record<string, unknown>, which a Table with typed rows rejects: pass it, as in `useTableFiltering<Walk>(…)` for `<Table<Walk>>`. Pairs with useTableFilterState for managed state. Supports text, select, multi-select, date, and number filter types via PowerSearch field definitions. The plugin renders the filter controls only; it does not remove rows. Filter the data yourself (toSearchFilters with applyFilters from usePowerSearchConfig) and pass the result to Table. When no row matches, Table shows its emptyState prop.',
 	keywords: [
 		'table',
 		'datatable',
@@ -44,6 +44,13 @@ export default {
 			type: "'popover' | 'inline' | 'inline-compact'",
 			description: 'Display variant for filter controls.',
 			default: "'popover'"
+		},
+		{
+			name: 'searchConfig',
+			type: 'PowerSearchConfig',
+			description:
+				"Defines the filter fields. A column sets `filter: '<field key>'` to show the control for that field. Build it with usePowerSearchConfig or createPowerSearchConfig; PowerSearch can use the same config.",
+			required: true
 		}
 	]
 };

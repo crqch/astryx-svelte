@@ -13,6 +13,7 @@ import FilterTable, {
 	type TestRow
 } from './fixtures/table-filtering-fixture.svelte';
 import Capture from './fixtures/table-filtering-capture-fixture.svelte';
+import SortFilterTable from './fixtures/table-filtering-sort-fixture.svelte';
 
 /**
  * Ported from Astryx's `Table/plugins/filtering/useTableFiltering.test.tsx` —
@@ -239,6 +240,99 @@ describe('useTableFiltering', () => {
 			const screen = await render(FilterTable, { props: { columns: noFilterColumns } });
 			expect(screen.container.querySelector('table')).not.toBeNull();
 			expect(screen.container.querySelectorAll('thead th')).toHaveLength(2);
+		});
+	});
+
+	describe('header with a filter button in a narrow column', () => {
+		function allRules(): string[] {
+			const out: string[] = [];
+			const walk = (list: CSSRuleList): void => {
+				for (const rule of Array.from(list)) {
+					const nested = (rule as CSSGroupingRule).cssRules;
+					if (nested && !(rule as CSSStyleRule).selectorText) {
+						walk(nested);
+					} else {
+						out.push(rule.cssText);
+					}
+				}
+			};
+			for (const sheet of Array.from(document.styleSheets)) {
+				try {
+					walk(sheet.cssRules);
+				} catch {
+					// cross-origin sheet
+				}
+			}
+			return [...new Set(out)];
+		}
+
+		function cssDeclarationsOf(el: Element): string[] {
+			const classes = new Set((el as HTMLElement).className.split(/\s+/).filter(Boolean));
+			const declarations: string[] = [];
+			for (const text of allRules()) {
+				const brace = text.indexOf('{');
+				if (brace === -1) {
+					continue;
+				}
+				const selector = text.slice(0, brace).replaceAll(':not(#\\#)', '').trim();
+				const match = /^\.([\w-]+)$/.exec(selector);
+				if (!match || !classes.has(match[1])) {
+					continue;
+				}
+				declarations.push(
+					...text
+						.slice(brace + 1, text.lastIndexOf('}'))
+						.split(';')
+						.map((part) => part.trim())
+						.filter(Boolean)
+				);
+			}
+			return declarations;
+		}
+
+		it('truncates the label only past the cell end padding, so the filter button stays inside its cell', async () => {
+			const screen = await render(SortFilterTable, { props: {} });
+			const filterButton = screen.getByRole('button', { name: /filter name/i }).element();
+			const sortButton = screen
+				.getByRole('button')
+				.elements()
+				.find((b) => b !== filterButton && b.closest('th') != null)!;
+			const label = sortButton.parentElement!;
+			const labelRow = label.parentElement!;
+
+			expect(labelRow.contains(filterButton)).toBe(true);
+			// The row may grow into the cell's end padding, never past the cell.
+			expect(
+				cssDeclarationsOf(labelRow).some(
+					(d) => d.startsWith('max-width: calc(100% +') && d.includes('--_table-header-end-room')
+				)
+			).toBe(true);
+			expect(
+				cssDeclarationsOf(filterButton.closest('th')!).some((d) =>
+					d.startsWith('--_table-header-end-room:')
+				)
+			).toBe(true);
+			const labelDecls = cssDeclarationsOf(label);
+			expect(labelDecls).toContain('--_table-header-end-room: 0px');
+			expect(labelDecls.some((d) => /^min-width:\s*0(?:px)?$/.test(d))).toBe(true);
+			expect(labelDecls).toContain('overflow: hidden');
+			expect(labelDecls).toContain('text-overflow: ellipsis');
+
+			const [sortLabel, sortIcon] = Array.from(sortButton.children);
+			expect(cssDeclarationsOf(sortLabel)).toEqual(
+				expect.arrayContaining(['overflow: hidden', 'text-overflow: ellipsis'])
+			);
+			expect(cssDeclarationsOf(sortIcon)).toContain('flex-shrink: 0');
+		});
+
+		it('gives a Table nested in a last-column cell its own end room, not the outer cell end room', async () => {
+			const screen = await render(SortFilterTable, { props: { nested: true } });
+			const innerCell = screen
+				.getByRole('button', { name: /filter name/i })
+				.element()
+				.closest('th')!;
+			// Every cell resets the edge inset; only a last-column cell sets it.
+			expect(cssDeclarationsOf(innerCell)).toContain('--_table-edge-inline-end: initial');
 		});
 	});
 });

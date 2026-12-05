@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleArg } from '../../internal/sx.js';
+import { radiusVars } from '../../styles/tokens.stylex.js';
 
 /**
  * Ported from the `styles` block in Astryx's `Chat/ChatSendButton.tsx`.
@@ -15,6 +16,10 @@ import type { StyleArg } from '../../internal/sx.js';
  */
 const styles = stylex.create({
 	root: {
+		// Declared on the button itself, so it stays circular inside a composer,
+		// whose concentric radius reaches other buttons by inheritance. A theme
+		// that sets the button or send-button radius still wins.
+		'--_button-radius': radiusVars['--radius-full'],
 		borderRadius: 'var(--_button-radius, var(--radius-full))',
 		flexShrink: 0
 	}

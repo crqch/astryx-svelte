@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import TreeExpander from './tree-expander.svelte';
+	import { defaultCellRenderer } from '../../column-utils.js';
 	import { useTreeConfig } from './tree-context.svelte.js';
 	import { treeCellAttrs, treeLeafSpacerAttrs } from './tree.stylex.js';
 
@@ -46,20 +47,18 @@
 	{#if inner}
 		{@render inner(item)}
 	{:else}
-		<!--
-			Upstream's own fallback expression, kept verbatim rather than routed
-			through `defaultCellRenderer`: the wrapper replaces the column's
-			renderer, so BaseTable's default text never runs for the tree column and
-			this is the text upstream renders in its place.
-		-->
-		{String(item[columnKey] ?? '')}
+		{defaultCellRenderer(item, columnKey)}
 	{/if}
 {/snippet}
 
 {#if config && meta && cellAttrs}
 	<div class={cellAttrs.class} style={cellAttrs.style}>
 		{#if meta.hasChildren}
-			<TreeExpander isExpanded={meta.isExpanded} onToggle={() => config().onToggleItem(item)} />
+			<TreeExpander
+				rowId={meta.id}
+				isExpanded={meta.isExpanded}
+				onToggle={() => config().onToggleItem(item)}
+			/>
 		{:else}
 			<span class={spacerAttrs.class} style={spacerAttrs.style}></span>
 		{/if}

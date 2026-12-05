@@ -119,6 +119,12 @@ export default {
 				required: false,
 				description:
 					'A button that removes all selected tokens at once. Shown when hasClear is true and tokens are present.'
+			},
+			{
+				name: 'Status icon',
+				required: false,
+				description:
+					'Error, warning, or success icon at the end of the field. With statusVariant tooltip it is a button that reveals the status message.'
 			}
 		]
 	},
@@ -197,7 +203,7 @@ export default {
 			name: 'isDisabled',
 			type: 'boolean',
 			description:
-				'Disables the input and all token interactions. The input keeps its tab stop: it is announced as disabled (aria-disabled), is read-only, and opens and picks nothing. With tokenOverflowBehavior="unfocusedLayer" and no disabledMessage, the input is natively disabled and out of the tab order.',
+				'Disables the input and all token interactions. The input keeps its tab stop: it is announced as disabled (aria-disabled), is read-only, and opens and picks nothing. With tokenOverflowBehavior="unfocusedLayer", the placeholder of the collapsed field keeps that tab stop.',
 			default: 'false'
 		},
 		{
@@ -321,7 +327,7 @@ export default {
 			name: 'startIcon',
 			type: 'IconName | Snippet',
 			description:
-				'Icon to display at the start of the input, before any tokens. Accepts a semantic icon name, an SVG icon component, or a ReactNode directly.'
+				"Icon to display at the start of the input, before any tokens; pass a semantic icon name such as 'search' (see `astryx docs icons`), an icon component, or an icon element."
 		},
 		{
 			name: 'endContent',

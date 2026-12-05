@@ -111,9 +111,10 @@ function menuItem(container: HTMLElement, name: string): HTMLElement {
 	return el;
 }
 
-/** `position-area` keywords are order-insensitive; the engine canonicalises. */
-function areaTokens(value: string): string[] {
-	return value.trim().split(/\s+/).filter(Boolean).sort();
+function popoverOf(container: HTMLElement): HTMLElement {
+	const popover = menuIn(container).closest('[popover]');
+	if (!(popover instanceof HTMLElement)) throw new Error('expected a [popover] ancestor');
+	return popover;
 }
 
 /**
@@ -127,12 +128,6 @@ function areaTokens(value: string): string[] {
  */
 function pointerOpen(trigger: HTMLElement): void {
 	trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
-}
-
-function popoverAreaOf(container: HTMLElement): string[] {
-	const popover = menuIn(container).closest('[popover]');
-	if (!(popover instanceof HTMLElement)) throw new Error('expected a [popover] ancestor');
-	return areaTokens(popover.style.getPropertyValue('position-area'));
 }
 
 afterEach(() => {
@@ -176,48 +171,38 @@ describe('DropdownMenu', () => {
 		const screen = await render(DropdownMenu, {
 			props: { button: { label: 'Actions' }, items: [{ label: 'Item 1' }] }
 		});
-		// RESTATED: upstream `style` string match `.toContain('position-area:
-		// self-block-end span-self-inline-end')`. Chromium reserialises the style
-		// attribute and reorders position-area keywords (block-axis first), so the
-		// cases compare the parsed property as a sorted token set — same reasoning
-		// as `layer.svelte.test.ts`, and stricter (only passes if the engine
-		// actually accepted the value).
-		expect(popoverAreaOf(screen.container)).toEqual(
-			areaTokens('self-block-end span-self-inline-end')
-		);
+		const popover = popoverOf(screen.container);
+		expect(popover.className).toContain('layer__styles.sideBelow');
+		expect(popover.className).toContain('layer__styles.alignInlineStart');
 	});
 
 	it('supports explicit menu placement', async () => {
 		const screen = await render(DropdownMenu, {
 			props: { button: { label: 'Actions' }, placement: 'above', items: [{ label: 'Item 1' }] }
 		});
-		// RESTATED as above — token-set comparison of the canonicalised property.
-		expect(popoverAreaOf(screen.container)).toEqual(
-			areaTokens('self-block-start span-self-inline-end')
-		);
+		const popover = popoverOf(screen.container);
+		expect(popover.className).toContain('layer__styles.sideAbove');
+		expect(popover.className).toContain('layer__styles.alignInlineStart');
 	});
 
 	it('supports explicit menu alignment', async () => {
 		const screen = await render(DropdownMenu, {
 			props: { button: { label: 'Actions' }, alignment: 'end', items: [{ label: 'Item 1' }] }
 		});
-		// RESTATED as the placement cases above — token-set comparison of the
-		// canonicalised property.
-		expect(popoverAreaOf(screen.container)).toEqual(
-			areaTokens('self-block-end span-self-inline-start')
-		);
+		const popover = popoverOf(screen.container);
+		expect(popover.className).toContain('layer__styles.sideBelow');
+		expect(popover.className).toContain('layer__styles.alignInlineEnd');
 	});
 
 	it('emits the direction-independent logical mapping under an RTL ancestor (#3389)', async () => {
-		// The self-* position-area keywords resolve against the popover's own
-		// inherited direction in the browser, so RTL emits the same string as LTR
-		// and the mirroring is pure CSS.
+		// The logical anchor insets resolve against the popover's own inherited
+		// direction in the browser, so RTL emits the same styles as LTR and the
+		// mirroring is pure CSS.
 		const screen = await render(Rtl);
 		(screen.getByRole('button', { name: /Actions/ }).element() as HTMLElement).click();
-		// RESTATED as the placement cases above — token-set comparison.
-		expect(popoverAreaOf(screen.container)).toEqual(
-			areaTokens('self-block-end span-self-inline-end')
-		);
+		const popover = popoverOf(screen.container);
+		expect(popover.className).toContain('layer__styles.sideBelow');
+		expect(popover.className).toContain('layer__styles.alignInlineStart');
 	});
 
 	it('has aria-haspopup and aria-expanded attributes', async () => {
@@ -1136,6 +1121,72 @@ describe('DropdownMenu bottom-sheet presentation', () => {
 		await openSheet(screen, 'File actions');
 		const group = screen.getByRole('group', { name: 'Create' }).element();
 		expect(group.parentElement).toHaveRole('listitem');
+	});
+
+	it('names the sheet after a node-label submenu while its level shows', async () => {
+		const nodeLabel = createRawSnippet(() => ({
+			render: () => '<span><em>Move</em> to project</span>'
+		}));
+		const screen = await render(DropdownMenu, {
+			props: {
+				button: { label: 'Project actions' },
+				presentation: 'bottom-sheet',
+				items: [
+					{
+						label: nodeLabel,
+						description: 'Pick a project',
+						items: [{ label: 'Apollo launch' }]
+					}
+				]
+			}
+		});
+
+		await openSheet(screen);
+		await expect
+			.element(screen.getByRole('dialog', { name: 'Project actions' }))
+			.toBeInTheDocument();
+		(screen.getByRole('button', { name: /Move to project/ }).element() as HTMLElement).click();
+
+		await expect
+			.element(screen.getByRole('dialog', { name: 'Move to project' }))
+			.toBeInTheDocument();
+
+		(screen.getByRole('button', { name: /back/i }).element() as HTMLElement).click();
+		await expect
+			.element(screen.getByRole('dialog', { name: 'Project actions' }))
+			.toBeInTheDocument();
+	});
+
+	it('names the sheet after the node-label submenu that opened, also across sections', async () => {
+		const moveLabel = createRawSnippet(() => ({
+			render: () => '<span><em>Move</em> file</span>'
+		}));
+		const copyLabel = createRawSnippet(() => ({
+			render: () => '<span><em>Copy</em> folder</span>'
+		}));
+		const screen = await render(DropdownMenu, {
+			props: {
+				button: { label: 'File actions' },
+				presentation: 'bottom-sheet',
+				items: [
+					{
+						type: 'section',
+						title: 'Move',
+						items: [{ label: moveLabel, items: [{ label: 'Folder A' }] }]
+					},
+					{
+						type: 'section',
+						title: 'Copy',
+						items: [{ label: copyLabel, items: [{ label: 'Folder B' }] }]
+					}
+				]
+			}
+		});
+
+		await openSheet(screen, 'File actions');
+		(screen.getByRole('button', { name: /Copy folder/ }).element() as HTMLElement).click();
+
+		await expect.element(screen.getByRole('dialog', { name: 'Copy folder' })).toBeInTheDocument();
 	});
 
 	it('drills into nested data items in bottom-sheet presentation', async () => {

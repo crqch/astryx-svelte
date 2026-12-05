@@ -158,7 +158,13 @@ const sheetTriggerStyles = stylex.create({
 		position: 'absolute',
 		inset: 0,
 		minWidth: 0,
-		padding: 0
+		paddingBlock: 0,
+		paddingInline: 0
+	},
+	// Holds the status icon without a box of its own, so the icon stays a
+	// direct item of the end lane.
+	statusIconSlot: {
+		display: 'contents'
 	},
 	endSection: {
 		display: 'flex',
@@ -232,4 +238,9 @@ export function powerSearchSheetPlaceholderAttrs(): SvelteStyleAttrs {
 /** The result count and `endContent` lane, outside the trigger button. */
 export function powerSearchSheetEndSectionAttrs(): SvelteStyleAttrs {
 	return sx(sheetTriggerStyles.endSection);
+}
+
+/** The inline status-icon slot inside the sheet trigger's end lane. */
+export function powerSearchSheetStatusIconSlotAttrs(): SvelteStyleAttrs {
+	return sx(sheetTriggerStyles.statusIconSlot);
 }
